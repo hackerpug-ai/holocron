@@ -1,0 +1,57 @@
+Loopback page and receiver, volatile D1, isolated Cloudflare door, accelerated scheduled calls, no external notifications.
+{"mode":"ok","at":1798505064569}
+monitor: scheduled cron=* * * * *
+monitor: pages class=ok status=200 incident=none alert=no-alert
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"down","at":1798505065331}
+monitor: scheduled cron=* * * * *
+monitor: pages class=down status=503 incident=none alert=no-alert
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"down","at":1798505065914}
+monitor: scheduled cron=* * * * *
+{"receipt":1798505065978,"title":"holocron: PAGES","body":"host: 127.0.0.1:52759\ntarget: pages\nclass: down\nstatus: 503\nfirst failure: 2026-12-29T00:44:25.332Z\ndetail: HTTP 503\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident."}
+monitor: pages class=down status=503 incident=opened alert=holocron: PAGES sent
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"ok","at":1798505066463}
+monitor: scheduled cron=* * * * *
+{"receipt":1798505066514,"title":"holocron: RECOVERED","body":"host: 127.0.0.1:52759\ntarget: pages\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-29T00:44:25.332Z\nrecovered: 2026-12-29T00:44:26.476Z\n\nThe target answers again and the incident is closed."}
+monitor: pages class=ok status=200 incident=recovered alert=holocron: RECOVERED sent
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"wrong","at":1798505066988}
+monitor: scheduled cron=* * * * *
+monitor: pages class=wrong_content status=200 incident=none alert=no-alert
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"wrong","at":1798505067424}
+monitor: scheduled cron=* * * * *
+{"receipt":1798505067495,"title":"holocron: WRONG CONTENT","body":"host: 127.0.0.1:52759\ntarget: pages\nclass: wrong_content\nstatus: 200\nfirst failure: 2026-12-29T00:44:26.989Z\ndetail: HTTP 200 without the marker\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident."}
+monitor: pages class=wrong_content status=200 incident=opened alert=holocron: WRONG CONTENT sent
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"ok","at":1798505067849}
+monitor: scheduled cron=* * * * *
+{"receipt":1798505067902,"title":"holocron: RECOVERED","body":"host: 127.0.0.1:52759\ntarget: pages\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-29T00:44:26.989Z\nrecovered: 2026-12-29T00:44:27.863Z\n\nThe target answers again and the incident is closed."}
+monitor: pages class=ok status=200 incident=recovered alert=holocron: RECOVERED sent
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"door","at":1798505068240}
+monitor: scheduled cron=* * * * *
+monitor: pages class=ok status=200 incident=none alert=no-alert
+monitor: door class=door status=none incident=none alert=no-alert
+{"mode":"door","at":1798505068419}
+monitor: scheduled cron=* * * * *
+monitor: pages class=ok status=200 incident=none alert=no-alert
+{"receipt":1798505068569,"title":"holocron: DOOR","body":"host: hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev\ntarget: door\nclass: door\nstatus: no answer\nfirst failure: 2026-12-29T00:44:28.370Z\ndetail: DOOR_KEY_REFUSED KEY_REVOKED Client monitor-3bb56b48-off was revoked on 2026-12-29 UTC.\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident."}
+monitor: door class=door status=none incident=opened alert=holocron: DOOR sent
+{"mode":"ok","at":1798505068580}
+monitor: scheduled cron=* * * * *
+monitor: pages class=ok status=200 incident=none alert=no-alert
+{"receipt":1798505069048,"title":"holocron: RECOVERED","body":"host: hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev\ntarget: door\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-29T00:44:28.370Z\nrecovered: 2026-12-29T00:44:29.010Z\n\nThe target answers again and the incident is closed."}
+monitor: door class=ok status=none incident=recovered alert=holocron: RECOVERED sent
+{"mode":"daily","at":1798505069059}
+monitor: scheduled cron=0 15 * * *
+{"receipt":1798505069096,"title":"holocron-monitor alive","body":"probes 24h: 20\nfailed: 6\nexpected every: 86400 s\n\nThe monitor probes from outside on its own schedule and sends this sign of life on its own schedule. Silence here is the alert."}
+monitor: heartbeat probes_24h=20 failed_24h=6 expected_every_s=86400 delivery=sent pruned=0
+{"table":"probe_results","rows":[{"id":1,"at":1798505064576,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":2,"at":1798505065279,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 638 ms"},{"id":3,"at":1798505065332,"target":"pages","class":"down","http_status":503,"detail":"HTTP 503"},{"id":4,"at":1798505065861,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 455 ms"},{"id":5,"at":1798505065915,"target":"pages","class":"down","http_status":503,"detail":"HTTP 503"},{"id":6,"at":1798505066411,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 420 ms"},{"id":7,"at":1798505066464,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":8,"at":1798505066933,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 394 ms"},{"id":9,"at":1798505066989,"target":"pages","class":"wrong_content","http_status":200,"detail":"HTTP 200 without the marker"},{"id":10,"at":1798505067369,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 329 ms"},{"id":11,"at":1798505067425,"target":"pages","class":"wrong_content","http_status":200,"detail":"HTTP 200 without the marker"},{"id":12,"at":1798505067793,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 270 ms"},{"id":13,"at":1798505067849,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":14,"at":1798505068190,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 275 ms"},{"id":15,"at":1798505068241,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":16,"at":1798505068370,"target":"door","class":"door","http_status":null,"detail":"DOOR_KEY_REFUSED KEY_REVOKED Client monitor-3bb56b48-off was revoked on 2026-12-29 UTC."},{"id":17,"at":1798505068419,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":18,"at":1798505068506,"target":"door","class":"door","http_status":null,"detail":"DOOR_KEY_REFUSED KEY_REVOKED Client monitor-3bb56b48-off was revoked on 2026-12-29 UTC."},{"id":19,"at":1798505068580,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":20,"at":1798505068992,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 364 ms"}]}
+{"table":"incidents","rows":[{"id":1,"target":"pages","class":"down","opened_at":1798505065332,"notified_at":1798505065927,"closed_at":1798505066476},{"id":2,"target":"pages","class":"wrong_content","opened_at":1798505066989,"notified_at":1798505067439,"closed_at":1798505067863},{"id":3,"target":"door","class":"door","opened_at":1798505068370,"notified_at":1798505068520,"closed_at":1798505069010}]}
+{"table":"heartbeats","rows":[{"id":1,"at":1798505069060,"expected_every_s":86400,"probes_24h":20,"failed_24h":6}]}
+{"hoursAdvanced":0,"verdict":{"verdict":"ALIVE","exit":0}}
+{"hoursAdvanced":49,"verdict":{"verdict":"SILENT","reason":"heartbeat","lastHeartbeatAt":1798505069060,"exit":1}}
+exit 0

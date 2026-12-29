@@ -1,0 +1,14 @@
+{
+  "verdict": "FAIL",
+  "run_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-web-12290038/.kb-run-outcome/web/dispatch/judge-f5dfa034/inbox/probe",
+  "plan_sha256": "8cee1db55df8f54ddc7a89d33809bf3e5ae5a5e5370ec5d7a522bea3853fdce7",
+  "ledger_sha256": "1ea0fa8184d79029c6340f642dba7e50041d8220abebb2e712b7e7451054ceb6",
+  "product_failures": [
+    "S9: The Library labels Orchard and Winter report “research” even when the archive returns category “fixture” or no category. Orchard disappears when filtering its writer by that displayed category. Writer pagination and totals matched the archive."
+  ],
+  "missing_prerequisites": [
+    "S6–S8, S10–S11: No original share, matching loaded snapshot, home inventory, historical row or formerly public withdrawal and restoration sample. No circulating document or public figure comparison.",
+    "S12–S14: No supervised update, incident or restore window, confirmed external alert receiver or approved before/after tool fixtures. Disposable tests covered only part of these checks.",
+    "S15: No completed supervised restore to anchor first contact, next-day Mac status or operator phone observation."
+  ]
+}

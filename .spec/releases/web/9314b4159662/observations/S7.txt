@@ -1,0 +1,25 @@
+Signed out browser on disposable reader. Retained private token is synthetic and never public.
+{"at": "2026-12-29T00:45:58.564+00:00", "event": "private document with retained identifier and figure", "figure": "752c2032-c9db-4d35-aa34-5db9d5debfef", "public": [{"total": 0}]}
+{"at": "2026-12-29T00:46:02.641+00:00", "event": "signed out Chromium", "exit": 0, "observation": "{\"case\":\"private retained\",\"asset\":false,\"status\":404,\"cache\":\"public, max-age=60, s-maxage=60\",\"origin\":\"archive\",\"sha256\":\"bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42\",\"text\":\"This document is no longer shared.\\n\\nThe author has withdrawn it from public sharing.\",\"leak\":false}\n{\"case\":\"never issued\",\"asset\":false,\"status\":404,\"cache\":\"public, max-age=60, s-maxage=60\",\"origin\":\"archive\",\"sha256\":\"bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42\",\"text\":\"This document is no longer shared.\\n\\nThe author has withdrawn it from public sharing.\",\"leak\":false}\n{\"case\":\"private retained\",\"asset\":true,\"status\":404,\"cache\":\"public, max-age=60, s-maxage=60\",\"bytes\":0,\"digest\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}\n{\"case\":\"never issued\",\"asset\":true,\"status\":404,\"cache\":\"public, max-age=60, s-maxage=60\",\"bytes\":0,\"digest\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}\n{\"case\":\"private retained\",\"asset\":false,\"status\":404,\"cache\":\"public, max-age=60, s-maxage=60\",\"origin\":\"archive\",\"sha256\":\"bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42\",\"text\":\"This document is no longer shared.\\n\\nThe author has withdrawn it from public sharing.\",\"leak\":false}\n{\"case\":\"never issued\",\"asset\":false,\"status\":404,\"cache\":\"public, max-age=60, s-maxage=60\",\"origin\":\"archive\",\"sha256\":\"bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42\",\"text\":\"This document is no longer shared.\\n\\nThe author has withdrawn it from public sharing.\",\"leak\":false}\n"}
+
+{"case":"private retained","asset":false,"status":404,"cache":"public, max-age=60, s-maxage=60","origin":"archive","sha256":"bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42","text":"This document is no longer shared.\n\nThe author has withdrawn it from public sharing.","leak":false}
+{"case":"never issued","asset":false,"status":404,"cache":"public, max-age=60, s-maxage=60","origin":"archive","sha256":"bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42","text":"This document is no longer shared.\n\nThe author has withdrawn it from public sharing.","leak":false}
+{"case":"private retained","asset":true,"status":404,"cache":"public, max-age=60, s-maxage=60","bytes":0,"digest":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+{"case":"never issued","asset":true,"status":404,"cache":"public, max-age=60, s-maxage=60","bytes":0,"digest":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+{"case":"private retained","asset":false,"status":404,"cache":"public, max-age=60, s-maxage=60","origin":"archive","sha256":"bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42","text":"This document is no longer shared.\n\nThe author has withdrawn it from public sharing.","leak":false}
+{"case":"never issued","asset":false,"status":404,"cache":"public, max-age=60, s-maxage=60","origin":"archive","sha256":"bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42","text":"This document is no longer shared.\n\nThe author has withdrawn it from public sharing.","leak":false}
+
+Local comparison and delayed binding
+match {"result":"matched","verdict":"matched","reasons":[],"figuresCompared":0,"missingOnBoth":[]}
+mismatch {"result":"mismatched","verdict":"mismatched","reasons":["body"],"figuresCompared":0,"missingOnBoth":[]}
+error {"result":"not checked","verdict":"not checked","reasons":["reader HTTP 503"],"figuresCompared":0,"missingOnBoth":[]}
+incomplete {"result":"not checked","verdict":"not checked","reasons":["reader incomplete or unrecognized document"],"figuresCompared":0,"missingOnBoth":[]}
+
+BASELINE_SAME_SERVER: the archive answered the baseline.
+
+Delayed binding 15000ms, no device configured. Elapsed 11796
+{"fixture":"local delayed archive","status":502,"cache":"no-store","text":"This page can't be opened right now.\n\nThis is a temporary problem. Please try again shortly.\n\nTry again","retry":1}
+
+{"fixture":"local reader, upstream 503","status":502,"cache":"no-store","text":"This page can't be opened right now.\n\nThis is a temporary problem. Please try again shortly.\n\nTry again","retry":1}
+{"fixture":"local reader, upstream figure_bytes_missing 502","status":502,"cache":"no-store","bytes":0}
+

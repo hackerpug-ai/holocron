@@ -1,0 +1,15 @@
+{
+  "status": "refused",
+  "problems": [
+    "step 6 was skipped (S6), so it was never judged",
+    "step 7 was skipped (S7), so it was never judged",
+    "step 8 was skipped (S8), so it was never judged",
+    "step 9 failed: \"Misleading result badges: Orchard and Winter report both show \u201cresearch\u201d in screens/writerless.png and search. Direct hybrid_search for orchard returned those IDs first without a category, then with category=fixture on both. screens/unnamed-category.png and screens/with-category.png are identical and both still say \u201cresearch\u201d. Even Orchard, labelled fulcrum and research, disappears from the 7 fulcrum + research results. This also occurs without the proxy. Writer selection itself matched the door: 50 of 54 \u2192 50 of 52 on selection/reload \u2192 52 distinct, combined filters 3, clear 50 of 54. ?q=orchard had no writer control or request filter; writerless list had 0 labels, controls and errors. Run clients laptop and fulcrum returned 401 KEY_REVOKED; active=0.\" (product_bug)",
+    "step 10 was skipped (S10), so it was never judged",
+    "step 11 was skipped (S11), so it was never judged",
+    "step 12 was skipped (S12), so it was never judged",
+    "step 13 was skipped (S13), so it was never judged",
+    "step 14 was skipped (S14), so it was never judged",
+    "step 15 was skipped (S15), so it was never judged"
+  ]
+}

@@ -1,0 +1,11 @@
+
+> @holocron/web@0.1.0 deploy:rehearsal /Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/product/packages/web
+> node scripts/deploy-rehearsal-reader.mjs "--dry-run"
+
+Building the rehearsal reader…
+Worker holocron-web-rehearsal at https://holocron-web-rehearsal.justin-d51.workers.dev
+SELF → holocron-web-rehearsal, ARCHIVE → holocron-archive-rehearsal#PublicReader, ASSETS, CF_VERSION_METADATA
+No routes, preview URLs, ORIGIN_BASE_URL, D1 or R2.
+Dry run complete, no upload.
+Command file exit 0
+Command file exit 0

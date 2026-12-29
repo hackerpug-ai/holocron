@@ -1,0 +1,50 @@
+{
+  "offers": [
+    {
+      "schema": "kb-verification-offer/v3",
+      "kind": "outcome",
+      "id": "21f71ed50c8ea498f20a63b7e7eb7d133361be65928b18c5e22ac672f76c8973",
+      "subject": "oc-links-open-on-cloud-archive",
+      "ready": true,
+      "obligations": []
+    },
+    {
+      "schema": "kb-verification-offer/v3",
+      "kind": "outcome",
+      "id": "6802cd964b48340352f4a4ae76c6c990494cfc5be7b53385cd4b09a938cf3bb5",
+      "subject": "oc-updates-and-trouble",
+      "ready": true,
+      "obligations": []
+    },
+    {
+      "schema": "kb-verification-offer/v3",
+      "kind": "outcome",
+      "id": "acee047111ba7fc1b3d5b30539f4a4a43718ba417acba5d85430f48397103598",
+      "subject": "oc-library-names-writer",
+      "ready": true,
+      "obligations": []
+    },
+    {
+      "schema": "kb-verification-offer/v3",
+      "kind": "outcome",
+      "id": "af84a5cbcd15a7b54591bc7f7f68e98f57b3d092866fd69d5a93f9aedd176414",
+      "subject": "oc-archive-way-back",
+      "ready": true,
+      "obligations": []
+    },
+    {
+      "schema": "kb-verification-offer/v3",
+      "kind": "sprint",
+      "id": "d510b51aa76bd7cfffdd4b93a333c625b2a4f7f23807b3a65822899dc0923fc1",
+      "subject": "oc-archive-way-back",
+      "ready": true,
+      "obligations": []
+    }
+  ],
+  "separate": [
+    {
+      "subject": "oc-move-known-worked",
+      "services": []
+    }
+  ]
+}

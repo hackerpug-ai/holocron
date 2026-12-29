@@ -1,0 +1,25 @@
+[
+  {
+    "id": "V-3",
+    "outcome": "oc-library-names-writer",
+    "source": "gate S9",
+    "severity": "GATE",
+    "summary": "The Library displays a “research” badge on documents the Category filter excludes from research.",
+    "cause": "check",
+    "status": "open",
+    "reproduction": "Save Orchard as Fulcrum and Winter report as laptop on a disposable archive, with no category. In the signed-in Library, select Fulcrum and then Category → research. Clear the filters, select Fulcrum and search for orchard. Compare the badges with the archive results. Set both categories to fixture and repeat the search.",
+    "expected": "The writer filter must clear on search and the visible results must not mislead the reader. The judge read the research badge as a category.",
+    "observed": "Both documents appeared with “research” before and after assigning fixture. The research category filter excluded Orchard. Both search responses matched the displayed IDs and the search request omitted writer.",
+    "hypothesis": "HYPOTHESIS — The check conflates the three document kinds with the category facet. LIB10-005 specifies categoryToKind for the row and verbatim category values for the filter. Both the deployed baseline and this candidate map missing and unrecognized categories to the research kind. A reader can still mistake that badge for a filter value.",
+    "evidence": [
+      "judge/run.jsonl",
+      "judge/m9/stdout.log",
+      "images/unnamed-category.png",
+      "images/with-category.png",
+      "images/filtered.png",
+      "images/writerless.png",
+      "comparison.json",
+      "hosted/calls.jsonl"
+    ]
+  }
+]

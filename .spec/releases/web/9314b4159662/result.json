@@ -1,0 +1,74 @@
+{
+  "service": "web",
+  "revision": "9314b41596621c4d6e74230c6d735f73ed2444e8",
+  "verdict": "fail",
+  "check": {
+    "command": "pnpm run build:worker",
+    "cwd": "packages/web",
+    "exit": 0,
+    "log": "check.log"
+  },
+  "outcomes": [
+    {
+      "id": "oc-links-open-on-cloud-archive",
+      "gate": "blocked",
+      "steps": [2, 4, 6, 7],
+      "not_run": [6, 7],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-archive-way-back",
+      "gate": "blocked",
+      "steps": [1, 10, 11],
+      "not_run": [10, 11],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-updates-and-trouble",
+      "gate": "blocked",
+      "steps": [3, 5, 12, 13, 14, 15],
+      "not_run": [12, 13, 14, 15],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-library-names-writer",
+      "gate": "fail",
+      "steps": [8, 9],
+      "not_run": [8],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    }
+  ],
+  "next_time": [
+    {
+      "step": 9,
+      "change": "Compare the IDs and requests for both uncategorized and categorized results. Distinguish the three document kinds from stored category values. Check for misleading writer attribution or filtering independently of the kind badge. Retain both direct screenshots."
+    }
+  ],
+  "status_before": {
+    "name": "web",
+    "deployed": "005539951e36280a6c7211e9ce817620718624a2",
+    "verified": "005539951e36280a6c7211e9ce817620718624a2",
+    "failed": "d5c80faa9ffcd5769263792698590d34703843d2",
+    "cap": 3,
+    "outcomes_ahead": [
+      "holocron.oc-archive-way-back",
+      "holocron.oc-library-names-writer",
+      "holocron.oc-links-open-on-cloud-archive",
+      "holocron.oc-updates-and-trouble"
+    ],
+    "ahead_of_deployed": 27,
+    "ahead_of_verified": 27,
+    "unverified_since": "2026-11-10T17:47:22-07:00",
+    "workflow": ".github/workflows/release-web.yml",
+    "check": {
+      "cwd": "packages/web",
+      "run": "pnpm run build:worker"
+    }
+  },
+  "started_at": "2026-12-29T00:38:01Z",
+  "finished_at": "2026-12-29T00:54:25+00:00"
+}

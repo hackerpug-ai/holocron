@@ -1,0 +1,20 @@
+{
+  "name": "hw-t5y-f7eca3078be25e74fcd6-r",
+  "services": [
+    {
+      "binding": "SELF",
+      "service": "hw-t5y-f7eca3078be25e74fcd6-r"
+    },
+    {
+      "binding": "ARCHIVE",
+      "service": "hw-t5y-f7eca3078be25e74fcd6",
+      "entrypoint": "PublicReader"
+    }
+  ],
+  "vars": {
+    "PUBLIC_DOCS_ORIGIN": "https://hw-t5y-f7eca3078be25e74fcd6-r.justin-d51.workers.dev"
+  },
+  "routes": [],
+  "workers_dev": true,
+  "preview_urls": false
+}

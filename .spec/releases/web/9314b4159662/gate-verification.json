@@ -1,0 +1,139 @@
+{
+  "verified": false,
+  "claimed_verdict": "fail",
+  "recomputed_verdict": "fail",
+  "steps_planned": 15,
+  "steps_recomputed": 15,
+  "discrepancies": [
+    {
+      "step": 6,
+      "kind": "judgment-missing",
+      "detail": "S6 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/bundle/judge"
+    },
+    {
+      "step": 6,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S6 was skipped, so the step was never judged"
+    },
+    {
+      "step": 7,
+      "kind": "judgment-missing",
+      "detail": "S7 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/bundle/judge"
+    },
+    {
+      "step": 7,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S7 was skipped, so the step was never judged"
+    },
+    {
+      "step": 8,
+      "kind": "judgment-missing",
+      "detail": "S8 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/bundle/judge"
+    },
+    {
+      "step": 8,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S8 was skipped, so the step was never judged"
+    },
+    {
+      "step": 10,
+      "kind": "judgment-missing",
+      "detail": "S10 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/bundle/judge"
+    },
+    {
+      "step": 10,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S10 was skipped, so the step was never judged"
+    },
+    {
+      "step": 11,
+      "kind": "judgment-missing",
+      "detail": "S11 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/bundle/judge"
+    },
+    {
+      "step": 11,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S11 was skipped, so the step was never judged"
+    },
+    {
+      "step": 12,
+      "kind": "judgment-missing",
+      "detail": "S12 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/bundle/judge"
+    },
+    {
+      "step": 12,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S12 was skipped, so the step was never judged"
+    },
+    {
+      "step": 13,
+      "kind": "judgment-missing",
+      "detail": "S13 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/bundle/judge"
+    },
+    {
+      "step": 13,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S13 was skipped, so the step was never judged"
+    },
+    {
+      "step": 14,
+      "kind": "judgment-missing",
+      "detail": "S14 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/bundle/judge"
+    },
+    {
+      "step": 14,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S14 was skipped, so the step was never judged"
+    },
+    {
+      "step": 15,
+      "kind": "judgment-missing",
+      "detail": "S15 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/bundle/judge"
+    },
+    {
+      "step": 15,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S15 was skipped, so the step was never judged"
+    }
+  ],
+  "acceptance_mode": "final",
+  "acceptance_identity": {
+    "candidate": {
+      "dirty_paths": [],
+      "head": "9314b41596621c4d6e74230c6d735f73ed2444e8",
+      "tree": "bccb30e08556034b02f49218c53e8574f9ddcbaf"
+    },
+    "obligations": [],
+    "schedule_version": null,
+    "sha256": "e1e7a386196a4cbb56e524a8108e71e15131aebc5dbe46d635e1899a2a2326b5"
+  },
+  "method": "verify-gate-evidence.sh:recompute@2b3ee0207c41",
+  "written_at": "2026-12-29T00:53:22Z"
+}

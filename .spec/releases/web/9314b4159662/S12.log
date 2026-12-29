@@ -1,0 +1,174 @@
+{"at": "2026-12-29T00:46:28.203+00:00", "event": "isolated web refusal control", "worker": "hw-t5y-f7eca3078be25e74fcd6-r", "versions": [{"version_id": "bfff12dc-e329-4488-8050-157ae33ed0a3", "percentage": 100}], "adjustment": "scratch target config and WORKER_NAME for override only. Never-issued synthetic canary."}
+{"at": "2026-12-29T00:46:28.594+00:00", "event": "before", "case": "pending", "versions": [{"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 100}]}
+{"at": "2026-12-29T00:46:29.144+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
+{"at": "2026-12-29T00:46:29.193+00:00", "event": "isolated web", "line": "promote: readers are on bfff12dc-e329-4488-8050-157ae33ed0a3@100"}
+{"at": "2026-12-29T00:46:29.372+00:00", "event": "gate", "case": "pending", "line": "previous: 59155fb7-2dca-4a31-ba2c-f3b9db0869ad (100%)"}
+{"at": "2026-12-29T00:46:31.124+00:00", "event": "gate", "case": "pending", "line": "\u2717 a remote database is behind migrations/, so nothing is uploaded"}
+{"at": "2026-12-29T00:46:31.124+00:00", "event": "gate", "case": "pending", "line": "> @holocron/archive@0.1.0 check:deploy-migrations /Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/stack/packages/archive"}
+{"at": "2026-12-29T00:46:31.124+00:00", "event": "gate", "case": "pending", "line": "> node scripts/check-deploy-migrations.mjs \"--\" \"--production\""}
+{"at": "2026-12-29T00:46:31.124+00:00", "event": "gate", "case": "pending", "line": "ELIFECYCLE\u2009 Command failed with exit code 1."}
+{"at": "2026-12-29T00:46:31.124+00:00", "event": "gate", "case": "pending", "line": "WARN\u2009  Local package.json exists, but node_modules missing, did you mean to install?"}
+{"at": "2026-12-29T00:46:31.124+00:00", "event": "gate", "case": "pending", "line": "\u2717 production: a remote migration is not applied"}
+{"at": "2026-12-29T00:46:31.124+00:00", "event": "gate", "case": "pending", "line": "wrangler exited 0"}
+{"at": "2026-12-29T00:46:31.125+00:00", "event": "gate", "case": "pending", "line": "|  \u26c5\ufe0f wrangler 4.127.1 (update available 4.177.0)"}
+{"at": "2026-12-29T00:46:31.125+00:00", "event": "gate", "case": "pending", "line": "| \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"}
+{"at": "2026-12-29T00:46:31.125+00:00", "event": "gate", "case": "pending", "line": "| Resource location: remote"}
+{"at": "2026-12-29T00:46:31.125+00:00", "event": "gate", "case": "pending", "line": "| Migrations to be applied:"}
+{"at": "2026-12-29T00:46:31.125+00:00", "event": "gate", "case": "pending", "line": "| \u250c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510"}
+{"at": "2026-12-29T00:46:31.125+00:00", "event": "gate", "case": "pending", "line": "| \u2502 Name                     \u2502"}
+{"at": "2026-12-29T00:46:31.125+00:00", "event": "gate", "case": "pending", "line": "| \u251c\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524"}
+{"at": "2026-12-29T00:46:31.125+00:00", "event": "gate", "case": "pending", "line": "| \u2502 0005_unapplied_proof.sql \u2502"}
+{"at": "2026-12-29T00:46:31.125+00:00", "event": "gate", "case": "pending", "line": "| \u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518"}
+{"at": "2026-12-29T00:46:31.125+00:00", "event": "gate", "case": "pending", "line": "repair: cd packages/archive && npx wrangler d1 migrations apply DB --remote"}
+{"at": "2026-12-29T00:46:31.125+00:00", "event": "gate", "case": "pending", "line": "A deploy is not finished while a remote database is behind migrations/."}
+{"at": "2026-12-29T00:46:31.434+00:00", "event": "after", "case": "pending", "exit": 1, "versions": [{"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 100}]}
+{"at": "2026-12-29T00:46:31.734+00:00", "event": "before", "case": "destructive", "versions": [{"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 100}]}
+{"at": "2026-12-29T00:46:32.619+00:00", "event": "gate", "case": "destructive", "line": "previous: 59155fb7-2dca-4a31-ba2c-f3b9db0869ad (100%)"}
+{"at": "2026-12-29T00:46:33.882+00:00", "event": "gate", "case": "destructive", "line": "migrations: every file in migrations/ is applied (production)"}
+{"at": "2026-12-29T00:46:33.883+00:00", "event": "gate", "case": "destructive", "line": "FORWARD-ONLY REFUSED 0004_way_back_journal.sql: DROP TABLE"}
+{"at": "2026-12-29T00:46:33.883+00:00", "event": "gate", "case": "destructive", "line": "\u2717 a version that ships this would need a schema rollback; nothing is uploaded"}
+{"at": "2026-12-29T00:46:34.222+00:00", "event": "after", "case": "destructive", "exit": 1, "versions": [{"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 100}]}
+{"at": "2026-12-29T00:46:34.630+00:00", "event": "before", "case": "bad", "versions": [{"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 100}]}
+{"at": "2026-12-29T00:46:35.704+00:00", "event": "gate", "case": "bad", "line": "previous: 59155fb7-2dca-4a31-ba2c-f3b9db0869ad (100%)"}
+{"at": "2026-12-29T00:46:36.992+00:00", "event": "gate", "case": "bad", "line": "migrations: every file in migrations/ is applied (production)"}
+{"at": "2026-12-29T00:46:36.994+00:00", "event": "gate", "case": "bad", "line": "forward-only: ok (4 migration(s))"}
+{"at": "2026-12-29T00:46:40.137+00:00", "event": "gate", "case": "bad", "line": "candidate: 891c44d8-250c-4b12-8559-ebe692ede014"}
+{"at": "2026-12-29T00:46:40.137+00:00", "event": "gate", "case": "bad", "line": "candidate preview: https://891c44d8-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev"}
+{"at": "2026-12-29T00:46:40.815+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
+{"at": "2026-12-29T00:46:45.923+00:00", "event": "gate", "case": "bad", "line": "candidate preview: routable after 5786 ms (5 poll(s), 5 in a row on distinct connections, HTTP 500)"}
+{"at": "2026-12-29T00:46:46.390+00:00", "event": "isolated web", "line": "Build complete. Run `vinext start` to start the production server."}
+{"at": "2026-12-29T00:46:46.729+00:00", "event": "gate", "case": "bad", "line": "> @holocron/archive@0.1.0 check:candidate-door /Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/stack/packages/archive"}
+{"at": "2026-12-29T00:46:46.729+00:00", "event": "gate", "case": "bad", "line": "> bun scripts/candidate-door.ts \"https://891c44d8-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev/mcp\""}
+{"at": "2026-12-29T00:46:46.729+00:00", "event": "gate", "case": "bad", "line": "default deny: FAIL expected HTTP 401 KEY_UNKNOWN, got HTTP 500"}
+{"at": "2026-12-29T00:46:46.729+00:00", "event": "gate", "case": "bad", "line": "handshake: FAIL DOOR_HTTP HTTP 500"}
+{"at": "2026-12-29T00:46:46.729+00:00", "event": "gate", "case": "bad", "line": "stateless: FAIL not reached"}
+{"at": "2026-12-29T00:46:46.729+00:00", "event": "gate", "case": "bad", "line": "catalog: FAIL not reached"}
+{"at": "2026-12-29T00:46:46.730+00:00", "event": "gate", "case": "bad", "line": "admission: FAIL not reached"}
+{"at": "2026-12-29T00:46:46.730+00:00", "event": "gate", "case": "bad", "line": "candidate door: FAIL"}
+{"at": "2026-12-29T00:46:46.884+00:00", "event": "deployment read", "case": "bad", "versions": [{"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 100}]}
+{"at": "2026-12-29T00:46:46.884+00:00", "event": "gate", "case": "bad", "line": "ELIFECYCLE\u2009 Command failed with exit code 1."}
+{"at": "2026-12-29T00:46:46.885+00:00", "event": "gate", "case": "bad", "line": "WARN\u2009  Local package.json exists, but node_modules missing, did you mean to install?"}
+{"at": "2026-12-29T00:46:46.885+00:00", "event": "gate", "case": "bad", "line": "PROMOTION REFUSED: 891c44d8-250c-4b12-8559-ebe692ede014 was not deployed"}
+{"at": "2026-12-29T00:46:47.207+00:00", "event": "after", "case": "bad", "exit": 1, "versions": [{"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 100}]}
+{"at": "2026-12-29T00:46:47.876+00:00", "event": "before", "case": "good", "versions": [{"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 100}]}
+{"at": "2026-12-29T00:46:48.653+00:00", "event": "gate", "case": "good", "line": "previous: 59155fb7-2dca-4a31-ba2c-f3b9db0869ad (100%)"}
+{"at": "2026-12-29T00:46:49.921+00:00", "event": "gate", "case": "good", "line": "migrations: every file in migrations/ is applied (production)"}
+{"at": "2026-12-29T00:46:49.923+00:00", "event": "gate", "case": "good", "line": "forward-only: ok (4 migration(s))"}
+{"at": "2026-12-29T00:46:51.349+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
+{"at": "2026-12-29T00:46:52.297+00:00", "event": "gate", "case": "good", "line": "candidate: a4c46df1-f2b1-4975-a8c1-ad0102c41182"}
+{"at": "2026-12-29T00:46:52.297+00:00", "event": "gate", "case": "good", "line": "candidate preview: https://a4c46df1-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev"}
+{"at": "2026-12-29T00:46:57.237+00:00", "event": "isolated web", "line": "promote: uploaded 9b868fb0-2bc6-4513-b5b3-e7670330ad50; entering it at 0% beside bfff12dc-e329-4488-8050-157ae33ed0a3@100"}
+{"at": "2026-12-29T00:46:57.237+00:00", "event": "isolated web", "line": "promote: judging 9b868fb0-2bc6-4513-b5b3-e7670330ad50 on https://hw-t5y-f7eca3078be25e74fcd6-r.justin-d51.workers.dev with its own render"}
+{"at": "2026-12-29T00:46:58.356+00:00", "event": "gate", "case": "good", "line": "candidate preview: routable after 6059 ms (5 poll(s), 5 in a row on distinct connections, HTTP 401)"}
+{"at": "2026-12-29T00:46:58.879+00:00", "event": "isolated web", "line": "promote: probe: https://hw-t5y-f7eca3078be25e74fcd6-r.justin-d51.workers.dev/d/<canary> answered 404, marker absent, version 9b868fb0-2bc6-4513-b5b3-e7670330ad50"}
+{"at": "2026-12-29T00:46:59.662+00:00", "event": "gate", "case": "good", "line": "> @holocron/archive@0.1.0 check:candidate-door /Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/stack/packages/archive"}
+{"at": "2026-12-29T00:46:59.662+00:00", "event": "gate", "case": "good", "line": "> bun scripts/candidate-door.ts \"https://a4c46df1-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev/mcp\""}
+{"at": "2026-12-29T00:46:59.663+00:00", "event": "gate", "case": "good", "line": "default deny: ok 401 KEY_UNKNOWN"}
+{"at": "2026-12-29T00:46:59.663+00:00", "event": "gate", "case": "good", "line": "handshake: ok holocron-archive"}
+{"at": "2026-12-29T00:46:59.663+00:00", "event": "gate", "case": "good", "line": "stateless: ok no mcp-session-id"}
+{"at": "2026-12-29T00:46:59.663+00:00", "event": "gate", "case": "good", "line": "catalog: ok 50 tools"}
+{"at": "2026-12-29T00:46:59.663+00:00", "event": "gate", "case": "good", "line": "admission: ok KEY_SCOPE_MISSING archive:write"}
+{"at": "2026-12-29T00:46:59.663+00:00", "event": "gate", "case": "good", "line": "candidate door: PASS"}
+{"at": "2026-12-29T00:46:59.848+00:00", "event": "deployment read", "case": "good", "versions": [{"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 100}]}
+{"at": "2026-12-29T00:46:59.848+00:00", "event": "gate", "case": "good", "line": "candidate door: PASS (https://a4c46df1-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev)"}
+{"at": "2026-12-29T00:47:00.273+00:00", "event": "deployment read", "case": "good", "versions": [{"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 100}]}
+{"at": "2026-12-29T00:47:00.274+00:00", "event": "gate", "case": "good", "line": "10%: moving traffic to a4c46df1-f2b1-4975-a8c1-ad0102c41182"}
+{"at": "2026-12-29T00:47:01.073+00:00", "event": "isolated web", "line": "promote: candidate removed: bfff12dc-e329-4488-8050-157ae33ed0a3 is the only version at 100%"}
+{"at": "2026-12-29T00:47:01.074+00:00", "event": "isolated web", "line": "refused 9b868fb0-2bc6-4513-b5b3-e7670330ad50: canary answered 404, expected 200 with holocron-canary-serving; readers stay on bfff12dc-e329-4488-8050-157ae33ed0a3"}
+{"at": "2026-12-29T00:47:01.492+00:00", "event": "isolated web after", "versions": [{"version_id": "bfff12dc-e329-4488-8050-157ae33ed0a3", "percentage": 100}], "exit": 1}
+{"at": "2026-12-29T00:47:02.424+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
+{"at": "2026-12-29T00:47:07.538+00:00", "event": "gate", "case": "good", "line": "10%: candidate preview: routable after 4982 ms (5 poll(s), 5 in a row on distinct connections, HTTP 401)"}
+{"at": "2026-12-29T00:47:08.534+00:00", "event": "gate", "case": "good", "line": "> @holocron/archive@0.1.0 check:candidate-door /Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/stack/packages/archive"}
+{"at": "2026-12-29T00:47:08.534+00:00", "event": "gate", "case": "good", "line": "> bun scripts/candidate-door.ts \"https://a4c46df1-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev/mcp\""}
+{"at": "2026-12-29T00:47:08.535+00:00", "event": "gate", "case": "good", "line": "default deny: ok 401 KEY_UNKNOWN"}
+{"at": "2026-12-29T00:47:08.535+00:00", "event": "gate", "case": "good", "line": "handshake: ok holocron-archive"}
+{"at": "2026-12-29T00:47:08.536+00:00", "event": "gate", "case": "good", "line": "stateless: ok no mcp-session-id"}
+{"at": "2026-12-29T00:47:08.536+00:00", "event": "gate", "case": "good", "line": "catalog: ok 50 tools"}
+{"at": "2026-12-29T00:47:08.536+00:00", "event": "gate", "case": "good", "line": "admission: ok KEY_SCOPE_MISSING archive:write"}
+{"at": "2026-12-29T00:47:08.536+00:00", "event": "gate", "case": "good", "line": "candidate door: PASS"}
+{"at": "2026-12-29T00:47:08.788+00:00", "event": "deployment read", "case": "good", "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 10}, {"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 90}]}
+{"at": "2026-12-29T00:47:08.788+00:00", "event": "gate", "case": "good", "line": "10%: candidate door: PASS"}
+{"at": "2026-12-29T00:47:09.075+00:00", "event": "deployment read", "case": "good", "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 10}, {"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 90}]}
+{"at": "2026-12-29T00:47:09.075+00:00", "event": "gate", "case": "good", "line": "50%: moving traffic to a4c46df1-f2b1-4975-a8c1-ad0102c41182"}
+{"at": "2026-12-29T00:47:13.918+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
+{"at": "2026-12-29T00:47:16.298+00:00", "event": "gate", "case": "good", "line": "50%: candidate preview: routable after 5002 ms (5 poll(s), 5 in a row on distinct connections, HTTP 401)"}
+{"at": "2026-12-29T00:47:17.570+00:00", "event": "gate", "case": "good", "line": "> @holocron/archive@0.1.0 check:candidate-door /Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/stack/packages/archive"}
+{"at": "2026-12-29T00:47:17.570+00:00", "event": "gate", "case": "good", "line": "> bun scripts/candidate-door.ts \"https://a4c46df1-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev/mcp\""}
+{"at": "2026-12-29T00:47:17.571+00:00", "event": "gate", "case": "good", "line": "default deny: ok 401 KEY_UNKNOWN"}
+{"at": "2026-12-29T00:47:17.571+00:00", "event": "gate", "case": "good", "line": "handshake: ok holocron-archive"}
+{"at": "2026-12-29T00:47:17.571+00:00", "event": "gate", "case": "good", "line": "stateless: ok no mcp-session-id"}
+{"at": "2026-12-29T00:47:17.571+00:00", "event": "gate", "case": "good", "line": "catalog: ok 50 tools"}
+{"at": "2026-12-29T00:47:17.571+00:00", "event": "gate", "case": "good", "line": "admission: ok KEY_SCOPE_MISSING archive:write"}
+{"at": "2026-12-29T00:47:17.572+00:00", "event": "gate", "case": "good", "line": "candidate door: PASS"}
+{"at": "2026-12-29T00:47:17.899+00:00", "event": "deployment read", "case": "good", "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 50}, {"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 50}]}
+{"at": "2026-12-29T00:47:17.899+00:00", "event": "gate", "case": "good", "line": "50%: candidate door: PASS"}
+{"at": "2026-12-29T00:47:18.389+00:00", "event": "deployment read", "case": "good", "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 50}, {"version_id": "59155fb7-2dca-4a31-ba2c-f3b9db0869ad", "percentage": 50}]}
+{"at": "2026-12-29T00:47:18.389+00:00", "event": "gate", "case": "good", "line": "100%: moving traffic to a4c46df1-f2b1-4975-a8c1-ad0102c41182"}
+{"at": "2026-12-29T00:47:24.376+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
+{"at": "2026-12-29T00:47:25.347+00:00", "event": "gate", "case": "good", "line": "100%: candidate preview: routable after 4880 ms (5 poll(s), 5 in a row on distinct connections, HTTP 401)"}
+{"at": "2026-12-29T00:47:26.762+00:00", "event": "gate", "case": "good", "line": "> @holocron/archive@0.1.0 check:candidate-door /Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/stack/packages/archive"}
+{"at": "2026-12-29T00:47:26.762+00:00", "event": "gate", "case": "good", "line": "> bun scripts/candidate-door.ts \"https://a4c46df1-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev/mcp\""}
+{"at": "2026-12-29T00:47:26.763+00:00", "event": "gate", "case": "good", "line": "default deny: ok 401 KEY_UNKNOWN"}
+{"at": "2026-12-29T00:47:26.764+00:00", "event": "gate", "case": "good", "line": "handshake: ok holocron-archive"}
+{"at": "2026-12-29T00:47:26.764+00:00", "event": "gate", "case": "good", "line": "stateless: ok no mcp-session-id"}
+{"at": "2026-12-29T00:47:26.764+00:00", "event": "gate", "case": "good", "line": "catalog: ok 50 tools"}
+{"at": "2026-12-29T00:47:26.764+00:00", "event": "gate", "case": "good", "line": "admission: ok KEY_SCOPE_MISSING archive:write"}
+{"at": "2026-12-29T00:47:26.765+00:00", "event": "gate", "case": "good", "line": "candidate door: PASS"}
+{"at": "2026-12-29T00:47:26.947+00:00", "event": "deployment read", "case": "good", "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 100}]}
+{"at": "2026-12-29T00:47:26.947+00:00", "event": "gate", "case": "good", "line": "100%: candidate door: PASS"}
+{"at": "2026-12-29T00:47:27.104+00:00", "event": "deployment read", "case": "good", "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 100}]}
+{"at": "2026-12-29T00:47:34.926+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
+{"at": "2026-12-29T00:47:45.349+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
+{"at": "2026-12-29T00:47:55.885+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
+{"at": "2026-12-29T00:48:02.464+00:00", "event": "gate", "case": "good", "line": "100%: worker address: routable after 4953 ms (5 poll(s), 5 in a row on distinct connections, HTTP 401)"}
+{"at": "2026-12-29T00:48:03.539+00:00", "event": "gate", "case": "good", "line": "> @holocron/archive@0.1.0 check:candidate-door /Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/stack/packages/archive"}
+{"at": "2026-12-29T00:48:03.539+00:00", "event": "gate", "case": "good", "line": "> bun scripts/candidate-door.ts \"https://hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev/mcp\""}
+{"at": "2026-12-29T00:48:03.540+00:00", "event": "gate", "case": "good", "line": "default deny: ok 401 KEY_UNKNOWN"}
+{"at": "2026-12-29T00:48:03.540+00:00", "event": "gate", "case": "good", "line": "handshake: ok holocron-archive"}
+{"at": "2026-12-29T00:48:03.540+00:00", "event": "gate", "case": "good", "line": "stateless: ok no mcp-session-id"}
+{"at": "2026-12-29T00:48:03.541+00:00", "event": "gate", "case": "good", "line": "catalog: ok 50 tools"}
+{"at": "2026-12-29T00:48:03.541+00:00", "event": "gate", "case": "good", "line": "admission: ok KEY_SCOPE_MISSING archive:write"}
+{"at": "2026-12-29T00:48:03.541+00:00", "event": "gate", "case": "good", "line": "candidate door: PASS"}
+{"at": "2026-12-29T00:48:04.716+00:00", "event": "deployment read", "case": "good", "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 100}]}
+{"at": "2026-12-29T00:48:04.717+00:00", "event": "gate", "case": "good", "line": "100%: worker door: PASS"}
+{"at": "2026-12-29T00:48:04.719+00:00", "event": "gate", "case": "good", "line": "PROMOTED a4c46df1-f2b1-4975-a8c1-ad0102c41182"}
+{"at": "2026-12-29T00:48:05.248+00:00", "event": "after", "case": "good", "exit": 0, "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 100}]}
+{"at": "2026-12-29T00:48:05.746+00:00", "event": "before", "case": "rollback", "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 100}]}
+{"at": "2026-12-29T00:48:06.766+00:00", "event": "gate", "case": "rollback", "line": "previous: a4c46df1-f2b1-4975-a8c1-ad0102c41182 (100%)"}
+{"at": "2026-12-29T00:48:07.463+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
+{"at": "2026-12-29T00:48:07.786+00:00", "event": "gate", "case": "rollback", "line": "migrations: every file in migrations/ is applied (production)"}
+{"at": "2026-12-29T00:48:07.788+00:00", "event": "gate", "case": "rollback", "line": "forward-only: ok (4 migration(s))"}
+{"at": "2026-12-29T00:48:11.116+00:00", "event": "gate", "case": "rollback", "line": "candidate: 18d5c4c0-d238-4de0-bc28-3d1b4a451bb7"}
+{"at": "2026-12-29T00:48:11.116+00:00", "event": "gate", "case": "rollback", "line": "candidate preview: https://18d5c4c0-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev"}
+{"at": "2026-12-29T00:48:16.989+00:00", "event": "gate", "case": "rollback", "line": "candidate preview: routable after 5872 ms (5 poll(s), 5 in a row on distinct connections, HTTP 401)"}
+{"at": "2026-12-29T00:48:17.780+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
+{"at": "2026-12-29T00:48:18.153+00:00", "event": "gate", "case": "rollback", "line": "> @holocron/archive@0.1.0 check:candidate-door /Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/stack/packages/archive"}
+{"at": "2026-12-29T00:48:18.153+00:00", "event": "gate", "case": "rollback", "line": "> bun scripts/candidate-door.ts \"https://18d5c4c0-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev/mcp\""}
+{"at": "2026-12-29T00:48:18.154+00:00", "event": "gate", "case": "rollback", "line": "default deny: ok 401 KEY_UNKNOWN"}
+{"at": "2026-12-29T00:48:18.154+00:00", "event": "gate", "case": "rollback", "line": "handshake: ok holocron-archive"}
+{"at": "2026-12-29T00:48:18.154+00:00", "event": "gate", "case": "rollback", "line": "stateless: ok no mcp-session-id"}
+{"at": "2026-12-29T00:48:18.155+00:00", "event": "gate", "case": "rollback", "line": "catalog: ok 50 tools"}
+{"at": "2026-12-29T00:48:18.155+00:00", "event": "gate", "case": "rollback", "line": "admission: ok KEY_SCOPE_MISSING archive:write"}
+{"at": "2026-12-29T00:48:18.155+00:00", "event": "gate", "case": "rollback", "line": "candidate door: PASS"}
+{"at": "2026-12-29T00:48:18.327+00:00", "event": "deployment read", "case": "rollback", "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 100}]}
+{"at": "2026-12-29T00:48:18.333+00:00", "event": "gate", "case": "rollback", "line": "candidate door: PASS (https://18d5c4c0-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev)"}
+{"at": "2026-12-29T00:48:18.519+00:00", "event": "deployment read", "case": "rollback", "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 100}]}
+{"at": "2026-12-29T00:48:18.519+00:00", "event": "gate", "case": "rollback", "line": "10%: moving traffic to 18d5c4c0-d238-4de0-bc28-3d1b4a451bb7"}
+{"at": "2026-12-29T00:48:18.665+00:00", "event": "isolated read client revoked at 10%", "label": "gate-04a7c9da26"}
+{"at": "2026-12-29T00:48:25.896+00:00", "event": "gate", "case": "rollback", "line": "10%: candidate preview: routable after 5120 ms (5 poll(s), 5 in a row on distinct connections, HTTP 401)"}
+{"at": "2026-12-29T00:48:26.320+00:00", "event": "gate", "case": "rollback", "line": "> @holocron/archive@0.1.0 check:candidate-door /Users/admin/Projects/holocron/.git/kb-run/web-9314b4159662-t5y/stack/packages/archive"}
+{"at": "2026-12-29T00:48:26.320+00:00", "event": "gate", "case": "rollback", "line": "> bun scripts/candidate-door.ts \"https://18d5c4c0-hw-t5y-f7eca3078be25e74fcd6.justin-d51.workers.dev/mcp\""}
+{"at": "2026-12-29T00:48:26.320+00:00", "event": "gate", "case": "rollback", "line": "default deny: ok 401 KEY_UNKNOWN"}
+{"at": "2026-12-29T00:48:26.321+00:00", "event": "gate", "case": "rollback", "line": "handshake: FAIL DOOR_KEY_REFUSED KEY_REVOKED"}
+{"at": "2026-12-29T00:48:26.321+00:00", "event": "gate", "case": "rollback", "line": "stateless: FAIL not reached"}
+{"at": "2026-12-29T00:48:26.321+00:00", "event": "gate", "case": "rollback", "line": "catalog: FAIL not reached"}
+{"at": "2026-12-29T00:48:26.321+00:00", "event": "gate", "case": "rollback", "line": "admission: FAIL not reached"}
+{"at": "2026-12-29T00:48:26.321+00:00", "event": "gate", "case": "rollback", "line": "candidate door: FAIL"}
+{"at": "2026-12-29T00:48:26.483+00:00", "event": "deployment read", "case": "rollback", "versions": [{"version_id": "18d5c4c0-d238-4de0-bc28-3d1b4a451bb7", "percentage": 10}, {"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 90}]}
+{"at": "2026-12-29T00:48:26.483+00:00", "event": "gate", "case": "rollback", "line": "ELIFECYCLE\u2009 Command failed with exit code 1."}
+{"at": "2026-12-29T00:48:26.483+00:00", "event": "gate", "case": "rollback", "line": "WARN\u2009  Local package.json exists, but node_modules missing, did you mean to install?"}
+{"at": "2026-12-29T00:48:26.483+00:00", "event": "gate", "case": "rollback", "line": "10%: candidate door: FAIL"}
+{"at": "2026-12-29T00:48:26.701+00:00", "event": "deployment read", "case": "rollback", "versions": [{"version_id": "18d5c4c0-d238-4de0-bc28-3d1b4a451bb7", "percentage": 10}, {"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 90}]}
+{"at": "2026-12-29T00:48:28.021+00:00", "event": "gate", "case": "rollback", "line": "ROLLED BACK to a4c46df1-f2b1-4975-a8c1-ad0102c41182"}
+{"at": "2026-12-29T00:48:28.325+00:00", "event": "after", "case": "rollback", "exit": 1, "versions": [{"version_id": "a4c46df1-f2b1-4975-a8c1-ad0102c41182", "percentage": 100}]}
+{"at": "2026-12-29T00:48:29.389+00:00", "event": "never-issued reader control", "http": 404, "body_sha256": "bf052ee2ab222a4bbf36319d533588b7f4480494b1e0e5f498d79513b4d3db42", "withdrawn": true}
