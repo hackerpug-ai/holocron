@@ -615,9 +615,12 @@ async function compareTable(
 
   for (let index = 0; index < distinct.length; index += pageRows) {
     const page = distinct.slice(index, index + pageRows) as Record<string, unknown>[];
-    const where = page
-      .map(() => `(${keys.map((column) => `${column} = ?`).join(' AND ')})`)
-      .join(' OR ');
+    // A full single-key page can bind 100 values, but 100 OR terms exceed
+    // D1's expression depth. Composite pages already fit under both limits.
+    const where =
+      keys.length === 1
+        ? `${keys[0]} IN (${page.map(() => '?').join(', ')})`
+        : page.map(() => `(${keys.map((column) => `${column} = ?`).join(' AND ')})`).join(' OR ');
     const params: unknown[] = [];
     for (const row of page) for (const column of keys) params.push(row[column] ?? null);
     const stored = await api.rows<Record<string, unknown>>(
