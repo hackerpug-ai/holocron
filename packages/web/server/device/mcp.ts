@@ -93,7 +93,7 @@ export type DocumentSearchRow = {
   title: string;
   snippet: string;
   score: number;
-  category: string;
+  category: string | null;
   researchType: string | null;
   status: string;
   isPublic: boolean;
@@ -379,8 +379,8 @@ function parseDeviceList(result: unknown): DocumentListResult {
  * search row contract. The device emits the best-passage text as `content`
  * — the BFF's `snippet` — and the row identity as `documentId` (its `_id`
  * is the same document id for this scope; the source `_id` is never used).
- * Every field the LibraryScreen row renders is REQUIRED: a row missing one
- * is a half-row and fails closed rather than rendering partially.
+ * The archive omits `category` on uncategorized hits. Normalize that omission
+ * to the list's null representation. A category on the wire must be a string.
  */
 function mapSearchRow(raw: unknown): DocumentSearchRow {
   if (!isRecord(raw)) throw deviceError({ kind: "bad_response" });
@@ -403,7 +403,7 @@ function mapSearchRow(raw: unknown): DocumentSearchRow {
     typeof content !== "string" ||
     typeof score !== "number" ||
     !Number.isFinite(score) ||
-    typeof category !== "string" ||
+    (category !== undefined && typeof category !== "string") ||
     typeof status !== "string" ||
     typeof isPublic !== "boolean" ||
     typeof updatedAt !== "string"
@@ -415,7 +415,7 @@ function mapSearchRow(raw: unknown): DocumentSearchRow {
     title,
     snippet: content,
     score,
-    category,
+    category: category ?? null,
     researchType: typeof researchType === "string" ? researchType : null,
     status,
     isPublic,
