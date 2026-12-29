@@ -1,0 +1,14 @@
+{"at": "2026-12-29T03:02:37.108+00:00", "kind": "absent before creation", "archive": "hw-t6b-16524d8ef670bd20c95b", "reader": "hw-t6b-16524d8ef670bd20c95b-r", "revision": "f4ac3b827a2efd67e553e65b4bfd88860c71d555", "expiry": 1798514857.108186}
+{"at": "2026-12-29T03:02:37.674+00:00", "kind": "D1", "name": "hw-t6b-16524d8ef670bd20c95b", "id": "cc128964-2748-4353-8efa-989c82cc0ad1"}
+{"at": "2026-12-29T03:02:39.004+00:00", "kind": "Vectorize", "name": "hw-t6b-16524d8ef670bd20c95b", "config": {"dimensions": 1024, "metric": "cosine"}}
+{"at": "2026-12-29T03:02:39.547+00:00", "kind": "R2", "name": "hw-t6b-16524d8ef670bd20c95b"}
+{"at": "2026-12-29T03:02:41.557+00:00", "kind": "migrations", "applied": [{"name": "0001_door_v1.sql"}, {"name": "0002_delivery_staging.sql"}, {"name": "0003_embedding_and_research.sql"}, {"name": "0004_way_back_journal.sql"}], "tables": [{"name": "mutation_journal"}, {"name": "archive_control"}]}
+{"at": "2026-12-29T03:02:48.280+00:00", "kind": "archive created", "name": "hw-t6b-16524d8ef670bd20c95b", "versions": [{"version_id": "9878653f-fd11-4e59-a882-f9f08d325233", "percentage": 100}]}
+{"at": "2026-12-29T03:03:05.303+00:00", "kind": "reader created with PublicReader", "name": "hw-t6b-16524d8ef670bd20c95b-r", "versions": [{"version_id": "c1b216a5-dd07-46e8-b74a-8dfcc419372d", "percentage": 100}]}
+{"at": "2026-12-29T03:03:40.689+00:00", "kind": "reader deleted", "name": "hw-t6b-16524d8ef670bd20c95b-r"}
+{"at": "2026-12-29T03:03:42.087+00:00", "kind": "closure", "active": [{"active": 0}], "public": [{"public": 0}]}
+{"at": "2026-12-29T03:03:44.343+00:00", "kind": "cleanup worker", "status": 200}
+{"at": "2026-12-29T03:03:45.300+00:00", "kind": "cleanup index", "status": 200}
+{"at": "2026-12-29T03:03:45.745+00:00", "kind": "cleanup bucket", "status": 200}
+{"at": "2026-12-29T03:03:46.188+00:00", "kind": "cleanup database", "status": 200}
+{"at": "2026-12-29T03:03:50.965+00:00", "kind": "fresh absence confirmed", "name": "hw-t6b-16524d8ef670bd20c95b"}

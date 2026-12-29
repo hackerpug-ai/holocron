@@ -1,0 +1,16 @@
+{
+  "verdict": "FAIL",
+  "run_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-web-12290258/.kb-run-outcome/web/dispatch/judge-64836199/inbox/probe",
+  "plan_sha256": "0ed2666e3b1cb4ec6abae47652108221dda74afc2246a4b71852fc4e56123ce6",
+  "ledger_sha256": "4bda25801d3c03d90791a399f455b731596a42e9e16f5bbe6d3d390e89e41bc2",
+  "product_failures": [
+    "S8: The duplicate issue message repeats “laptop” but calls its holder only “an existing client”. The holder is identifiable in the separate inventory, not in the message. No secret was shown and the record was unchanged.",
+    "S9: Both Category picker captures with fulcrum selected show “No matching category.” alongside fixture, history and research. The writer-filtered IDs and totals matched the door."
+  ],
+  "missing_prerequisites": [
+    "S6–S7, S10–S11: No loaded prior snapshot with receipt, original share record, independent home inventory and known answers, or approved circulating and restored links. Synthetic files and private reads do not establish live figure coverage or uninterrupted reads.",
+    "S8: The first preview lost routing (Cloudflare 1042). The second used a seeded laptop comparison row. Actual public-to-withdrawn transitions were limited to loopback.",
+    "S12–S14: No supervised update, incident or restoration drill, confirmed external alert receiver or approved migration tool fixtures. Disposable Worker and accelerated local observations were partial.",
+    "S15: No completed drill to anchor the next-day window and no operator Mac or phone access. First contact was not executed."
+  ]
+}

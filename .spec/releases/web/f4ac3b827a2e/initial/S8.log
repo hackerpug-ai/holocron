@@ -1,0 +1,12 @@
+{"at": "2026-12-29T03:03:07.723+00:00", "event": "issue", "name": "laptop", "scopes": "archive:read,archive:write,share:manage", "exit": 0}
+{"at": "2026-12-29T03:03:08.796+00:00", "event": "issue", "name": "fulcrum", "scopes": "archive:read,archive:write,share:manage", "exit": 0}
+{"at": "2026-12-29T03:03:09.029+00:00", "event": "preview readiness", "attempt": 1, "http": 404, "consecutive": 0}
+{"at": "2026-12-29T03:03:12.285+00:00", "event": "preview readiness", "attempt": 2, "http": 404, "consecutive": 0}
+{"at": "2026-12-29T03:03:15.586+00:00", "event": "preview readiness", "attempt": 3, "http": 404, "consecutive": 0}
+{"at": "2026-12-29T03:03:19.010+00:00", "event": "preview readiness", "attempt": 4, "http": 500, "consecutive": 0}
+{"at": "2026-12-29T03:03:22.363+00:00", "event": "preview readiness", "attempt": 5, "http": 404, "consecutive": 0}
+{"at": "2026-12-29T03:03:25.617+00:00", "event": "preview readiness", "attempt": 6, "http": 404, "consecutive": 0}
+{"at": "2026-12-29T03:03:29.182+00:00", "event": "preview readiness", "attempt": 7, "http": 200, "consecutive": 1}
+{"at": "2026-12-29T03:03:32.841+00:00", "event": "preview readiness", "attempt": 8, "http": 200, "consecutive": 2}
+{"at": "2026-12-29T03:03:36.264+00:00", "event": "preview readiness", "attempt": 9, "http": 200, "consecutive": 3}
+{"at": "2026-12-29T03:03:37.597+00:00", "event": "duplicate", "exit": 1, "stdoutBytes": 0, "message": "holo clients: The name laptop is already issued to an existing client. That client was not changed, and no new secret was created. Choose another name or revoke that client first.\n", "secretShown": false, "prior": [{"clientId": "880a6593-c22b-4298-bcae-61e0cbc5b6d4", "name": "laptop", "scopes": "[\"archive:read\",\"archive:write\",\"share:manage\"]", "revoked_at": null}], "current": [{"clientId": "880a6593-c22b-4298-bcae-61e0cbc5b6d4", "name": "laptop", "scopes": "[\"archive:read\",\"archive:write\",\"share:manage\"]", "revoked_at": null}]}

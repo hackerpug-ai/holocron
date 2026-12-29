@@ -1,0 +1,8 @@
+promotion-token missing=CANARY_TOKEN exit=1 stdout_bytes=0
+promote: FAIL CANARY_TOKEN is not set. Supply it from Doppler project holocron, config dev. Nothing was uploaded and no reader was affected.
+status-token missing=CANARY_TOKEN exit=1 stdout_bytes=0
+canary status: door https://holocron.tail011a51.ts.net:44111 (key plac…lder), reader https://docs.holocrnlib.com
+FAIL: CANARY_TOKEN is not set. Supply it from Doppler project holocron, config dev.
+status-key missing=HOLO_KEY_MCP exit=1 stdout_bytes=0
+FAIL: HOLO_KEY_MCP is not set. Supply it from Doppler project holocron, config dev.
+Command file exit 0

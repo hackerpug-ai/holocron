@@ -1,0 +1,9 @@
+Local partial-copy fixture only. No pre-split link available.
+export: 2 documents, 0 sources, 0 passages, 0 attachments, 1 file objects written to /tmp/awb-cQcb2s/bundle — creation writer recorded on 0 of 2 documents
+Interrupted after one document
+{"before":{"documents":[{"id":"0c4dea85-e377-4b89-953f-c3bc045d92e2","title":"Copied","content":"Original 文"},{"id":"3f26faf5-8ab6-40a7-9ea7-d1234356c6aa","title":"Still waiting","content":"Second"}],"files":[{"id":"86980d92-a243-4dab-b38b-9842429ca130","content_hash":"0b3c4c62106a755f7ecd5b6a6149ab30c3f6688a9327f323e9f58cd87ed34631","byte_size":15}],"bytes":"original figure"},"partial":[{"id":"0c4dea85-e377-4b89-953f-c3bc045d92e2","title":"Copied","content":"Original 文"}]}
+{"exit":0,"stdout":"The old system is the truth. Checked 2 documents and 1 file, all present.\nPartial copy abandoned with 1 document and 0 files. Archive writes are paused.\n","stderr":"","after":{"documents":[{"id":"0c4dea85-e377-4b89-953f-c3bc045d92e2","title":"Copied","content":"Original 文"},{"id":"3f26faf5-8ab6-40a7-9ea7-d1234356c6aa","title":"Still waiting","content":"Second"}],"files":[{"id":"86980d92-a243-4dab-b38b-9842429ca130","content_hash":"0b3c4c62106a755f7ecd5b6a6149ab30c3f6688a9327f323e9f58cd87ed34631","byte_size":15}],"bytes":"original figure"},"partial":[{"id":"0c4dea85-e377-4b89-953f-c3bc045d92e2","title":"Copied","content":"Original 文"}],"paused":"2026-12-29T03:02:43.678Z"}
+
+{"fixture":"local reader, upstream 503","status":502,"cache":"no-store","text":"This page can't be opened right now.\n\nThis is a temporary problem. Please try again shortly.\n\nTry again","retry":1}
+{"fixture":"local reader, upstream figure_bytes_missing 502","status":502,"cache":"no-store","bytes":0}
+

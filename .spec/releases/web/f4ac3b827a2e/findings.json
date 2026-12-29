@@ -1,0 +1,42 @@
+[
+  {
+    "id": "V-5",
+    "outcome": "oc-library-names-writer",
+    "source": "gate S8",
+    "severity": "GATE",
+    "status": "open",
+    "cause": "check",
+    "summary": "The judge found the duplicate-name refusal too vague about who holds the name.",
+    "reproduction": "On an isolated preview issue laptop, then request laptop again with different scopes. Compare the refusal with the client inventory before and after.",
+    "expected": "The gate asks the refusal to identify the existing holder, leave it unchanged and show no key.",
+    "observed": "The command exited 1 with empty stdout. It said “The name laptop is already issued to an existing client.” It confirmed no change and no new secret. The same client ID, scopes and revocation state remained. The judge could identify the holder only in the inventory.",
+    "hypothesis": "The judge classified this as a product issue. The sprint names the existing client by name and does not require a separate identifier. The refusal includes laptop. Check the wording against LNW-002 before changing the CLI.",
+    "evidence": [
+      "judge/run.jsonl",
+      "judge/m8/stdout.log",
+      "initial/S8.log",
+      "initial/calls.jsonl",
+      "withdrawal.log"
+    ]
+  },
+  {
+    "id": "V-6",
+    "outcome": "oc-library-names-writer",
+    "source": "gate S9",
+    "severity": "GATE",
+    "status": "open",
+    "cause": "product",
+    "summary": "The Category menu reports no matches while listing three choices.",
+    "reproduction": "Select fulcrum in the signed-in Library, open Category with an empty input and observe the menu when the options appear. Compare the views with and without a category on Orchard.",
+    "expected": "When matching choices are visible, the menu should not announce an empty result.",
+    "observed": "Both images show fixture, history and research alongside “No matching category.” The 52 writer matches and both direct search IDs agree with the archive.",
+    "hypothesis": "Both captures show the opening menu. Check whether the contradictory text persists after the animation. The captures establish that it was visible, without establishing its duration.",
+    "evidence": [
+      "judge/run.jsonl",
+      "judge/m9/stdout.log",
+      "images/choices-unnamed-category.png",
+      "images/choices-with-category.png",
+      "comparison.json"
+    ]
+  }
+]

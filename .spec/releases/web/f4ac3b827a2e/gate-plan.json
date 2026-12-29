@@ -1,0 +1,161 @@
+{
+  "sprint_identity": {
+    "resolved_sprint_path": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/product/.kb-run-outcome/verification-web-f4ac3b827a2efd67e553e65b4bfd88860c71d555",
+    "sprint_slug": "verification-web-f4ac3b827a2efd67e553e65b4bfd88860c71d555"
+  },
+  "acceptance_identity": {
+    "candidate": {
+      "dirty_paths": [],
+      "head": "f4ac3b827a2efd67e553e65b4bfd88860c71d555",
+      "tree": "94114038586105c70f45866d08420b6447888091"
+    },
+    "obligations": [],
+    "schedule_version": null,
+    "sha256": "a7ede28121cb6c0ac3dca94423eb297aa1b5abc39b354e675d214a6e1d2b0d50"
+  },
+  "acceptance_attempt": {
+    "id": "web-t6b",
+    "interrupted": false
+  },
+  "selection": {
+    "mode": "all",
+    "planned_steps": 15
+  },
+  "steps": [
+    {
+      "n": 1,
+      "text": "Run bin/holo migrate way-back without selecting or modifying a target. Expect Six ordered steps explain the journal, both write pauses, collection of files, reconciliation with preserved history, verification of withdrawals and revoked keys, then authority. The guide names retained and excluded data, failure recovery and the rollback command.",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 2,
+      "text": "Run bin/holo links list --env production without credentials. Expect Exit 2 identifies the permitted non-production targets and prints no share records.",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 3,
+      "text": "Test one missing required credential per invocation with inert placeholders for the other required inputs and no live credentials. Run web promotion without CANARY_TOKEN. Run canary status once without CANARY_TOKEN and separately without HOLO_KEY_MCP. Expect Each exits 1 with empty stdout and names the single missing credential and Doppler project holocron, config dev. Promotion stops before building or uploading. No invocation recommends creating a new canary or using .env.",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 4,
+      "text": "Run pnpm -C packages/web run deploy:rehearsal --dry-run without credentials. Expect The dry run names holocron-web-rehearsal, its own workers.dev address and SELF, holocron-archive-rehearsal#PublicReader, static assets and version metadata. No routes, preview URLs, home origin, D1 or R2. No upload.",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 5,
+      "text": "Read the production baseline with the canary status command, withholding the token from the capture. Expect The production reader answers 200 with marker holocron-canary-serving present and the command exits 0.",
+      "type": "terminal",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 6,
+      "text": "On the snapshot-loaded rehearsal archive list the links and compare the carried share with the operator’s original record. Check all circulating links against the distinct home reader, then open a sample as a signed-out desktop visitor. Expect One row per live or withdrawn link, correct totals and shortened tokens. The recorded share is live. Titles, complete documents and figure hashes agree. Report absent figure coverage separately. The rehearsal reader reports archive origin. No writer appears in a public document or its preview.",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 7,
+      "text": "Compare a kept private token to a never-issued one, check figure access, then check a restored link. Exercise a mismatched document, a late archive response and a same-server baseline on isolated copies. Expect The two unavailable links return identical calm 404 bodies and cache controls without a stored document. Figures respect visibility. Restoration reads the correct document. Differences are named, unreadable responses never count as matches, slow reads end safely without falling back to the device, and the same baseline is refused.",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 8,
+      "text": "With a signed-in Library on the preview archive, save with laptop and fulcrum, edit across clients, inspect the rows and headers including a pre-split row, read back through the door, and try an already held client name. Expect The key determines the original writer on saves and reads, including after edits or withdrawal. Legacy documents keep “writer not recorded (before the split)”. A duplicate issue identifies the existing holder without changing it or showing a key.",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 9,
+      "text": "Select fulcrum, combine filters, reload the writer URL, page through results, search and clear. Compare a writerless home-compatible backend in isolation. Revoke only the run’s keys. Expect All pages and totals reflect exact writer matches. Search drops writer visibly and in requests. Clearing restores the list. Unsupported writers cause no filter, invented attribution, misleading results or error.",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 10,
+      "text": "On the restored rehearsal snapshot watch the pre-split link while returning saves, edits, an actual figure delivery, withdrawal and key revocation through both doors. Reconcile and verify before switching the rehearsal copy only. Expect Reads continue through both write pauses. Independent reads confirm the saved and updated documents, delivered research, file identity and bytes, withdrawals and revocations. Incomplete verification refuses authority. The old copy alone becomes writable on success.",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 11,
+      "text": "Abandon a partially copied rehearsal while watching the pre-split and withdrawn links and comparing the complete old inventory. Observe temporary unavailability on an isolated copy. Expect All old documents remain, the partial archive is visibly paused or discarded and the old system stays authoritative. Live reads include uncached samples throughout and after, withdrawn links remain unavailable, and a temporary failure offers retry without disclosing content.",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 12,
+      "text": "In the supervised update window after the throwaway Worker rehearsal, observe the canary and circulating link during refused web and archive candidates, verified promotion and rollback. Compare versions, content samples and actual door responses. Expect An invalid candidate receives no reader traffic. The prior version remains available. Forward-only migrations and the door contract gate promotion, each traffic step is checked, rollback restores service and every scheduled circulating sample contains its document.",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 13,
+      "text": "With the operator supervising and a working alert receiver, observe the controlled wrong-content and door incidents and recoveries. Exercise page downtime only on the throwaway copy. Expect The independent watch distinguishes wrong content even on HTTP 200, page outage and door failure, delivers each intended alert within five minutes and reports recovery. A missing heartbeat past two intervals reads silent.",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 14,
+      "text": "In the supervised drill compare surviving, moved and retired tool responses before and after restoration, and check revocation of a run-scoped client through the normal door. Expect Surviving names work, moved names identify the destination and retired names say they are gone. Revocation takes effect on the next call within the stated bound with a named actionable reason.",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    },
+    {
+      "n": 15,
+      "text": "First contact — on your own Mac as it is (your real home folder and your real Cloudflare login, nothing seeded), the day after the previous step and after 15:00 UTC, run `cd ~/Projects/holocron && pnpm -C packages/monitor run status` and then open the alert app you chose on your phone Expect Promise (UC-ARCH-05): \"Each product updates on its own with the previous version kept serving, and a health watch probes from outside so trouble is minutes old, not days. Covers FR-30 and FR-31.\" You should see `monitor alive`, `pages ok`, `door ok`, a line `last probe <N>s ago` with N at most 120, and a line `heartbeat <UTC time> (<H> h ago)` with H below 26; the phone shows a message titled `holocron-monitor alive` from today. Stop here: run no `canary-page`, `promote` or `deploy` command, because the point is to see that the watch has been running on its own, unattended, since the drill.",
+      "type": "ui",
+      "assertion": {
+        "kind": "judgment",
+        "run_dir": "/var/folders/p7/f_99nxmj7s16qrxbl0cbpz4r0000gn/T/kb-verify.FIddmj/bundle/judge"
+      }
+    }
+  ]
+}

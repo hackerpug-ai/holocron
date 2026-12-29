@@ -1,0 +1,63 @@
+Local receiver with accelerated scheduled events and a synthetic page. No real phone or operator receiver. Separate clock control.
+Loopback page and receiver, volatile D1, isolated Cloudflare door, accelerated scheduled calls, no external notifications.
+{"mode":"ok","at":1798513704041}
+monitor: scheduled cron=* * * * *
+monitor: pages class=ok status=200 incident=none alert=no-alert
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"down","at":1798513704752}
+monitor: scheduled cron=* * * * *
+monitor: pages class=down status=503 incident=none alert=no-alert
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"down","at":1798513705343}
+monitor: scheduled cron=* * * * *
+{"receipt":1798513705423,"title":"holocron: PAGES","body":"host: 127.0.0.1:62374\ntarget: pages\nclass: down\nstatus: 503\nfirst failure: 2026-12-29T03:08:24.755Z\ndetail: HTTP 503\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident."}
+monitor: pages class=down status=503 incident=opened alert=holocron: PAGES sent
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"ok","at":1798513706031}
+monitor: scheduled cron=* * * * *
+{"receipt":1798513706092,"title":"holocron: RECOVERED","body":"host: 127.0.0.1:62374\ntarget: pages\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-29T03:08:24.755Z\nrecovered: 2026-12-29T03:08:26.045Z\n\nThe target answers again and the incident is closed."}
+monitor: pages class=ok status=200 incident=recovered alert=holocron: RECOVERED sent
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"wrong","at":1798513706632}
+monitor: scheduled cron=* * * * *
+monitor: pages class=wrong_content status=200 incident=none alert=no-alert
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"wrong","at":1798513707215}
+monitor: scheduled cron=* * * * *
+{"receipt":1798513707303,"title":"holocron: WRONG CONTENT","body":"host: 127.0.0.1:62374\ntarget: pages\nclass: wrong_content\nstatus: 200\nfirst failure: 2026-12-29T03:08:26.633Z\ndetail: HTTP 200 without the marker\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident."}
+monitor: pages class=wrong_content status=200 incident=opened alert=holocron: WRONG CONTENT sent
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"ok","at":1798513707941}
+monitor: scheduled cron=* * * * *
+{"receipt":1798513707998,"title":"holocron: RECOVERED","body":"host: 127.0.0.1:62374\ntarget: pages\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-29T03:08:26.633Z\nrecovered: 2026-12-29T03:08:27.960Z\n\nThe target answers again and the incident is closed."}
+monitor: pages class=ok status=200 incident=recovered alert=holocron: RECOVERED sent
+monitor: door class=ok status=none incident=none alert=no-alert
+{"mode":"door","at":1798513708577}
+monitor: scheduled cron=* * * * *
+monitor: pages class=ok status=200 incident=none alert=no-alert
+monitor: door class=door status=none incident=none alert=no-alert
+{"mode":"door","at":1798513708834}
+monitor: scheduled cron=* * * * *
+monitor: pages class=ok status=200 incident=none alert=no-alert
+{"receipt":1798513709061,"title":"holocron: DOOR","body":"host: hw-t6b-bd1b66d45219f642b5ea.justin-d51.workers.dev\ntarget: door\nclass: door\nstatus: no answer\nfirst failure: 2026-12-29T03:08:28.727Z\ndetail: DOOR_KEY_REFUSED KEY_REVOKED Client monitor-0e949fb9-off was revoked on 2026-12-29 UTC.\n\nThe monitor probes this target every minute from outside and alerts after two consecutive failures. One message is sent per incident."}
+monitor: door class=door status=none incident=opened alert=holocron: DOOR sent
+{"mode":"ok","at":1798513709073}
+monitor: scheduled cron=* * * * *
+monitor: pages class=ok status=200 incident=none alert=no-alert
+{"receipt":1798513709550,"title":"holocron: RECOVERED","body":"host: hw-t6b-bd1b66d45219f642b5ea.justin-d51.workers.dev\ntarget: door\nclass: recovered\nstatus: 200\nfirst failure: 2026-12-29T03:08:28.727Z\nrecovered: 2026-12-29T03:08:29.492Z\n\nThe target answers again and the incident is closed."}
+monitor: door class=ok status=none incident=recovered alert=holocron: RECOVERED sent
+{"mode":"daily","at":1798513709568}
+monitor: scheduled cron=0 15 * * *
+{"receipt":1798513709633,"title":"holocron-monitor alive","body":"probes 24h: 20\nfailed: 6\nexpected every: 86400 s\n\nThe monitor probes from outside on its own schedule and sends this sign of life on its own schedule. Silence here is the alert."}
+monitor: heartbeat probes_24h=20 failed_24h=6 expected_every_s=86400 delivery=sent pruned=0
+{"table":"probe_results","rows":[{"id":1,"at":1798513704047,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":2,"at":1798513704682,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 568 ms"},{"id":3,"at":1798513704755,"target":"pages","class":"down","http_status":503,"detail":"HTTP 503"},{"id":4,"at":1798513705277,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 452 ms"},{"id":5,"at":1798513705344,"target":"pages","class":"down","http_status":503,"detail":"HTTP 503"},{"id":6,"at":1798513705957,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 516 ms"},{"id":7,"at":1798513706032,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":8,"at":1798513706541,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 429 ms"},{"id":9,"at":1798513706633,"target":"pages","class":"wrong_content","http_status":200,"detail":"HTTP 200 without the marker"},{"id":10,"at":1798513707139,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 438 ms"},{"id":11,"at":1798513707216,"target":"pages","class":"wrong_content","http_status":200,"detail":"HTTP 200 without the marker"},{"id":12,"at":1798513707874,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 551 ms"},{"id":13,"at":1798513707942,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":14,"at":1798513708484,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 471 ms"},{"id":15,"at":1798513708578,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":16,"at":1798513708727,"target":"door","class":"door","http_status":null,"detail":"DOOR_KEY_REFUSED KEY_REVOKED Client monitor-0e949fb9-off was revoked on 2026-12-29 UTC."},{"id":17,"at":1798513708836,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":18,"at":1798513708981,"target":"door","class":"door","http_status":null,"detail":"DOOR_KEY_REFUSED KEY_REVOKED Client monitor-0e949fb9-off was revoked on 2026-12-29 UTC."},{"id":19,"at":1798513709074,"target":"pages","class":"ok","http_status":200,"detail":"marker present"},{"id":20,"at":1798513709453,"target":"door","class":"ok","http_status":null,"detail":"holocron-archive answered 50 tools in 323 ms"}]}
+{"table":"incidents","rows":[{"id":1,"target":"pages","class":"down","opened_at":1798513704755,"notified_at":1798513705359,"closed_at":1798513706045},{"id":2,"target":"pages","class":"wrong_content","opened_at":1798513706633,"notified_at":1798513707236,"closed_at":1798513707960},{"id":3,"target":"door","class":"door","opened_at":1798513708727,"notified_at":1798513709005,"closed_at":1798513709492}]}
+{"table":"heartbeats","rows":[{"id":1,"at":1798513709568,"expected_every_s":86400,"probes_24h":20,"failed_24h":6}]}
+{"hoursAdvanced":0,"verdict":{"verdict":"ALIVE","exit":0}}
+{"hoursAdvanced":49,"verdict":{"verdict":"SILENT","reason":"heartbeat","lastHeartbeatAt":1798513709568,"exit":1}}
+exit 0
+
+{"fixture":"local heartbeat age control","hours":1,"state":{"now":1798513391710,"lastProbeAt":1798513391710,"firstProbeAt":1798254191710,"lastHeartbeat":{"at":1798509791710,"expected_every_s":86400},"unconfigured":false},"result":{"verdict":"ALIVE","exit":0}}
+{"fixture":"local heartbeat age control","hours":48,"state":{"now":1798513391710,"lastProbeAt":1798513391710,"firstProbeAt":1798254191710,"lastHeartbeat":{"at":1798340591710,"expected_every_s":86400},"unconfigured":false},"result":{"verdict":"ALIVE","exit":0}}
+{"fixture":"local heartbeat age control","hours":49,"state":{"now":1798513391710,"lastProbeAt":1798513391710,"firstProbeAt":1798254191710,"lastHeartbeat":{"at":1798336991710,"expected_every_s":86400},"unconfigured":false},"result":{"verdict":"SILENT","reason":"heartbeat","lastHeartbeatAt":1798336991710,"exit":1}}
+

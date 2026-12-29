@@ -1,0 +1,18 @@
+{"at": "2026-12-29T03:04:13.466+00:00", "kind": "absent before creation", "archive": "hw-t6b-bd1b66d45219f642b5ea", "reader": "hw-t6b-bd1b66d45219f642b5ea-r", "revision": "f4ac3b827a2efd67e553e65b4bfd88860c71d555", "expiry": 1798514953.4662468}
+{"at": "2026-12-29T03:04:14.001+00:00", "kind": "D1", "name": "hw-t6b-bd1b66d45219f642b5ea", "id": "54ff6c1a-0d09-4da4-9e41-1369ea6786cc"}
+{"at": "2026-12-29T03:04:15.284+00:00", "kind": "Vectorize", "name": "hw-t6b-bd1b66d45219f642b5ea", "config": {"dimensions": 1024, "metric": "cosine"}}
+{"at": "2026-12-29T03:04:15.793+00:00", "kind": "R2", "name": "hw-t6b-bd1b66d45219f642b5ea"}
+{"at": "2026-12-29T03:04:18.053+00:00", "kind": "migrations", "applied": [{"name": "0001_door_v1.sql"}, {"name": "0002_delivery_staging.sql"}, {"name": "0003_embedding_and_research.sql"}, {"name": "0004_way_back_journal.sql"}], "tables": [{"name": "mutation_journal"}, {"name": "archive_control"}]}
+{"at": "2026-12-29T03:04:23.074+00:00", "kind": "archive created", "name": "hw-t6b-bd1b66d45219f642b5ea", "versions": [{"version_id": "34974d4f-7dbd-4d90-9c98-5db890077ca2", "percentage": 100}]}
+{"at": "2026-12-29T03:04:36.072+00:00", "kind": "reader created with PublicReader", "name": "hw-t6b-bd1b66d45219f642b5ea-r", "versions": [{"version_id": "5c936744-e72d-4cde-8e17-10e99981aa9d", "percentage": 100}]}
+{"at": "2026-12-29T03:06:05.897+00:00", "kind": "writers closed", "usage": {"api_sql": 3, "rows_read": 11, "rows_written": 16, "http": 11}}
+{"at": "2026-12-29T03:08:58.247+00:00", "kind": "initial reads complete", "usage": {"api_sql": 11, "rows_read": 76, "rows_written": 28, "http": 68}}
+{"at": "2026-12-29T03:11:52.019+00:00", "kind": "initial reads complete", "usage": {"api_sql": 11, "rows_read": 78, "rows_written": 28, "http": 68}}
+{"at": "2026-12-29T03:11:56.591+00:00", "kind": "reader deleted", "name": "hw-t6b-bd1b66d45219f642b5ea-r"}
+{"at": "2026-12-29T03:12:08.187+00:00", "kind": "closure", "active": [{"active": 0}], "public": [{"public": 0}]}
+{"at": "2026-12-29T03:12:09.649+00:00", "kind": "deleted isolated object"}
+{"at": "2026-12-29T03:12:10.909+00:00", "kind": "cleanup worker", "status": 200}
+{"at": "2026-12-29T03:12:11.748+00:00", "kind": "cleanup index", "status": 200}
+{"at": "2026-12-29T03:12:12.275+00:00", "kind": "cleanup bucket", "status": 200}
+{"at": "2026-12-29T03:12:12.775+00:00", "kind": "cleanup database", "status": 200}
+{"at": "2026-12-29T03:12:16.893+00:00", "kind": "fresh absence confirmed", "name": "hw-t6b-bd1b66d45219f642b5ea"}

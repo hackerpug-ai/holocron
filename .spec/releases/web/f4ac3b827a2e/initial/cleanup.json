@@ -1,0 +1,17 @@
+{
+  "name": "hw-t6b-16524d8ef670bd20c95b",
+  "at": "2026-12-29T03:03:50.965+00:00",
+  "remaining": 0,
+  "inventory": {
+    "worker": false,
+    "index": false,
+    "bucket": false,
+    "database": []
+  },
+  "usage": {
+    "api_sql": 4,
+    "rows_read": 91,
+    "rows_written": 5,
+    "http": 0
+  }
+}

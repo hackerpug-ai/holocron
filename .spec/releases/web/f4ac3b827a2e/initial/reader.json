@@ -1,0 +1,20 @@
+{
+  "name": "hw-t6b-16524d8ef670bd20c95b-r",
+  "services": [
+    {
+      "binding": "SELF",
+      "service": "hw-t6b-16524d8ef670bd20c95b-r"
+    },
+    {
+      "binding": "ARCHIVE",
+      "service": "hw-t6b-16524d8ef670bd20c95b",
+      "entrypoint": "PublicReader"
+    }
+  ],
+  "vars": {
+    "PUBLIC_DOCS_ORIGIN": "https://hw-t6b-16524d8ef670bd20c95b-r.justin-d51.workers.dev"
+  },
+  "routes": [],
+  "workers_dev": true,
+  "preview_urls": false
+}

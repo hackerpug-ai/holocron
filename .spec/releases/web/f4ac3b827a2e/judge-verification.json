@@ -1,0 +1,15 @@
+{
+  "status": "refused",
+  "problems": [
+    "step 6 was skipped (S6), so it was never judged",
+    "step 7 was skipped (S7), so it was never judged",
+    "step 8 failed: \"Duplicate exit 1, stdoutBytes=0, secretShown=false: \u201cThe name laptop is already issued to an existing client.\u201d This repeats the requested name but identifies the holder only as \u201can existing client\u201d. Only the separate prior/current inspection identifies 880a6593-c22b-4298-bcae-61e0cbc5b6d4, unchanged with revoked_at=null and the same scopes. Cross-client saves and reads retained Winter report \u2192 laptop and Orchard \u2192 fulcrum despite opposite writer arguments. First preview returned Cloudflare 1042 on the fulcrum save; the second saved Orchard but its displayed Winter report was seeded, not the original. The 3 rows and headers agree, including Old notes: \u201cwriter not recorded (before the split)\u201d before and after \u201cNotes revised by a later client\u201d. Actual withdrawals were loopback only: Mountain record/laptop and Orchard record/fulcrum retained those rows and headers with Public link off.\" (product_bug)",
+    "step 9 failed: \"With fulcrum selected, screens/choices-unnamed-category.png and screens/choices-with-category.png both show \u201cNo matching category.\u201d at the same time as fixture, history and research in the empty Category picker. This contradicts the visible choices when combining filters; \u201cKind: research\u201d is a separate badge, not a category. Writer counts themselves agree: 50 of 54 \u2192 50 of 52 on selection and reload, then 52 distinct IDs exactly matching the door. research/report/Draft/Unshared returned Paging fixture 3, 2, 1. Clear restored 50 of 54. ?q=orchard showed 1 document, no Writer control or writer in hybrid_search. Writerless: 50 of 54, no writer argument, writerControls=0, writerLabels=0, errors=0. Run laptop and fulcrum revocations returned 401 KEY_REVOKED on next calls; closure active=0, public=0.\" (product_bug)",
+    "step 10 was skipped (S10), so it was never judged",
+    "step 11 was skipped (S11), so it was never judged",
+    "step 12 was skipped (S12), so it was never judged",
+    "step 13 was skipped (S13), so it was never judged",
+    "step 14 was skipped (S14), so it was never judged",
+    "step 15 was skipped (S15), so it was never judged"
+  ]
+}

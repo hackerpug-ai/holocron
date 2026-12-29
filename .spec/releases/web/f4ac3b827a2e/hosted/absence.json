@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-29T03:12:19.048+00:00",
+  "inventory": {
+    "worker": false,
+    "index": false,
+    "bucket": false,
+    "database": [],
+    "reader": false
+  },
+  "remaining": 0
+}

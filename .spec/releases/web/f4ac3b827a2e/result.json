@@ -1,0 +1,78 @@
+{
+  "service": "web",
+  "revision": "f4ac3b827a2efd67e553e65b4bfd88860c71d555",
+  "verdict": "fail",
+  "check": {
+    "command": "pnpm run build:worker",
+    "cwd": "packages/web",
+    "exit": 0,
+    "log": "check.log"
+  },
+  "outcomes": [
+    {
+      "id": "oc-links-open-on-cloud-archive",
+      "gate": "blocked",
+      "steps": [2, 4, 6, 7],
+      "not_run": [6, 7],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-archive-way-back",
+      "gate": "blocked",
+      "steps": [1, 10, 11],
+      "not_run": [10, 11],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-updates-and-trouble",
+      "gate": "blocked",
+      "steps": [3, 5, 12, 13, 14, 15],
+      "not_run": [12, 13, 14, 15],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-library-names-writer",
+      "gate": "fail",
+      "steps": [8, 9],
+      "not_run": [],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    }
+  ],
+  "next_time": [
+    {
+      "step": 8,
+      "change": "Name the duplicate by its active client name and check unchanged inventory independently. LNW-002 does not require the refusal to print a UUID. Allow preview routing to settle, retain first responses and keep the separate local public withdrawal."
+    },
+    {
+      "step": 9,
+      "change": "Capture both the opening and settled Category menu with the same filter. Record whether the empty-state text and matching choices are visible together in each. Keep both direct search controls."
+    }
+  ],
+  "status_before": {
+    "name": "web",
+    "deployed": "005539951e36280a6c7211e9ce817620718624a2",
+    "verified": "005539951e36280a6c7211e9ce817620718624a2",
+    "failed": "d5c80faa9ffcd5769263792698590d34703843d2",
+    "cap": 3,
+    "outcomes_ahead": [
+      "holocron.oc-archive-way-back",
+      "holocron.oc-library-names-writer",
+      "holocron.oc-links-open-on-cloud-archive",
+      "holocron.oc-updates-and-trouble"
+    ],
+    "ahead_of_deployed": 29,
+    "ahead_of_verified": 29,
+    "unverified_since": "2026-11-10T17:47:22-07:00",
+    "workflow": ".github/workflows/release-web.yml",
+    "check": {
+      "cwd": "packages/web",
+      "run": "pnpm run build:worker"
+    }
+  },
+  "started_at": "2026-12-29T02:58:03Z",
+  "finished_at": "2026-12-29T03:18:39.302495+00:00"
+}

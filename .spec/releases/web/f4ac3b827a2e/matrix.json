@@ -1,0 +1,592 @@
+{
+  "before": {
+    "store_document": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "update_document": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "get_document": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "list_documents": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "share_document": {
+      "http": 200,
+      "isError": true,
+      "code": "NOT_FOUND",
+      "message": "document does not exist"
+    },
+    "unshare_document": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "quick_research": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "deep_research_result": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "deep_research_control": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "deep_research": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "research_deliver": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "search_fts": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "hybrid_search": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "search": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "search_knowledge_base": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "search_vector": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "add_improvement": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "add_subscription": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "approve_assimilation_plan": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "assimilate": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "assimilate_creator": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "cancel_assimilation": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "check_subscriptions": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "close_improvement": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "create_plan": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "findRecommendations": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_assimilation_status": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_creator_transcripts": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_improvement": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_research_session": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_MOVED",
+      "message": "get_research_session moved to hybrid_search: a pre-split session id cannot be looked up here."
+    },
+    "get_shop_listings": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_shop_session": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_subscription_content": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_subscription_filters": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_tool": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_whats_new_report": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "list_improvements": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "list_subscriptions": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "list_tools": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "list_whats_new_reports": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "regenerate_transcript": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "reject_assimilation_plan": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "remove_subscription": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "remove_tool": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "search_improvements": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "search_research": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_MOVED",
+      "message": "search_research moved to hybrid_search: the archive door answers the pre-split name only to say where it went."
+    },
+    "search_tools": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "set_improvement_status": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "set_subscription_filter": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "shop_products": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "shop_search": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "start_assimilation": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "steer_assimilation": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "store_tool": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "subscribe": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "unsubscribe": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "update_tool": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "whats_new": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    }
+  },
+  "after": {
+    "store_document": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "update_document": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "get_document": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "list_documents": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "share_document": {
+      "http": 200,
+      "isError": true,
+      "code": "NOT_FOUND",
+      "message": "document does not exist"
+    },
+    "unshare_document": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "quick_research": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "deep_research_result": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "deep_research_control": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "deep_research": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "research_deliver": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "search_fts": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "hybrid_search": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "search": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "search_knowledge_base": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "search_vector": {
+      "http": 200,
+      "isError": false,
+      "code": "success"
+    },
+    "add_improvement": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "add_subscription": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "approve_assimilation_plan": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "assimilate": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "assimilate_creator": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "cancel_assimilation": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "check_subscriptions": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "close_improvement": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "create_plan": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "findRecommendations": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_assimilation_status": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_creator_transcripts": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_improvement": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_research_session": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_MOVED",
+      "message": "get_research_session moved to hybrid_search: a pre-split session id cannot be looked up here."
+    },
+    "get_shop_listings": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_shop_session": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_subscription_content": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_subscription_filters": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_tool": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "get_whats_new_report": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "list_improvements": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "list_subscriptions": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "list_tools": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "list_whats_new_reports": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "regenerate_transcript": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "reject_assimilation_plan": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "remove_subscription": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "remove_tool": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "search_improvements": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "search_research": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_MOVED",
+      "message": "search_research moved to hybrid_search: the archive door answers the pre-split name only to say where it went."
+    },
+    "search_tools": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "set_improvement_status": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "set_subscription_filter": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "shop_products": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "shop_search": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "start_assimilation": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "steer_assimilation": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "store_tool": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "subscribe": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "unsubscribe": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "update_tool": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    },
+    "whats_new": {
+      "http": 200,
+      "isError": true,
+      "code": "TOOL_RETIRED"
+    }
+  }
+}
