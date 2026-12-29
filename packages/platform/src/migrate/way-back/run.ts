@@ -251,12 +251,11 @@ async function verify(
 async function runSteps(
   input: Input,
   copy: OldSide,
-  door: OldDoor,
+  openOldDoor: () => Promise<OldDoor>,
   checkLock: () => Promise<void>,
   print: Print
 ): Promise<Report> {
   const { target, archive } = input;
-  const old: Door = { name: 'old system', url: `${door.origin}/mcp`, key: door.keys.mcp };
   const initial = await readArchiveStatus(target);
   const { windowId } = initial;
   const serving = await readServingSide(copy);
@@ -300,6 +299,9 @@ async function runSteps(
     );
   }
 
+  // A completed return only needs the copy and archive authority checks above.
+  const door = await openOldDoor();
+  const old: Door = { name: 'old system', url: `${door.origin}/mcp`, key: door.keys.mcp };
   const log: Log =
     finishing && prior
       ? prior
@@ -490,11 +492,15 @@ async function execute(input: Input, print: Print) {
       if (!held?.length)
         throw new Stop('Lost the restored database connection or its roll-back lock.');
     };
-    const door = await startOldDoor(copy);
+    let door: OldDoor | undefined;
+    const openOldDoor = async () => {
+      door = await startOldDoor(copy);
+      return door;
+    };
     try {
-      return await runSteps(input, copy, door, checkLock, print);
+      return await runSteps(input, copy, openOldDoor, checkLock, print);
     } finally {
-      await door.stop();
+      await door?.stop();
     }
   } finally {
     try {

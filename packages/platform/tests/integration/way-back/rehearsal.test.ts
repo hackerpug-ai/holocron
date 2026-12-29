@@ -88,6 +88,38 @@ async function snapshot(w: RehearsalWorld) {
   return to;
 }
 
+// Fault only the temporary old-door launch. Every other invocation still
+// executes the real Bun binary with the disposable test's environment.
+async function withOldDoorLaunch<T>(
+  w: RehearsalWorld,
+  behavior: 'slow' | 'unavailable',
+  work: (attempted: string) => Promise<T> | T
+) {
+  const originalPath = process.env.PATH;
+  if (!originalPath) throw new Error('Missing test PATH');
+  const bin = join(w.root, 'old-door-launch');
+  mkdirSync(bin);
+  const launcher = join(bin, 'bun');
+  const action = behavior === 'slow' ? 'read -r -t 21 ignored || true' : 'exit 71';
+  writeFileSync(
+    launcher,
+    '#!/bin/bash\n' +
+      'if [[ "$1" == */way-back/old-door.ts ]]; then\n' +
+      '  : > "$0.attempted"\n' +
+      `  ${action}\n` +
+      'fi\n' +
+      'real_bun="$(PATH="${PATH#*:}" command -v bun)"\n' +
+      'exec "$real_bun" "$@"\n',
+    { mode: 0o700 }
+  );
+  try {
+    process.env.PATH = `${bin}:${originalPath}`;
+    return await work(`${launcher}.attempted`);
+  } finally {
+    process.env.PATH = originalPath;
+  }
+}
+
 it(
   'S12 returns a snapshot with a full page of large unchanged documents',
   async () => {
@@ -348,8 +380,19 @@ it(
             shareToken: String(doc.share_token),
           },
         };
+        // A cold startup must not hide the incorrect save behind a door error.
+        await withOldDoorLaunch(w, 'slow', async (attempted) => {
+          const started = performance.now();
+          await expect(
+            readBack(copy, input, start, {
+              ...changes,
+              saved: { ...changes.saved, content: 'Missing save' },
+            })
+          ).rejects.toThrow('Missing or incorrect save on the old system.');
+          expect(existsSync(attempted)).toBe(true);
+          expect(performance.now() - started).toBeGreaterThanOrEqual(21_000);
+        });
         for (const [kind, change, before] of [
-          ['save', { saved: { ...changes.saved, content: 'Missing save' } }, start],
           ['save', { saved: { ...changes.saved, shareToken: w.keptToken } }, start],
           ['update', { updated: 'Missing edit' }, start],
           ['withdrawal', {}, { ...start, token: w.keptToken }],
@@ -706,7 +749,16 @@ it.each([
         expect(test.output()).not.toContain('came back:');
         await expect.poll(() => existsSync(pid), { timeout: 10_000 }).toBe(false);
         expect(control('status')).toBe(3);
-        const retry = run(w, ['migrate', 'roll-back', '--old', dir, '--local']);
+        const retryArgs = ['migrate', 'roll-back', '--old', dir, '--local'];
+        const retry =
+          phase === 'read-back' && signal === 'SIGHUP'
+            ? await withOldDoorLaunch(w, 'unavailable', (attempted) => {
+                const result = run(w, retryArgs);
+                expect(result.status, result.stderr).toBe(0);
+                expect(existsSync(attempted)).toBe(false);
+                return result;
+              })
+            : run(w, retryArgs);
         if (phase === 'start') {
           expect(retry.status).toBe(2);
           expect(retry.stderr).toMatch(/no matching open archive window/i);

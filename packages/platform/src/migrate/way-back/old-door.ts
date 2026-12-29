@@ -6,6 +6,9 @@ import { createInterface } from 'node:readline';
 import { type OldSide, readPreparedState, requireOpenCopy } from './old-side.ts';
 
 type DoorKeys = { rn: string; mcp: string; web?: string };
+// A cold Hono import can wait behind snapshot I/O. Allow the same readiness
+// budget as the restored Postgres cluster.
+const STARTUP_TIMEOUT_MS = 60_000;
 
 /** Only the HTTP surface. No workers, storage initialization or machine credentials. */
 export async function startOldDoor(
@@ -39,7 +42,7 @@ export async function startOldDoor(
     if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
     await closed;
   }
-  const timer = setTimeout(() => child.kill('SIGKILL'), 20_000);
+  const timer = setTimeout(() => child.kill('SIGKILL'), STARTUP_TIMEOUT_MS);
   try {
     const lines = createInterface({ input: child.stdout });
     const line = await lines[Symbol.asyncIterator]().next();
