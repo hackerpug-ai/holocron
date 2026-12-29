@@ -1,0 +1,78 @@
+{
+  "service": "web",
+  "revision": "d9e71ab9bcb506d3e7d053fb3eca0e849e3d949e",
+  "verdict": "fail",
+  "check": {
+    "command": "pnpm run build:worker",
+    "cwd": "packages/web",
+    "exit": 0,
+    "log": "check.log"
+  },
+  "outcomes": [
+    {
+      "id": "oc-links-open-on-cloud-archive",
+      "gate": "blocked",
+      "steps": [2, 4, 6, 7],
+      "not_run": [6, 7],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-archive-way-back",
+      "gate": "blocked",
+      "steps": [1, 10, 11],
+      "not_run": [10, 11],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-updates-and-trouble",
+      "gate": "blocked",
+      "steps": [3, 5, 12, 13, 14, 15],
+      "not_run": [12, 13, 14, 15],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-library-names-writer",
+      "gate": "fail",
+      "steps": [8, 9],
+      "not_run": [],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    }
+  ],
+  "next_time": [
+    {
+      "step": 8,
+      "change": "Confirm the run-owned preview is serving before exercising the writer journey. Preserve the first response for each read and capture the page and network response if a header times out. Keep routing failures distinct from writer mismatches."
+    },
+    {
+      "step": 9,
+      "change": "Wait for the category picker options before recording their text. Keep both direct search controls."
+    }
+  ],
+  "status_before": {
+    "name": "web",
+    "deployed": "005539951e36280a6c7211e9ce817620718624a2",
+    "verified": "005539951e36280a6c7211e9ce817620718624a2",
+    "failed": "d5c80faa9ffcd5769263792698590d34703843d2",
+    "cap": 3,
+    "outcomes_ahead": [
+      "holocron.oc-archive-way-back",
+      "holocron.oc-library-names-writer",
+      "holocron.oc-links-open-on-cloud-archive",
+      "holocron.oc-updates-and-trouble"
+    ],
+    "ahead_of_deployed": 28,
+    "ahead_of_verified": 28,
+    "unverified_since": "2026-11-10T17:47:22-07:00",
+    "workflow": ".github/workflows/release-web.yml",
+    "check": {
+      "cwd": "packages/web",
+      "run": "pnpm run build:worker"
+    }
+  },
+  "started_at": "2026-12-29T01:53:48Z",
+  "finished_at": "2026-12-29T02:10:09+00:00"
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "V-4",
+    "outcome": "oc-library-names-writer",
+    "source": "gate S8",
+    "severity": "GATE",
+    "summary": "The Winter report header timed out and the archive read after unsharing returned Cloudflare error 1042.",
+    "cause": "check",
+    "status": "open",
+    "reproduction": "On a disposable preview, save Winter report as laptop, edit it as fulcrum, unshare the private record and read it through the archive. Open the document from the signed-in Library and inspect its header. Compare the result with Orchard, saved by fulcrum and edited by laptop.",
+    "expected": "The archive read, Library row and document header identify the original writer after editing and withdrawal.",
+    "observed": "The Winter report row and edited document read showed laptop. The subsequent read after unsharing returned HTTP 404 with workers_dev_script_not_found. The browser timed out after 18 seconds waiting for the header. Orchard showed fulcrum on the row and header. The legacy document retained its label after editing. No incorrect writer was observed.",
+    "hypothesis": "The judge classified S8 as timing. The preview route also returned 1042 on the first request after laptop revocation. The header timeout has no captured network response, so its relationship to the routing error is unknown.",
+    "evidence": [
+      "judge/run.jsonl",
+      "judge/m8/stdout.log",
+      "images/list8.png",
+      "images/legacy-edited.png",
+      "hosted/calls.jsonl",
+      "observations/S9.txt"
+    ]
+  }
+]

@@ -1,0 +1,127 @@
+{
+  "verified": false,
+  "claimed_verdict": "blocked",
+  "recomputed_verdict": "fail",
+  "steps_planned": 15,
+  "steps_recomputed": 15,
+  "discrepancies": [
+    {
+      "step": 6,
+      "kind": "judgment-missing",
+      "detail": "S6 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge"
+    },
+    {
+      "step": 6,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S6 was skipped, so the step was never judged"
+    },
+    {
+      "step": 7,
+      "kind": "judgment-missing",
+      "detail": "S7 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge"
+    },
+    {
+      "step": 7,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S7 was skipped, so the step was never judged"
+    },
+    {
+      "step": 10,
+      "kind": "judgment-missing",
+      "detail": "S10 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge"
+    },
+    {
+      "step": 10,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S10 was skipped, so the step was never judged"
+    },
+    {
+      "step": 11,
+      "kind": "judgment-missing",
+      "detail": "S11 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge"
+    },
+    {
+      "step": 11,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S11 was skipped, so the step was never judged"
+    },
+    {
+      "step": 12,
+      "kind": "judgment-missing",
+      "detail": "S12 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge"
+    },
+    {
+      "step": 12,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S12 was skipped, so the step was never judged"
+    },
+    {
+      "step": 13,
+      "kind": "judgment-missing",
+      "detail": "S13 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge"
+    },
+    {
+      "step": 13,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S13 was skipped, so the step was never judged"
+    },
+    {
+      "step": 14,
+      "kind": "judgment-missing",
+      "detail": "S14 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge"
+    },
+    {
+      "step": 14,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S14 was skipped, so the step was never judged"
+    },
+    {
+      "step": 15,
+      "kind": "judgment-missing",
+      "detail": "S15 was skipped, so the step was never judged",
+      "evidence_pointer": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge"
+    },
+    {
+      "step": 15,
+      "kind": "result-mismatch",
+      "claimed": "blocked",
+      "recomputed": "fail",
+      "evidence_pointer": "S15 was skipped, so the step was never judged"
+    },
+    { "kind": "verdict-mismatch", "claimed_verdict": "blocked", "recomputed_verdict": "fail" }
+  ],
+  "acceptance_mode": "final",
+  "acceptance_identity": {
+    "candidate": {
+      "dirty_paths": [],
+      "head": "d9e71ab9bcb506d3e7d053fb3eca0e849e3d949e",
+      "tree": "55e523e1b7144f445a395befab240c029b05b64f"
+    },
+    "obligations": [],
+    "schedule_version": null,
+    "sha256": "e3b8366f6a2db6158ba017727b27f51f0120289db982f03ea4ed1ddab0bf4ec4"
+  },
+  "method": "verify-gate-evidence.sh:recompute@2b3ee0207c41",
+  "written_at": "2026-12-29T02:09:46Z"
+}

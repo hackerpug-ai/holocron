@@ -1,0 +1,15 @@
+{
+  "verdict": "BLOCKED",
+  "run_dir": "/Users/admin/.cache/agent-work/worktrees/holocron-verify-web-12290154/.kb-run-outcome/web/dispatch/judge-0022383a/inbox/probe",
+  "plan_sha256": "866b84f52d4b3211c37f74c0acdc0237b2475830283633eb9d69c4a98786de7d",
+  "ledger_sha256": "a4b8f886f66ddefdbbb2c680c480a7b7f8f386b56c5c6bc1328e6d158c274c0c",
+  "missing_prerequisites": [
+    "S6–S7, S10–S11: No operator snapshot and load receipt, original share record, independent home inventory, or approved circulating, pre-split, withdrawn and restored links. Live figure comparison and continuous reads were not observed.",
+    "S12–S14: No supervised update, incident or restoration drill, confirmed external alert receiver or approved before/after tool fixtures. Isolated tests do not establish live continuity or alert delivery.",
+    "S15: No completed drill to anchor next-day first contact, or access to the operator’s Mac and phone."
+  ],
+  "timing_failures": [
+    "S8: Winter report header timed out after 18 seconds. The post-unshare read returned Cloudflare 404 error 1042, not a document. Only private records were unshared; no incorrect writer was established."
+  ],
+  "product_failures": []
+}

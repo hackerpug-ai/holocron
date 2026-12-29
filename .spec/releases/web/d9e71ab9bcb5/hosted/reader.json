@@ -1,0 +1,20 @@
+{
+  "name": "hw-t63-6c2de7350c090c0c5c32-r",
+  "services": [
+    {
+      "binding": "SELF",
+      "service": "hw-t63-6c2de7350c090c0c5c32-r"
+    },
+    {
+      "binding": "ARCHIVE",
+      "service": "hw-t63-6c2de7350c090c0c5c32",
+      "entrypoint": "PublicReader"
+    }
+  ],
+  "vars": {
+    "PUBLIC_DOCS_ORIGIN": "https://hw-t63-6c2de7350c090c0c5c32-r.justin-d51.workers.dev"
+  },
+  "routes": [],
+  "workers_dev": true,
+  "preview_urls": false
+}

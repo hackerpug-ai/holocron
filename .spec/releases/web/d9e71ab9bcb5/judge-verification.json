@@ -1,0 +1,14 @@
+{
+  "status": "refused",
+  "problems": [
+    "step 6 was skipped (S6), so it was never judged",
+    "step 7 was skipped (S7), so it was never judged",
+    "step 8 failed: \"Library (3 documents): Orchard \u2014 fulcrum, Winter report \u2014 laptop, Old notes \u2014 \u201cwriter not recorded (before the split)\u201d. Despite opposite writer arguments, both saves and cross-client edited reads returned the saving client. screens/bb8746f3-cce4-4b4a-892a-b81d093c5915.png shows fulcrum and \u201cOrchard edited across clients.\u201d screens/legacy-edited.png and the door retain the legacy label after \u201cNotes revised by a later client\u201d. Duplicate laptop: exit 1, stdoutBytes=0, \u201calready issued to an existing client\u201d, unchanged client ID/scopes, secretShown=false. Winter report header wait failed: Timeout 18000ms exceeded (browser exit 1); post-unshare get_document returned Cloudflare HTTP 404, Error 1042 workers_dev_script_not_found, not a writer response. Orchard returned 200 fulcrum. Unshare was only on private rows; no live withdrawal or real pre-split sample. No wrong writer established.\" (timing)",
+    "step 10 was skipped (S10), so it was never judged",
+    "step 11 was skipped (S11), so it was never judged",
+    "step 12 was skipped (S12), so it was never judged",
+    "step 13 was skipped (S13), so it was never judged",
+    "step 14 was skipped (S14), so it was never judged",
+    "step 15 was skipped (S15), so it was never judged"
+  ]
+}

@@ -1,0 +1,98 @@
+
+> @holocron/web@0.1.0 build:worker /Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/product/packages/web
+> vinext build
+
+
+  vinext build  (Vite 8.2.2)
+
+[1/5] analyze client references...
+transforming...
+✓ 1654 modules transformed.
+rendering chunks...
+✓ built in 5.56s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 99% of 5.6s inside plugin hooks (5.5s).
+Measured inside the callback, so queue time is excluded and time the callback itself awaited is not:
+  - vinext:optimize-imports transform (85%, 4.7s, 1337 calls)
+  - vinext:og-inline-fetch-assets transform (38%, 2.1s, 1 call)
+  - @tailwindcss/vite:generate:build transform (37%, 2.1s, 1 call)
+Those rows are 100% of the build; the rest of the 99% is below.
+Not measurable — 9 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - rsc:virtual-client-package resolveId (4916 calls)
+  - alias resolveId (5691 calls)
+  - vinext:og-inline-fetch-assets resolveId (5426 calls)
+  … and 6 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[2/5] analyze server references...
+transforming...
+✓ 4642 modules transformed.
+rendering chunks...
+✓ built in 4.33s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 100% of 4.3s inside plugin hooks (4.3s).
+Not measurable — 5 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vinext:og-inline-fetch-assets resolveId (13661 calls)
+  - alias resolveId (14546 calls)
+  - vinext:optimize-imports transform (3076 calls)
+  … and 2 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[3/5] build rsc environment...
+transforming...
+✓ 1731 modules transformed.
+rendering chunks...
+computing gzip size...
+✓ built in 2.00s
+[4/5] build client environment...
+transforming...
+✓ 6678 modules transformed.
+rendering chunks...
+computing gzip size...
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 4.48s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 80% of 4.5s inside plugin hooks (3.6s).
+Not measurable — 2 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vinext:og-inline-fetch-assets resolveId (19888 calls)
+  - alias resolveId (20798 calls)
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[5/5] build ssr environment...
+transforming...
+✓ 4651 modules transformed.
+rendering chunks...
+computing gzip size...
+✓ built in 3.24s
+[33m[PLUGIN_TIMINGS] [0mYour build spent 85% of 3.2s inside plugin hooks (2.7s).
+Not measurable — 5 hooks whose calls overlap, so elapsed time covers work other calls were doing. Profile with `node --cpu-prof`:
+  - vinext:og-inline-fetch-assets resolveId (13626 calls)
+  - alias resolveId (14515 calls)
+  - vinext:optimize-imports transform (3073 calls)
+  … and 2 more
+See https://rolldown.rs/reference/InputOptions.checks#plugintimings for more details.
+
+[0m
+  Route (app)
+  ┌ ? /                              
+  ├ λ /api/auth/:all+                
+  ├ λ /api/trpc/:trpc                
+  ├ ƒ /chats/:conversationId*        
+  ├ ƒ /d/:token                      
+  ├ λ /d/:token/assets/:id           
+  ├ λ /d/:token/opengraph-image      
+  ├ ? /library                       
+  ├ ƒ /library/:documentId           
+  ├ λ /library/:documentId/assets/:id
+  └ ? /sign-in                       
+
+  λ API  ƒ Dynamic  ? Unknown
+
+  ? Some routes could not be classified. vinext currently uses static analysis
+    and cannot detect dynamic API usage (headers(), cookies(), etc.) at build time.
+    Automatic classification will be improved in a future release.
+
+  Build complete. Run `vinext start` to start the production server.
+
+exit 0

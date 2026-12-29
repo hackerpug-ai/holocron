@@ -1,0 +1,47 @@
+{
+  "name": "hw-t63-6c2de7350c090c0c5c32",
+  "account_id": "d5110b1895ee190e145c0c8756f49879",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-07-22",
+  "workers_dev": true,
+  "preview_urls": true,
+  "limits": {
+    "cpu_ms": 100
+  },
+  "observability": {
+    "enabled": false
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "hw-t63-6c2de7350c090c0c5c32",
+      "database_id": "a00c3b20-910d-40ab-8b28-277da0fc4d30",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": {
+    "crons": []
+  },
+  "vars": {
+    "DOOR_URL": "https://hw-t63-6c2de7350c090c0c5c32.justin-d51.workers.dev/mcp",
+    "PUBLIC_DOCS_ORIGIN": "https://hw-t63-6c2de7350c090c0c5c32-r.justin-d51.workers.dev",
+    "DOOR_MODE": "live"
+  },
+  "routes": [],
+  "ai": {
+    "binding": "AI"
+  },
+  "vectorize": [
+    {
+      "binding": "VECTORIZE",
+      "index_name": "hw-t63-6c2de7350c090c0c5c32",
+      "remote": true
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "FILES",
+      "bucket_name": "hw-t63-6c2de7350c090c0c5c32"
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "selection": {
+    "mode": "all",
+    "planned_steps": 15
+  },
+  "sprint_identity": {
+    "resolved_sprint_path": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/product/.kb-run-outcome/verification-web-d9e71ab9bcb506d3e7d053fb3eca0e849e3d949e",
+    "sprint_slug": "verification-web-d9e71ab9bcb506d3e7d053fb3eca0e849e3d949e"
+  },
+  "acceptance_identity": {
+    "candidate": {
+      "dirty_paths": [],
+      "head": "d9e71ab9bcb506d3e7d053fb3eca0e849e3d949e",
+      "tree": "55e523e1b7144f445a395befab240c029b05b64f"
+    },
+    "obligations": [],
+    "schedule_version": null,
+    "sha256": "e3b8366f6a2db6158ba017727b27f51f0120289db982f03ea4ed1ddab0bf4ec4"
+  },
+  "acceptance_attempt": {
+    "id": "web-t63",
+    "interrupted": false
+  },
+  "steps": [
+    {
+      "n": 1,
+      "executed": true,
+      "result": "pass",
+      "observed": "Exit 0. 1 journal: match the restored copy’s open window; 2 pause: both doors give the moving message while reads work; 3 collect: whole journal and files; 4 reconcile: keep replaced versions; 5 verify: check every withdrawal and revoked key by name at the old door; 6 authority: open only the old system for writes. Documents, figure bytes, shares, withdrawals, revocations and delivered research return; research requests, delivery records and chats do not. Before handoff restore prior door states and retry; after handoff rerun to open the old door. Keep transcript.json. holo migrate roll-back --old <dir> (--env <name> | --local) [--json].",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m1/stdout.log"
+    },
+    {
+      "n": 2,
+      "executed": true,
+      "result": "pass",
+      "observed": "Command file exit 2. Usage says “Choose one archive with --env (preview, rehearsal) or --local (set HOLO_ARCHIVE_PERSIST_TO).” No share records printed.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m2/stdout.log"
+    },
+    {
+      "n": 3,
+      "executed": true,
+      "result": "pass",
+      "observed": "promotion-token missing=CANARY_TOKEN, status-token missing=CANARY_TOKEN, status-key missing=HOLO_KEY_MCP: each exit=1 stdout_bytes=0. Each names only its missing credential and says “Supply it from Doppler project holocron, config dev.” Promotion stopped with no build output: “Nothing was uploaded and no reader was affected.” No new-canary or .env advice.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m3/stdout.log"
+    },
+    {
+      "n": 4,
+      "executed": true,
+      "result": "pass",
+      "observed": "Exit 0. Worker holocron-web-rehearsal at https://holocron-web-rehearsal.justin-d51.workers.dev; SELF → holocron-web-rehearsal, ARCHIVE → holocron-archive-rehearsal#PublicReader, ASSETS, CF_VERSION_METADATA. “No routes, preview URLs, ORIGIN_BASE_URL, D1 or R2.” “Dry run complete, no upload.”",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m4/stdout.log"
+    },
+    {
+      "n": 5,
+      "executed": true,
+      "result": "pass",
+      "observed": "canary https://docs.holocrnlib.com/d/[redacted]: 200, marker holocron-canary-serving present. Command file exit 0; token withheld.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m5/stdout.log"
+    },
+    {
+      "n": 6,
+      "executed": false,
+      "result": "blocked",
+      "observed": "“synthetic nonpublic fixture, no migration loaded”: one shortened [prefix]… row, Seedling measurements, withdrawn, FIGURES 1; “1 links: 0 live, 1 withdrawn”. ARCHIVE entrypoint PublicReader is listed, not a live origin response. No operator snapshot/load receipt, original share record, independent home inventory or approved circulating sample for document comparison, signed-out read or preview attribution check. Figure coverage absent: no live figure hashes to compare.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m6/stdout.log"
+    },
+    {
+      "n": 7,
+      "executed": false,
+      "result": "blocked",
+      "observed": "screens/private.png and screens/missing.png both show “This document is no longer shared.” and “The author has withdrawn it from public sharing.” No stored content visible. Both archive 404s: public, max-age=60, s-maxage=60, identical body SHA-256 d34bae1bb7cbc3abcd8cb3806196b403859501f303a193ea768f4ed8a2be1dfd, leak=false; both figures 404, 0 bytes. Local body difference: mismatched [body]; HTTP 503 and incomplete document: not checked. BASELINE_SAME_SERVER. Delay 15000 ms, elapsed 12467, 502 no-store, “Try again”; no device configured. Only a never-public synthetic private sample, no restored link or public figure available; figuresCompared=0.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m7/stdout.log"
+    },
+    {
+      "n": 8,
+      "executed": true,
+      "result": "fail",
+      "observed": "Library (3 documents): Orchard — fulcrum, Winter report — laptop, Old notes — “writer not recorded (before the split)”. Despite opposite writer arguments, both saves and cross-client edited reads returned the saving client. screens/bb8746f3-cce4-4b4a-892a-b81d093c5915.png shows fulcrum and “Orchard edited across clients.” screens/legacy-edited.png and the door retain the legacy label after “Notes revised by a later client”. Duplicate laptop: exit 1, stdoutBytes=0, “already issued to an existing client”, unchanged client ID/scopes, secretShown=false. Winter report header wait failed: Timeout 18000ms exceeded (browser exit 1); post-unshare get_document returned Cloudflare HTTP 404, Error 1042 workers_dev_script_not_found, not a writer response. Orchard returned 200 fulcrum. Unshare was only on private rows; no live withdrawal or real pre-split sample. No wrong writer established.",
+      "classification": "timing",
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m8/stdout.log"
+    },
+    {
+      "n": 9,
+      "executed": true,
+      "result": "pass",
+      "observed": "Library 50 of 54; ?writer=fulcrum and reload 50 of 52; next page 52 distinct IDs in door order, excluding Winter report and Old notes. Category research: 7; report, Draft, fulcrum, Unshared: Paging fixture 3, 2, 1. Clearing filters restored the original 50 of 54 with empty query. ?q=orchard: 2 documents (Orchard, Winter report), no Writer control or writer in hybrid_search (query orchard, limit 20, scope documents). Direct results also match. Both category variants show “Kind: research”, distinct from Category; choices-unnamed-category shows fixture/history/research over the rows, choices-with-category shows no open menu. Writerless adapter: 200, unfiltered 50 of 54, identical first-page IDs, writerLabels=0, writerControls=0, errors=0. Run laptop and fulcrum revokes exited 0; active=0, public=0. Next responses were 404 Cloudflare 1042 and 401 KEY_REVOKED respectively.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m9/stdout.log"
+    },
+    {
+      "n": 10,
+      "executed": false,
+      "result": "blocked",
+      "observed": "No restored rehearsal snapshot or pre-split link to monitor through the pauses. Local copies only: omitted revocation gave code 1, laptop not_in_force, side archive. Complete copy collected 8 entries, code 0, side old-system, archivePaused=true. Both doors (8791/57948) read “A new kingfisher note”, “A cormorant, second draft”, “Delivered: what the osprey survey found” and Withdrawn public=false; both returned 401 KEY_REVOKED. Archive update error=true; old updated=true. Local figure ID and bytesHash matched 214e60261296534fc24546cc7a233902ca406292353dcf79c0df76496ae23cfd. Separate Seedling measurements delivery: R2 200, dot.png 70 bytes, SHA-256 c414cd0e204de974f73753c7e28d7638e7b3691bb8b1a2bab6b25bb7fed7ce77 matched original, not traced through that return.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m10/stdout.log"
+    },
+    {
+      "n": 11,
+      "executed": false,
+      "result": "blocked",
+      "observed": "Local fixture interrupted after one document. Exit 0: “The old system is the truth. Checked 2 documents and 1 file, all present.” “Partial copy abandoned with 1 document and 0 files. Archive writes are paused.” Both old bodies (Original 文, Second) and 15-byte “original figure” unchanged. Upstream 503 gave 502 no-store, “This is a temporary problem. Please try again shortly.”, “Try again”, no document; missing figure 502 no-store, 0 bytes. No independent old inventory, pre-split or formerly public withdrawn link for rehearsal reads or uncached samples during and after.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m11/stdout.log"
+    },
+    {
+      "n": 12,
+      "executed": false,
+      "result": "blocked",
+      "observed": "Disposable Workers only. Web 4a8f5de2 entered at 0%, probe 404 marker absent, refused; 858aa4b6 stayed at 100%. Archive pending migration, DROP TABLE and 93d031d0 (HTTP 500 instead of 401 KEY_UNKNOWN) each exited 1, leaving 373d1b80 at 100%. 68b1bcfe passed 4 forward-only migrations and door checks at 10%, 50%, 100%; worker door reported 401 KEY_UNKNOWN, handshake ok, 50 tools, KEY_SCOPE_MISSING archive:write. ad8b7d95 failed at 10% with KEY_REVOKED; rolled back to 68b1bcfe at 100%. Polls were never-issued 404 controls, not document samples. No supervised window or circulating link for live continuity, successful web promotion or post-rollback service verification.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m12/stdout.log"
+    },
+    {
+      "n": 13,
+      "executed": false,
+      "result": "blocked",
+      "observed": "Accelerated loopback events only. After two failures each, receiver logged “holocron: PAGES” (503, 602 ms from first failure), “holocron: WRONG CONTENT” (200 without the marker, 527 ms), “holocron: DOOR” (DOOR_KEY_REFUSED KEY_REVOKED, 321 ms), each followed by “holocron: RECOVERED”. Local “holocron-monitor alive” reported 20 probes, 6 failed, 86400 s. Clock control: 48 h ALIVE exit 0; 49 h SILENT reason heartbeat exit 1. No operator supervision or external receiver to measure independent five-minute delivery and recovery.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m13/stdout.log"
+    },
+    {
+      "n": 14,
+      "executed": false,
+      "result": "blocked",
+      "observed": "Disposable door versions 373d1b80 and 68b1bcfe had identical last replies: 15 successes, share_document NOT_FOUND for an absent ID, 40 TOOL_RETIRED, get_research_session and search_research TOOL_MOVED to hybrid_search. retire-before and retire-after each went from HTTP 200 to 401 KEY_REVOKED (0.341 s and 0.366 s); replies named the client and gave holo clients issue with --scopes archive:read; other client 200. Version exercise only. No supervised restoration, approved before/after fixtures or successful sharing case through the normal door.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m14/stdout.log"
+    },
+    {
+      "n": 15,
+      "executed": false,
+      "result": "blocked",
+      "observed": "Availability only: “No completed supervised restoration to anchor a next-day observation.” “No access to the operator's Mac and phone for that event. No first-contact command was run.” No next-day post-15:00 UTC status, probe age, heartbeat age or phone message observed.",
+      "classification": null,
+      "log": "/Users/admin/Projects/holocron/.git/kb-run/web-d9e71ab9bcb5-t63/bundle/judge/m15/stdout.log"
+    }
+  ],
+  "steps_total": 15,
+  "verdict": "blocked",
+  "started_at": "2026-12-29T01:53:48Z"
+}

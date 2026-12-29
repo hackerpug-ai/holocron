@@ -1,0 +1,9 @@
+holo links list (--env <name> | --local) [--show-links] [--json]
+holo links check (--env <name> | --local) [--reader <origin>] [--baseline <origin>] [--share-note <path>] [--json]
+holo links watch (--env rehearsal | --local --reader <loopback origin>) --document <id> [--document <id> ...] [--json] -- <command> [args...]
+Watch samples every second. Each live page needs a MISS during and after the command. Allow up to one cache minute afterward. The report follows command output.
+Use bare HTTPS origins (HTTP allowed on loopback). Pass --reader for local D1 or when the named web environment has no PUBLIC_DOCS_ORIGIN.
+The baseline defaults to https://docs.holocrnlib.com. A share note must contain title, documentId and shareToken.
+Choose one archive with --env (preview, rehearsal) or --local (set HOLO_ARCHIVE_PERSIST_TO).
+For list, use --show-links to include the full /d/ paths.
+Command file exit 2
