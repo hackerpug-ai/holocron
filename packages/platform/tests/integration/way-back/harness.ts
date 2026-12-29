@@ -370,7 +370,13 @@ export type RehearsalWorld = Base & {
 /** A loaded archive with no window yet. The untouched link is safe to watch throughout. */
 export async function withRehearsalWorld(
   work: (world: RehearsalWorld) => Promise<void>,
-  { windowBeforeLoad = false } = {}
+  {
+    windowBeforeLoad = false,
+    beforeLoad,
+  }: {
+    windowBeforeLoad?: boolean;
+    beforeLoad?: (sql: Sql) => Promise<void>;
+  } = {}
 ) {
   const keptToken = `mcp-${randomUUID()}`;
   await withBase(
@@ -388,13 +394,21 @@ export async function withRehearsalWorld(
         await door.stop();
       }
     },
-    { keptToken, windowBeforeLoad }
+    { keptToken, windowBeforeLoad, beforeLoad }
   );
 }
 
 async function withBase(
   work: (base: Base, persistTo: string) => Promise<void>,
-  { keptToken, windowBeforeLoad }: { keptToken?: string; windowBeforeLoad?: boolean } = {}
+  {
+    keptToken,
+    windowBeforeLoad,
+    beforeLoad,
+  }: {
+    keptToken?: string;
+    windowBeforeLoad?: boolean;
+    beforeLoad?: (sql: Sql) => Promise<void>;
+  } = {}
 ) {
   if (process.env.DOOR_TARGET_URL) throw new Error('Only local archives are allowed');
   await withDatabase(async ({ url }) => {
@@ -403,6 +417,7 @@ async function withBase(
     try {
       const blobs = new BlobStore(join(root, 'blobs'));
       const old = await seedOldSystem(url, blobs, keptToken);
+      if (beforeLoad) await using(url, beforeLoad);
       if (windowBeforeLoad) await startJournal({ persistTo: archive.persistTo });
       await loadArchive(archive.persistTo, url, blobs);
       const withCopy: Base['withCopy'] = async (use) => {

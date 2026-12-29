@@ -228,28 +228,36 @@ async function compareStart(input: Input, originals: SourceRow[]) {
 }
 type Start = Awaited<ReturnType<typeof compareStart>>;
 
-async function prepare(input: Input) {
+async function prepare(input: Input, enter: (phase: string) => void) {
+  enter('initial rehearsal archive journal state');
   const initial = await checkWindow(input);
   const check = async (rows: SourceRow[]) => {
+    enter('rehearsal archive document comparison');
     const start = await compareStart(input, rows);
+    enter('rehearsal archive door admission');
     await checkDoor(input);
+    enter('final rehearsal archive journal state');
     const end = await checkWindow(input);
     if (end.windowId !== initial.windowId || end.lastSeq !== initial.lastSeq)
       refuse('Archive changed during the start checks.');
     return start;
   };
   if (input.database) {
+    enter('old system document read');
     const source = await openSource(input.source);
     const start = await source
       .query('SELECT * FROM documents')
       .then(check)
       .finally(() => source.close());
+    enter('old-side restore');
     return { start, copy: await restoreOldSide(input) };
   }
   // Starting Postgres on a snapshot would write to it. Check only a new private
   // copy, and discard that copy on refusal so the same --old can be retried.
+  enter('old-side restore');
   const copy = await restoreOldSide(input);
   try {
+    enter('old system document read');
     const start = await check(await copy.sql`SELECT * FROM documents`);
     return { start, copy };
   } catch (error) {
@@ -598,8 +606,13 @@ async function execute(argv: readonly string[], print: Print, announce: Announce
     };
   }
   let prepared: Awaited<ReturnType<typeof prepare>>;
+  let phase = 'start checks';
+  function enter(name: string) {
+    phase = name;
+    send({ phase });
+  }
   try {
-    prepared = await prepare(input);
+    prepared = await prepare(input, enter);
   } catch (error) {
     if (error instanceof RehearsalError) return { code: error.exitCode, message: error.message };
     if (error instanceof MigrateError && error.exitCode === MIGRATE_EXIT.refused)
@@ -609,15 +622,10 @@ async function execute(argv: readonly string[], print: Print, announce: Announce
       };
     return {
       code: MIGRATE_EXIT.couldNotCheck,
-      message: 'Could not read the old system or the rehearsal archive.',
+      message: `Could not check the ${phase}.`,
     };
   }
   const { copy, start } = prepared;
-  let phase = 'journal';
-  function enter(name: string) {
-    phase = name;
-    send({ phase });
-  }
   try {
     enter('journal');
     const windowId = await openWindow(input, copy);
