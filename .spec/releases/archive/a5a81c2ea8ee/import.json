@@ -1,0 +1,92 @@
+[
+  {
+    "case": "import",
+    "loadedChunks": 1,
+    "rows": 101
+  },
+  {
+    "case": "actual query",
+    "count": 100,
+    "returned": 100
+  },
+  {
+    "case": "actual query",
+    "count": 1,
+    "returned": 1
+  },
+  {
+    "case": "initial",
+    "ok": true,
+    "integrity": true
+  },
+  {
+    "case": "actual query",
+    "count": 100,
+    "returned": 100
+  },
+  {
+    "case": "actual query",
+    "count": 1,
+    "returned": 1
+  },
+  {
+    "case": "resume",
+    "sent": 0,
+    "skipped": 1
+  },
+  {
+    "case": "actual query",
+    "count": 100,
+    "returned": 100
+  },
+  {
+    "case": "actual query",
+    "count": 1,
+    "returned": 1
+  },
+  {
+    "case": "resumed",
+    "ok": true,
+    "integrity": true
+  },
+  {
+    "case": "count",
+    "rows": [
+      {
+        "documents": 101,
+        "changed": 1
+      }
+    ]
+  },
+  {
+    "case": "actual query",
+    "count": 100,
+    "returned": 100
+  },
+  {
+    "case": "actual query",
+    "count": 1,
+    "returned": 1
+  },
+  {
+    "case": "changed row",
+    "ok": false,
+    "integrity": true
+  },
+  {
+    "case": "actual query",
+    "count": 100,
+    "returned": 100
+  },
+  {
+    "case": "actual query",
+    "count": 1,
+    "returned": 1
+  },
+  {
+    "case": "resume changed",
+    "accepted": false,
+    "name": "ImportRefusal",
+    "code": "IMPORT_DESTINATION_DIVERGED"
+  }
+]

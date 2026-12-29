@@ -1,0 +1,150 @@
+{
+  "service": "archive",
+  "candidate": "a5a81c2ea8eea4e7514e65018cc2f444d981f378",
+  "baseline": "0d9b1a82a787350467ec0ce4b0b53ceb3f6e05e2",
+  "links": [
+    {
+      "change": "holocron.oc-updates-and-trouble",
+      "promise": "holocron.oc-tool-names-still-answer#UC-RETR-02/AC-1",
+      "steps": [16]
+    },
+    {
+      "change": "holocron.oc-updates-and-trouble",
+      "promise": "holocron.oc-tool-names-still-answer#UC-RETR-02/AC-2",
+      "steps": [16]
+    },
+    {
+      "change": "holocron.oc-updates-and-trouble",
+      "promise": "holocron.oc-tool-names-still-answer#UC-RETR-02/AC-3",
+      "steps": [16]
+    },
+    {
+      "change": "holocron.oc-updates-and-trouble",
+      "promise": "holocron.oc-key-opens-door#UC-CLIENT-01/AC-4",
+      "steps": [16]
+    }
+  ],
+  "proves": [
+    {
+      "promise": "holocron.oc-tool-names-still-answer#UC-RETR-02/AC-1",
+      "steps": [16],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Record the two independent instance identities separately."
+    },
+    {
+      "promise": "holocron.oc-tool-names-still-answer#UC-RETR-02/AC-2",
+      "steps": [16],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Record the two independent instance identities separately."
+    },
+    {
+      "promise": "holocron.oc-tool-names-still-answer#UC-RETR-02/AC-3",
+      "steps": [16],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Record the two independent instance identities separately."
+    },
+    {
+      "promise": "holocron.oc-key-opens-door#UC-CLIENT-01/AC-4",
+      "steps": [16],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Record the two independent instance identities separately."
+    },
+    {
+      "promise": "holocron.oc-archive-way-back#UC-MIGR-04/AC-1",
+      "steps": [1, 17]
+    },
+    {
+      "promise": "holocron.oc-archive-way-back#UC-MIGR-04/AC-2",
+      "steps": [12, 13],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Use private ports and fresh storage. Confirm readiness before opening the window. Observe both authorities and independently read the changed documents and links afterwards."
+    },
+    {
+      "promise": "holocron.oc-updates-and-trouble#UC-ARCH-05/AC-2",
+      "steps": [14]
+    },
+    {
+      "promise": "holocron.oc-updates-and-trouble#UC-ARCH-05/AC-3",
+      "steps": [15],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Keep any accelerated daily observation separate from real elapsed time."
+    },
+    {
+      "promise": "holocron.oc-updates-and-trouble#UC-ARCH-05/AC-4",
+      "steps": [15],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Keep any accelerated daily observation separate from real elapsed time."
+    },
+    {
+      "promise": "holocron.oc-links-open-on-cloud-archive#UC-MIGR-02/AC-1",
+      "steps": [10],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Keep private path comparisons inside the private environment and expose only aggregate equality. Use independent endpoints and separate identical-baseline, oversize and mismatch controls."
+    },
+    {
+      "promise": "holocron.oc-links-open-on-cloud-archive#UC-MIGR-02/AC-2",
+      "steps": [10],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Keep private path comparisons inside the private environment and expose only aggregate equality. Use independent endpoints and separate identical-baseline, oversize and mismatch controls."
+    },
+    {
+      "promise": "holocron.oc-links-open-on-cloud-archive#UC-MIGR-02/AC-3",
+      "steps": [11]
+    },
+    {
+      "promise": "holocron.oc-library-names-writer#UC-CLIENT-02/AC-1",
+      "steps": [7]
+    },
+    {
+      "promise": "holocron.oc-library-names-writer#UC-CLIENT-02/AC-2",
+      "steps": [8],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Compare the expanded choices and both ordered pages with the same settled inventory after delivery."
+    },
+    {
+      "promise": "holocron.oc-library-names-writer#UC-CLIENT-02/AC-3",
+      "steps": [7]
+    },
+    {
+      "promise": "holocron.oc-library-names-writer#UC-CLIENT-02/AC-4",
+      "steps": [7]
+    },
+    {
+      "promise": "holocron.oc-library-names-writer#UC-CLIENT-01/AC-6",
+      "steps": [2]
+    },
+    {
+      "promise": "holocron.oc-key-opens-door#UC-CLIENT-01/AC-1",
+      "steps": [2]
+    },
+    {
+      "promise": "holocron.oc-key-opens-door#UC-CLIENT-01/AC-2",
+      "steps": [2]
+    },
+    {
+      "promise": "holocron.oc-key-opens-door#UC-CLIENT-01/AC-3",
+      "steps": [3]
+    },
+    {
+      "promise": "holocron.oc-key-opens-door#UC-CLIENT-01/AC-5",
+      "steps": [2]
+    },
+    {
+      "promise": "holocron.oc-move-known-worked#UC-MIGR-01/AC-1",
+      "steps": [9],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Also load 101 synthetic documents into an isolated hosted D1, compare with unmodified queries, resume the import and then change a row to test mismatch detection."
+    },
+    {
+      "promise": "holocron.oc-move-known-worked#UC-MIGR-01/AC-2",
+      "steps": [9],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Also load 101 synthetic documents into an isolated hosted D1, compare with unmodified queries, resume the import and then change a row to test mismatch detection."
+    },
+    {
+      "promise": "holocron.oc-move-known-worked#UC-MIGR-01/AC-3",
+      "steps": [9],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Also load 101 synthetic documents into an isolated hosted D1, compare with unmodified queries, resume the import and then change a row to test mismatch detection."
+    },
+    {
+      "promise": "holocron.oc-move-known-worked#UC-MIGR-01/AC-4",
+      "steps": [9],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Also load 101 synthetic documents into an isolated hosted D1, compare with unmodified queries, resume the import and then change a row to test mismatch detection."
+    },
+    {
+      "promise": "holocron.oc-move-known-worked#UC-MIGR-01/AC-5",
+      "steps": [9],
+      "rewritten": "The last check identified incomplete or ambiguous observations. Also load 101 synthetic documents into an isolated hosted D1, compare with unmodified queries, resume the import and then change a row to test mismatch detection."
+    }
+  ],
+  "not_checked": [],
+  "after_deploy": []
+}

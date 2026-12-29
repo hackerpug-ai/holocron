@@ -1,0 +1,58 @@
+{
+  "independent": {
+    "stage": "baseline_compare",
+    "archive_rows": 1902,
+    "parse_error_fields": {},
+    "compared_field_differences": {},
+    "archive_only": 0,
+    "source_only": 0,
+    "independent_preflight_old_side": true
+  },
+  "product": {
+    "status": "finished",
+    "cli_exit": 4,
+    "cli_reported_success": false,
+    "gate_steps_emitted": 0,
+    "failure_phase": "rehearsal archive document comparison"
+  },
+  "links": {
+    "route_count": 75,
+    "success_count": 75,
+    "expected_body_count": 75,
+    "no_store_count": 75,
+    "exact_december_share": true,
+    "never_issued_status": 404,
+    "reader_origin_count": 1,
+    "method": "GET",
+    "d1_table_counts": {
+      "documents": 1902,
+      "document_assets": 0,
+      "sources": 1885,
+      "passages": 11969,
+      "file_objects": 1155
+    }
+  },
+  "shutdown": {
+    "listener_stopped": true,
+    "local_probe_access_revoked": true
+  },
+  "abandon": {
+    "event": "isolated_abandon_result",
+    "cli_exit": 0,
+    "marker_present": true,
+    "pause_confirmed": true,
+    "documents_and_links_unchanged": true,
+    "source_manifest_and_bundle_digests_unchanged": true,
+    "old_source_postmaster_stopped": true,
+    "old_authority_reported_by_product": true,
+    "post": {
+      "documents": 1902,
+      "live_links": 75,
+      "withdrawn_links": 0,
+      "distinct_links": 75,
+      "missing_r2_records": 1,
+      "active_clients": 0,
+      "paused": true
+    }
+  }
+}

@@ -1,0 +1,170 @@
+{
+  "revision": "a5a81c2ea8eea4e7514e65018cc2f444d981f378",
+  "scope": "all",
+  "judge": "FAIL",
+  "acceptance": "fail",
+  "verified": false,
+  "steps": [
+    {
+      "n": 1,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "The guide explained journaling, pausing, collecting, reconciling, verifying and changing authority, including what happens on failure."
+    },
+    {
+      "n": 2,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "New credentials appeared once. Duplicate requests left access unchanged. Restricted operations were refused."
+    },
+    {
+      "n": 3,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "The revoked client received a named refusal within 60 seconds. The other client retained access and the name could be reissued."
+    },
+    {
+      "n": 4,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "The catalog, document changes, share state, research and figure read-backs were exercised on disposable content."
+    },
+    {
+      "n": 5,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "Moved lookups named hybrid_search. Retired tools explicitly reported retirement."
+    },
+    {
+      "n": 6,
+      "result": "fail",
+      "executed": true,
+      "classification": "driver_fault",
+      "summary": "List pages of two and one matched the full order. One vector call also supplied an unsupported filter. The independent ranking and lease observations were separate."
+    },
+    {
+      "n": 7,
+      "result": "blocked",
+      "executed": false,
+      "classification": null,
+      "summary": "A synthetic legacy row and the signed-in header were visible. No approved historical row or public card was available."
+    },
+    {
+      "n": 8,
+      "result": "fail",
+      "executed": true,
+      "classification": "product_bug",
+      "summary": "The hosted menu showed zero choices against four on the door and later stopped at the share filter. The separate local check matched two choices and all 52 rows."
+    },
+    {
+      "n": 9,
+      "result": "blocked",
+      "executed": false,
+      "classification": null,
+      "summary": "The hosted 101-row import matched, resume sent zero chunks and a changed row was refused. The operator’s approved search pairs were unavailable."
+    },
+    {
+      "n": 10,
+      "result": "blocked",
+      "executed": false,
+      "classification": null,
+      "summary": "All 75 private paths returned expected bodies with no-store. Separate synthetic readers exercised the comparison controls. Full paired original and rehearsal figure and browser checks remain open."
+    },
+    {
+      "n": 11,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "Synthetic withdrawn and unissued addresses returned the same 404 page and policy. The separate missing figure and outage controls returned 502 with no-store."
+    },
+    {
+      "n": 12,
+      "result": "fail",
+      "executed": true,
+      "classification": "product_bug",
+      "summary": "The return stopped during document comparison with exit 4 and zero steps. An independent comparison of 1,902 rows found no differing fields or unmatched IDs."
+    },
+    {
+      "n": 13,
+      "result": "fail",
+      "executed": true,
+      "classification": "product_bug",
+      "summary": "Abandoning the paused private copy preserved the document and link inventory, kept the old authority and left no active client. An earlier local revocation attempt while paused failed before disposal."
+    },
+    {
+      "n": 14,
+      "result": "blocked",
+      "executed": false,
+      "classification": null,
+      "summary": "An isolated promotion reached 10%, 50% and 100%. A forced failure at 10% rolled back. No positive public link was authorized. A complete post-rollback tool check was missing."
+    },
+    {
+      "n": 15,
+      "result": "blocked",
+      "executed": false,
+      "classification": null,
+      "summary": "Live status and an accelerated receiver were available. No attended external alert drill or elapsed daily interval was observed."
+    },
+    {
+      "n": 16,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "Two separately provisioned archives answered surviving names. The first returned 40 retirement notices, two moved replies and a named 401 before and after recovery."
+    },
+    {
+      "n": 17,
+      "result": "pass",
+      "executed": true,
+      "classification": null,
+      "summary": "In the ordinary operator shell, ./bin/holo migrate way-back --json exited 0 and printed the six steps, retained and excluded data, and recovery instructions. No fixture or write was used."
+    }
+  ],
+  "discrepancies": [
+    {
+      "kind": "judgment-missing",
+      "step": 7
+    },
+    {
+      "kind": "result-mismatch",
+      "step": 7
+    },
+    {
+      "kind": "judgment-missing",
+      "step": 9
+    },
+    {
+      "kind": "result-mismatch",
+      "step": 9
+    },
+    {
+      "kind": "judgment-missing",
+      "step": 10
+    },
+    {
+      "kind": "result-mismatch",
+      "step": 10
+    },
+    {
+      "kind": "judgment-missing",
+      "step": 14
+    },
+    {
+      "kind": "result-mismatch",
+      "step": 14
+    },
+    {
+      "kind": "judgment-missing",
+      "step": 15
+    },
+    {
+      "kind": "result-mismatch",
+      "step": 15
+    }
+  ]
+}

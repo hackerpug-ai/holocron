@@ -1,0 +1,50 @@
+[
+  {
+    "id": "V-1",
+    "outcome": "oc-move-known-worked",
+    "source": "gate S6",
+    "severity": "GATE",
+    "summary": "One vector request used an unadvertised filter.",
+    "expected": "The vector call must use only embedding, embeddingSpaceId and limit.",
+    "observed": "I also sent filters on one call. It returned a response, which cannot prove filtering. The separate supported list, score and lease checks retained their results.",
+    "evidence": "[S6](gate-summary.json) and the [ordered cursor comparison](synthetic.json)",
+    "status": "open",
+    "cause": "check"
+  },
+  {
+    "id": "V-2",
+    "outcome": "oc-library-names-writer",
+    "source": "gate S8",
+    "severity": "GATE",
+    "summary": "The hosted Library capture showed zero writer options when the door listed four.",
+    "expected": "The expanded choices must match the same settled inventory.",
+    "observed": "I read the options immediately after the click, without waiting for the menu to populate. Selecting fulcrum then succeeded. The hosted share filter assertion later failed. The judge classified this as a product bug. A timing error in the check remains plausible because the separate local check waited for both options and matched the door. That check cannot settle the hosted discrepancy.",
+    "evidence": "[S8](gate-summary.json) and the [separate local inventory](synthetic.json)",
+    "status": "open",
+    "cause": "check"
+  },
+  {
+    "id": "V-3",
+    "outcome": "oc-archive-way-back",
+    "source": "gate S12",
+    "severity": "GATE",
+    "summary": "The return rehearsal still stops before opening the change journal. This continues V-4 of the earlier repair.",
+    "expected": "On an isolated matching restore, select an existing update document and a live withdrawal, run the local return rehearsal and verify the changed records before switching authority.",
+    "observed": "The door was ready and an independent comparison matched 1,902 rows. The command exited 4 during rehearsal archive document comparison with no steps emitted. Writes were still unpaused and the selected link remained live. The diagnostic identifies the stage but does not establish the cause.",
+    "evidence": "[the private aggregates](return.json) and [S12](gate-summary.json)",
+    "status": "open",
+    "cause": "product"
+  },
+  {
+    "id": "V-4",
+    "outcome": "oc-archive-way-back",
+    "source": "gate S13",
+    "severity": "GATE",
+    "summary": "The incomplete synthetic archive retained one active rehearsal client after abandonment.",
+    "expected": "Issue a local move client, abandon an incomplete copy, check that late writes are refused, revoke the client and count remaining active client records.",
+    "observed": "The archive paused and preserved the original records. Revoking the move client exited 1 and the active count remained one before the temporary store was destroyed. The separate private copy started and ended with zero clients, so it could not demonstrate removal.",
+    "evidence": "[the isolated client count](synthetic.json) and [the private control](return.json)",
+    "status": "open",
+    "cause": "product"
+  }
+]

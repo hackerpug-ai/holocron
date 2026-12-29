@@ -1,0 +1,112 @@
+{
+  "service": "archive",
+  "revision": "a5a81c2ea8eea4e7514e65018cc2f444d981f378",
+  "verdict": "fail",
+  "check": {
+    "cwd": "packages/archive",
+    "run": "pnpm run check:forward-only && pnpm exec vitest run -c vitest.workers.config.ts",
+    "exit": 0,
+    "exit_code": 0,
+    "log": "check.log"
+  },
+  "outcomes": [
+    {
+      "id": "oc-links-open-on-cloud-archive",
+      "gate": "blocked",
+      "steps": [9, 10, 11],
+      "not_run": [9, 10],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-archive-way-back",
+      "gate": "fail",
+      "steps": [1, 12, 13, 17],
+      "not_run": [],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-updates-and-trouble",
+      "gate": "blocked",
+      "steps": [14, 15, 16],
+      "not_run": [14, 15],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    },
+    {
+      "id": "oc-library-names-writer",
+      "gate": "fail",
+      "steps": [2, 3, 7, 8],
+      "not_run": [7],
+      "after_deploy": [],
+      "holdouts": "none selected"
+    }
+  ],
+  "next_time": [
+    {
+      "step": 1,
+      "change": "Include the data and permission limits directly in the frozen plan. The judge could read all 17 actions but the scope hook denied its separate availability note."
+    },
+    {
+      "step": 6,
+      "change": "Validate every argument against the actual tool schema before sending. Use search_vector only for the advertised embedding, embeddingSpaceId and limit. Use scoped hybrid search for filters and list_documents for cursor comparisons."
+    },
+    {
+      "step": 7,
+      "change": "Keep the hosted stack available until both the row and header are read. Arrange the approved legacy record and public page and preview card checks before starting."
+    },
+    {
+      "step": 8,
+      "change": "Wait for the hosted listbox to open and its options to settle. Compare all four facets and both ordered pages with one unchanged inventory, then capture URL and row state if the share control does not activate."
+    },
+    {
+      "step": 9,
+      "change": "Confirm the approved question and document pairs are present before allocating the private run. Compare file bytes and vectors on that same load, and keep the 101-row hosted control separate."
+    },
+    {
+      "step": 10,
+      "change": "Pair the original and rehearsal readers inside the same approved private environment. Record title and state coverage, path and figure hash equality, a signed-out desktop read and origin header on that load."
+    },
+    {
+      "step": 12,
+      "change": "Retain the stage and non-sensitive page and row counts from the return preflight, plus a separate direct comparison. Exercise the pause and change checks only if the journal opens."
+    },
+    {
+      "step": 13,
+      "change": "Start with one active temporary client. Record sanitized revocation diagnostics, the count before and after abandonment and the point at which access ends. Preserve the paused-copy control separately."
+    },
+    {
+      "step": 14,
+      "change": "Arrange a permitted positive reader control with expected bytes before the throwaway rollout. Keep private reads and never-issued controls separate."
+    },
+    {
+      "step": 15,
+      "change": "Arrange the attended watch and approved receiver before the drill. Keep elapsed daily heartbeat evidence separate from accelerated observations."
+    }
+  ],
+  "status_before": {
+    "name": "archive",
+    "deployed": "0d9b1a82a787350467ec0ce4b0b53ceb3f6e05e2",
+    "verified": "0d9b1a82a787350467ec0ce4b0b53ceb3f6e05e2",
+    "failed": "4e0bfd9ae5533eed6f3c30c23f61c7ce85da022c",
+    "cap": 3,
+    "outcomes_ahead": [
+      "holocron.oc-archive-way-back",
+      "holocron.oc-library-names-writer",
+      "holocron.oc-links-open-on-cloud-archive",
+      "holocron.oc-move-known-worked",
+      "holocron.oc-updates-and-trouble"
+    ],
+    "ahead_of_deployed": 77,
+    "ahead_of_verified": 77,
+    "unverified_since": "2026-11-03T10:54:36-07:00",
+    "workflow": ".github/workflows/release-archive.yml",
+    "check": {
+      "cwd": "packages/archive",
+      "run": "pnpm run check:forward-only && pnpm exec vitest run -c vitest.workers.config.ts"
+    }
+  },
+  "started_at": "2026-12-29T05:43:57Z",
+  "finished_at": "2026-12-29T06:18:10+00:00"
+}
