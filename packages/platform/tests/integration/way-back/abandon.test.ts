@@ -95,9 +95,9 @@ async function partialCopy() {
   const proxyState = createAbandonProxyState();
   trackedLifetimes.set(paths.pg, lifetimes);
   // Single coordinated finalizer preserving Vitest's original default onTestFinished hook timeout.
-  onTestFinished(async ({ task }) => {
+  onTestFinished(async ({ task, signal }) => {
     trackedLifetimes.delete(paths.pg);
-    const testOutcome: TestOutcome =
+    const readOutcome = (): TestOutcome =>
       task.result?.state === 'fail'
         ? 'failed'
         : task.result?.state === 'pass'
@@ -110,7 +110,9 @@ async function partialCopy() {
       pgDir: paths.pg,
       evidenceDir: resolveEvidenceDir(),
       requireRetention: process.env.HOLO_REQUIRE_FIXTURE_EVIDENCE === '1',
-      testOutcome,
+      testOutcome: readOutcome(),
+      getTestOutcome: readOutcome,
+      isAborted: () => Boolean(signal?.aborted),
       lifetimes,
       door: doorState,
       proxyState,
@@ -168,6 +170,8 @@ async function partialCopy() {
     phase: 'rehearse-export',
     lifetimeId: null,
     closed: false,
+    closureVerification: 'unclosed',
+    pidFileAbsentAfterRun: false,
     stopReceipt: null,
   };
   lifetimes.push(rehearseLifetime);
@@ -195,9 +199,14 @@ async function partialCopy() {
       ],
     })
   ).rejects.toThrow('Interrupted after one document');
+  // rehearse() does not return a ClusterStopReceipt; missing postmaster.pid alone is
+  // inferred-unproven and must never be counted as checked-closed (t97 M3).
+  const rehearsePidAbsent = !existsSync(join(paths.pg, 'postmaster.pid'));
   lifetimes[lifetimes.indexOf(rehearseLifetime)] = {
     ...rehearseLifetime,
-    closed: !existsSync(join(paths.pg, 'postmaster.pid')),
+    closed: false,
+    closureVerification: rehearsePidAbsent ? 'inferred-unproven' : 'unclosed',
+    pidFileAbsentAfterRun: rehearsePidAbsent,
   };
   expect((await documents()).results).toEqual([
     { id: documentId, title: 'Copied', content: 'Original 文' },

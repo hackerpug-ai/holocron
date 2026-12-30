@@ -571,6 +571,37 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
       expect(archiveDisposed).toBe(false);
     }
 
+    // L5 restored: thrown work without an evidenceDir preserves root, transcripts, and door.log without masking error.
+    {
+      const root = makeTempDir('t97-l5-workthrow-');
+      const transcriptDir = join(root, 'copy-1', 'way-back', 'win-1');
+      mkdirSync(transcriptDir, { recursive: true });
+      writeFileSync(join(transcriptDir, 'transcript.json'), '{"status":"failed"}\n', 'utf8');
+      const workErr = new Error('way-back assertion failed');
+      const tracker: DoorTracker = {
+        logs: 'clean door log before thrown work\n',
+        teardownFailed: false,
+        teardownError: null,
+        closureReceipt: null,
+        secrets: [],
+      };
+      await expect(
+        runWayBackBaseLifecycle({
+          fixtureId: 'wb-l5-workthrow',
+          root,
+          evidenceDir: undefined,
+          tracker,
+          disposeArchive: () => {},
+          work: async () => {
+            throw workErr;
+          },
+        })
+      ).rejects.toBe(workErr);
+      expect(existsSync(root)).toBe(true);
+      expect(existsSync(join(transcriptDir, 'transcript.json'))).toBe(true);
+      expect(readFileSync(join(root, 'door.log'), 'utf8')).toContain('clean door log');
+    }
+
     // L5: requireRetention=true without evidenceDir fails closed and preserves both root and archive.
     {
       const root = makeTempDir('t95-wb-l5-req-');
@@ -901,6 +932,37 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       expect(refused.startupCleanup?.stopAttempted).toBe(false);
       expect(refused.startupCleanup?.stoppedCleanly).toBe(false);
       expect(refused.message).not.toMatch(/pg_ctl stop succeeded/i);
+    }
+
+    // L5 restored: unreadable postmaster.pid (EACCES) sends NO stop signal against uncertain ownership and warns.
+    {
+      const actions: string[] = [];
+      let err: unknown;
+      try {
+        verifyStartedClusterOrCleanup({
+          dataDir: '/tmp/awb-l5-unreadable/pg',
+          logFile: '/tmp/awb-l5-unreadable/pg/postgres.log',
+          waitUntilReady: () => {},
+          pidFileExists: () => true,
+          readPidFile: () => {
+            throw new Error('EACCES reading postmaster.pid');
+          },
+          runPgCtl: (args) => {
+            actions.push(args.at(-1) ?? '');
+            return { status: 1, signal: null, stderr: 'cannot stop postmaster' };
+          },
+        });
+      } catch (caught) {
+        err = caught;
+      }
+      expect(err).toBeInstanceOf(ClusterRefusedError);
+      const refused = err as ClusterRefusedError;
+      expect(actions).not.toContain('stop');
+      expect(refused.startupCleanup?.stopAttempted).toBe(false);
+      expect(refused.startupCleanup?.stoppedCleanly).toBe(false);
+      expect(refused.message).toMatch(/EACCES reading postmaster\.pid/);
+      expect(refused.message).toMatch(/still be running/i);
+      expect(refused.message).toContain('/tmp/awb-l5-unreadable/pg/postgres.log');
     }
 
     // M1 Case 3: waitUntilReady throws with a valid matching postmaster.pid, pg_ctl stop exits 1,
@@ -1526,6 +1588,35 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       expect(JSON.parse(receiptRaw).doorTeardownFailed).toBe(true);
     }
 
+    // L5 restored: failed door boot without evidenceDir STILL preserves BOTH sourceRoot and archive.
+    {
+      const sourceRoot = makeTempDir('t97-l5-h1-noev-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg startup log\n', 'utf8');
+      const doorState = createAbandonDoorState();
+      recordAbandonDoorBootFailure(bootFailErr, doorState);
+      let archiveDisposed = false;
+
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-l5-h1-noev',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          door: doorState,
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        })
+      ).rejects.toThrow(/sourceRoot preserved/i);
+
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+    }
+
     // M1: door.stopChecked() throwing inside the single coordinated finalizer STILL runs
     // client.close, proxy.dispose, and postgres.log + door.log retention, preserving root + archive.
     {
@@ -1662,6 +1753,38 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       ).rejects.toThrow(/HOLO_WAY_BACK_EVIDENCE_DIR|retention/i);
       expect(existsSync(sourceRoot)).toBe(true);
       expect(archiveDisposed).toBe(false);
+    }
+
+    // L5 restored: postmaster.pid still present at finalization preserves BOTH sourceRoot and archive.
+    {
+      const sourceRoot = makeTempDir('t97-l5-pidpresent-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'synthetic pg log\n', 'utf8');
+      writeFileSync(join(pgDir, 'postmaster.pid'), '1001\n', 'utf8');
+      const evidenceDir = makeTempDir('t97-l5-pidpresent-ev-');
+      let archiveDisposed = false;
+
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-l5-pidpresent',
+          label: 'AC-4',
+          sourceRoot,
+          pgDir,
+          evidenceDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        })
+      ).rejects.toThrow(/sourceRoot preserved/i);
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      const receipt = JSON.parse(
+        readFileSync(join(evidenceDir, 'fix-l5-pidpresent', 'postgres-log-receipt.json'), 'utf8')
+      );
+      expect(receipt.postmasterPidPresent).toBe(true);
     }
 
     // Clean retention fsyncs, reads back, verifies sha256, and deletes root only after verification.
@@ -1817,6 +1940,291 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
         stopReceipt,
       });
     }
+  });
+
+  it('t97 M1: saves provisional logs and honest unproven closure receipt BEFORE potentially slow/never-settling stop, preserves state until proven, and updates after', async () => {
+    // Case 1: door.stopChecked() NEVER settles -> provisional postgres.log, door.log, and
+    // honest unproven receipt MUST already be written on disk before stop settles, and
+    // sourceRoot + archive MUST remain preserved.
+    {
+      const sourceRoot = makeTempDir('t97-m1-hangstop-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(
+        join(pgDir, 'postgres.log'),
+        'pg log before never-settling door stop\n',
+        'utf8'
+      );
+      const evidenceDir = makeTempDir('t97-m1-hangstop-ev-');
+      let stopInvoked = false;
+      let archiveDisposed = false;
+      const doorState = createAbandonDoorState();
+      doorState.doors.push({
+        stop: () => new Promise(() => {}),
+        stopChecked: () => {
+          stopInvoked = true;
+          return new Promise(() => {});
+        },
+        logs: () => 'pre-stop wrangler output with Bearer synth_prov_tok_999\n',
+      });
+
+      // Intentionally not awaited — simulates a door stop that outlasts Vitest's hook timeout.
+      void finalizeAbandonFixture({
+        fixtureId: 'fix-m1-never-settles',
+        label: 'abandon',
+        sourceRoot,
+        pgDir,
+        evidenceDir,
+        lifetimes: makeClosedLifetimes(pgDir),
+        door: doorState,
+        testOutcome: 'passed',
+        disposeProxy: async () => {},
+        disposeArchive: () => {
+          archiveDisposed = true;
+        },
+      });
+
+      await new Promise((r) => setTimeout(r, 25));
+      expect(stopInvoked).toBe(true);
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+
+      const destDir = join(evidenceDir, 'fix-m1-never-settles');
+      expect(existsSync(join(destDir, 'postgres.log'))).toBe(true);
+      expect(existsSync(join(destDir, 'door.log'))).toBe(true);
+      expect(readFileSync(join(destDir, 'door.log'), 'utf8')).not.toContain('synth_prov_tok_999');
+      const receiptPath = join(destDir, 'postgres-log-receipt.json');
+      expect(existsSync(receiptPath)).toBe(true);
+      const provisional = JSON.parse(readFileSync(receiptPath, 'utf8'));
+      expect(provisional.provisional).toBe(true);
+      expect(provisional.closureStatus).toBe('provisional-unproven');
+      expect(provisional.doorTeardownFailed).toBe(true);
+      expect(provisional.rootDeleted).toBe(false);
+      expect(provisional.rootDeletionStatus).toBe('preserved');
+    }
+
+    // Case 2: slow stop settles cleanly AFTER hook abort/timeout -> provisional receipt written
+    // first; when stop finally finishes with isAborted()=true, state stays preserved and receipt
+    // is updated honestly as unproven/failed (never deleting root/archive or claiming passed).
+    {
+      const sourceRoot = makeTempDir('t97-m1-aborted-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log before aborted slow stop\n', 'utf8');
+      const evidenceDir = makeTempDir('t97-m1-aborted-ev-');
+      let resolveStop!: (receipt: DoorClosureReceipt) => void;
+      let aborted = false;
+      let currentOutcome: 'passed' | 'failed' | 'unknown' = 'passed';
+      let archiveDisposed = false;
+      const doorState = createAbandonDoorState();
+      doorState.doors.push({
+        stop: async () => {},
+        stopChecked: () =>
+          new Promise<DoorClosureReceipt>((res) => {
+            resolveStop = res;
+          }),
+        logs: () => 'slow door logs\n',
+      });
+
+      const finalizePromise = finalizeAbandonFixture({
+        fixtureId: 'fix-m1-aborted',
+        label: 'abandon',
+        sourceRoot,
+        pgDir,
+        evidenceDir,
+        lifetimes: makeClosedLifetimes(pgDir),
+        door: doorState,
+        testOutcome: 'passed',
+        getTestOutcome: () => currentOutcome,
+        isAborted: () => aborted,
+        disposeProxy: async () => {},
+        disposeArchive: () => {
+          archiveDisposed = true;
+        },
+      } as never);
+
+      await new Promise((r) => setTimeout(r, 20));
+      const receiptPath = join(evidenceDir, 'fix-m1-aborted', 'postgres-log-receipt.json');
+      expect(existsSync(receiptPath)).toBe(true);
+      expect(JSON.parse(readFileSync(receiptPath, 'utf8')).provisional).toBe(true);
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+
+      // Simulate Vitest hook timing out before SIGKILL finishes.
+      aborted = true;
+      currentOutcome = 'failed';
+      resolveStop({
+        pgid: 5511,
+        closed: true,
+        groupGone: true,
+        pidfileRemoved: true,
+        persistDirDisposed: false,
+      });
+
+      await expect(finalizePromise).rejects.toThrow(/aborted|timed out/i);
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      const updated = JSON.parse(readFileSync(receiptPath, 'utf8'));
+      expect(updated.provisional).toBe(false);
+      expect(updated.closureStatus).toBe('unproven');
+      expect(updated.testOutcome).toBe('failed');
+      expect(updated.rootDeleted).toBe(false);
+    }
+
+    // Case 3: slow stop settles cleanly with no abort -> provisional receipt updates to proven & rootDeleted=true.
+    {
+      const sourceRoot = makeTempDir('t97-m1-clean-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log before clean stop\n', 'utf8');
+      const evidenceDir = makeTempDir('t97-m1-clean-ev-');
+      let resolveStop!: (receipt: DoorClosureReceipt) => void;
+      let archiveDisposed = false;
+      const doorState = createAbandonDoorState();
+      doorState.doors.push({
+        stop: async () => {},
+        stopChecked: () =>
+          new Promise<DoorClosureReceipt>((res) => {
+            resolveStop = res;
+          }),
+        logs: () => 'clean door stop output\n',
+      });
+
+      const finalizePromise = finalizeAbandonFixture({
+        fixtureId: 'fix-m1-clean',
+        label: 'abandon',
+        sourceRoot,
+        pgDir,
+        evidenceDir,
+        lifetimes: makeClosedLifetimes(pgDir),
+        door: doorState,
+        testOutcome: 'passed',
+        disposeProxy: async () => {},
+        disposeArchive: () => {
+          archiveDisposed = true;
+        },
+      });
+
+      await new Promise((r) => setTimeout(r, 20));
+      const receiptPath = join(evidenceDir, 'fix-m1-clean', 'postgres-log-receipt.json');
+      expect(JSON.parse(readFileSync(receiptPath, 'utf8'))).toMatchObject({
+        provisional: true,
+        closureStatus: 'provisional-unproven',
+        rootDeleted: false,
+      });
+
+      resolveStop({
+        pgid: 5512,
+        closed: true,
+        groupGone: true,
+        pidfileRemoved: true,
+        persistDirDisposed: false,
+      });
+
+      const res = await finalizePromise;
+      expect(res.rootDeleted).toBe(true);
+      expect(existsSync(sourceRoot)).toBe(false);
+      expect(archiveDisposed).toBe(true);
+      expect(JSON.parse(readFileSync(receiptPath, 'utf8'))).toMatchObject({
+        provisional: false,
+        closureStatus: 'proven',
+        doorTeardownFailed: false,
+        rootDeleted: true,
+      });
+    }
+  });
+
+  it('t97 M3: inferred rehearse lifetime without ClusterStopReceipt is labeled unproven and never counted as closed', async () => {
+    const sourceRoot = makeTempDir('t97-m3-rehearse-root-');
+    const pgDir = join(sourceRoot, 'pg');
+    mkdirSync(pgDir, { recursive: true });
+    writeFileSync(join(pgDir, 'postgres.log'), 'pg log with rehearse-export\n', 'utf8');
+    const evidenceDir = makeTempDir('t97-m3-rehearse-ev-');
+    let archiveDisposed = false;
+
+    // Even if a caller passes closed: true with stopReceipt: null (or closureVerification: 'inferred-unproven'),
+    // finalizeAbandonFixture MUST NOT count it as closed or delete sourceRoot/archive!
+    await expect(
+      finalizeAbandonFixture({
+        fixtureId: 'fix-m3-inferred',
+        label: 'abandon',
+        sourceRoot,
+        pgDir,
+        evidenceDir,
+        lifetimes: [
+          ...makeClosedLifetimes(pgDir),
+          {
+            phase: 'rehearse-export',
+            lifetimeId: null,
+            closed: false,
+            closureVerification: 'inferred-unproven',
+            pidFileAbsentAfterRun: true,
+            stopReceipt: null,
+          } as FixtureLifetimeSummary,
+        ],
+        testOutcome: 'passed',
+        disposeProxy: async () => {},
+        disposeArchive: () => {
+          archiveDisposed = true;
+        },
+      })
+    ).rejects.toThrow(/inferred-unproven|unclosed/i);
+
+    expect(existsSync(sourceRoot)).toBe(true);
+    expect(archiveDisposed).toBe(false);
+    const receipt = JSON.parse(
+      readFileSync(join(evidenceDir, 'fix-m3-inferred', 'postgres-log-receipt.json'), 'utf8')
+    );
+    expect(receipt.allLifetimesClosed).toBe(false);
+    expect(receipt.rootDeleted).toBe(false);
+    expect(receipt.lifetimes[1]).toMatchObject({
+      phase: 'rehearse-export',
+      closed: false,
+      closureVerification: 'inferred-unproven',
+      stopReceipt: null,
+    });
+
+    // Passing closed: true with null stopReceipt must also be refused as unproven!
+    {
+      const r2 = makeTempDir('t97-m3-nullrcpt-');
+      const pg2 = join(r2, 'pg');
+      mkdirSync(pg2, { recursive: true });
+      writeFileSync(join(pg2, 'postgres.log'), 'pg log\n', 'utf8');
+      let arch2 = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-m3-nullrcpt',
+          label: 'abandon',
+          sourceRoot: r2,
+          pgDir: pg2,
+          lifetimes: [
+            {
+              phase: 'rehearse-export',
+              lifetimeId: null,
+              closed: true,
+              stopReceipt: null,
+            },
+          ],
+          testOutcome: 'passed',
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            arch2 = true;
+          },
+        })
+      ).rejects.toThrow(/unproven|unclosed|stopReceipt/i);
+      expect(existsSync(r2)).toBe(true);
+      expect(arch2).toBe(false);
+    }
+
+    // Verify abandon.test.ts labels rehearse-export as inferred-unproven (never closed: !existsSync(pid)).
+    const abandonSrc = readFileSync(
+      join(REPO_ROOT, 'packages/platform/tests/integration/way-back/abandon.test.ts'),
+      'utf8'
+    );
+    expect(abandonSrc).not.toMatch(
+      /closed:\s*!existsSync\(join\(paths\.pg,\s*'postmaster\.pid'\)\)/
+    );
+    expect(abandonSrc).toContain("'inferred-unproven'");
   });
 
   it('STATIC-INV-1: preserves F1/AC-4 deadlines, assertions, titles, and PostgreSQL default durability', () => {

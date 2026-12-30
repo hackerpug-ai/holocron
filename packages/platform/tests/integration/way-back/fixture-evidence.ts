@@ -76,10 +76,14 @@ function outcomeToTestFailed(outcome: TestOutcome): boolean | 'unknown' {
   return 'unknown';
 }
 
+export type LifetimeClosureVerification = 'checked' | 'inferred-unproven' | 'unclosed';
+
 export interface FixtureLifetimeSummary {
   readonly phase: string;
   readonly lifetimeId: string | null;
   readonly closed: boolean;
+  readonly closureVerification?: LifetimeClosureVerification;
+  readonly pidFileAbsentAfterRun?: boolean;
   readonly stopReceipt: ClusterStopReceipt | null;
   readonly startupCleanup?: StartupCleanupResult | null;
   readonly startupError?: string | null;
@@ -613,6 +617,8 @@ export interface RetainedPostgresLogReceipt {
   readonly doorLogRedaction: RedactionEvidence | null;
   readonly testOutcome: TestOutcome;
   readonly testFailed: boolean | 'unknown';
+  readonly provisional: boolean;
+  readonly closureStatus: 'provisional-unproven' | 'proven' | 'unproven';
   readonly rootDeleted: boolean;
   readonly rootDeletionStatus: 'preserved' | 'deleted' | 'delete-failed';
   readonly preservedReason: string | null;
@@ -636,6 +642,8 @@ export interface RetainPostgresLogParams {
   readonly proxyPendingCreations?: number;
   readonly testOutcome?: TestOutcome;
   readonly testFailed?: boolean;
+  readonly provisional?: boolean;
+  readonly closureStatus?: 'provisional-unproven' | 'proven' | 'unproven';
   readonly rootDeleted: boolean;
   readonly rootDeletionStatus?: 'preserved' | 'deleted' | 'delete-failed';
   readonly preservedReason: string | null;
@@ -744,6 +752,17 @@ export function retainPrivatePostgresLog(
     doorLogRedaction,
     testOutcome: resolvedOutcome,
     testFailed: outcomeToTestFailed(resolvedOutcome),
+    provisional: params.provisional ?? false,
+    closureStatus:
+      params.closureStatus ??
+      (params.provisional
+        ? 'provisional-unproven'
+        : combinedReason === null &&
+            params.allLifetimesClosed &&
+            !params.postmasterPidPresent &&
+            !(params.doorTeardownFailed ?? false)
+          ? 'proven'
+          : 'unproven'),
     rootDeleted: params.rootDeleted,
     rootDeletionStatus: params.rootDeletionStatus ?? (params.rootDeleted ? 'deleted' : 'preserved'),
     preservedReason: redactOptionalText(combinedReason, params.extraSecrets),
@@ -768,6 +787,8 @@ export interface FinalizeAbandonFixtureParams {
   readonly evidenceDir?: string;
   readonly requireRetention?: boolean;
   readonly testOutcome?: TestOutcome;
+  readonly getTestOutcome?: () => TestOutcome;
+  readonly isAborted?: () => boolean;
   readonly testFailed?: boolean;
   readonly lifetimes: readonly FixtureLifetimeSummary[];
   readonly door?: AbandonDoorState;
@@ -785,17 +806,41 @@ export interface AbandonFixtureTeardownResult {
   readonly receipt: RetainedPostgresLogReceipt | null;
 }
 
+function isLifetimeUnprovenOrOpen(item: FixtureLifetimeSummary): boolean {
+  return (
+    !item.closed ||
+    item.stopReceipt === null ||
+    !item.stopReceipt.closed ||
+    item.closureVerification === 'inferred-unproven' ||
+    item.closureVerification === 'unclosed'
+  );
+}
+
+function describeUnclosedLifetime(item: FixtureLifetimeSummary): string {
+  const reason =
+    item.closureVerification === 'inferred-unproven'
+      ? 'inferred-unproven: no ClusterStopReceipt'
+      : item.stopReceipt === null
+        ? item.closed
+          ? 'unproven: missing stopReceipt'
+          : 'unclosed'
+        : item.stopReceipt.reason;
+  return `${item.phase}:${item.lifetimeId ?? 'unknown'}(${reason})`;
+}
+
 /**
  * Coordinates AC-4 / abandon teardown in strict order inside ONE finalizer:
- * 1. Mark door & proxy states finalized so any late-arriving boot/proxy stops immediately
- * 2. Check pending door boots; close open MCP clients (bounded); stop doors
- * 3. Check pending proxy creations; dispose proxy (bounded)
- * 4. Verify tracked PostgreSQL lifetimes closed cleanly and `postmaster.pid` is absent
- * 5. Enforce mandatory retention; attempt `postgres.log` + `door.log` + JSON receipt
- *    retention even when disposal or `postgres.log` checks fail
- * 6. Delete `sourceRoot` ONLY when no error occurred and either `evidenceDir` retained
- *    logs or test outcome is proven `'passed'`; catch removal & receipt-rewrite errors
- * 7. Dispose `archive` ONLY when zero errors occurred
+ * 1. Mark door & proxy states finalized so late-arriving boots/proxies stop immediately
+ * 2. BEFORE any potentially slow stop, save provisional logs (`postgres.log`, `door.log`)
+ *    and a provisional receipt honestly marked `provisional: true` / `closureStatus: 'provisional-unproven'`
+ *    while preserving `sourceRoot` and `archive`
+ * 3. Close open MCP clients (bounded), stop doors with all original deadlines intact,
+ *    and dispose proxy (bounded)
+ * 4. Check hook abort/timeout state and re-check tracked PostgreSQL lifetimes (requiring
+ *    checked `ClusterStopReceipt`s — inferred lifetimes are never counted closed) + `postmaster.pid`
+ * 5. Update `postgres.log` + `door.log` + `postgres-log-receipt.json` with final state
+ * 6. Delete `sourceRoot` and dispose `archive` ONLY when zero errors occurred and outcome
+ *    is proven `'passed'` (or `evidenceDir` retained final logs with zero errors)
  */
 export async function finalizeAbandonFixture(
   params: FinalizeAbandonFixtureParams
@@ -814,7 +859,89 @@ export async function finalizeAbandonFixture(
       params.door.teardownError = msg;
       errors.push(msg);
     }
+  }
 
+  if (params.proxyState) {
+    params.proxyState.finalized = true;
+    if (params.proxyState.pendingCreations > 0) {
+      errors.push(
+        `pending platform proxy creation at finalization (${params.proxyState.pendingCreations} pending); closure unproven`
+      );
+    }
+  }
+
+  const readCurrentOutcome = (): TestOutcome =>
+    params.getTestOutcome?.() ??
+    params.testOutcome ??
+    (params.testFailed === true ? 'failed' : 'passed');
+
+  // Step 2 (t97 M1): Write provisional logs and an honest unproven closure receipt
+  // BEFORE running potentially slow client/door/proxy stop steps, so even a stop
+  // that outlasts Vitest's default hook timeout or never settles leaves evidence on disk.
+  if (params.evidenceDir !== undefined) {
+    const provisionalDoorParts: string[] = [];
+    if (params.door?.logs) provisionalDoorParts.push(params.door.logs);
+    for (const door of params.door?.doors ?? []) {
+      try {
+        const snapshot = door.logs();
+        if (snapshot) provisionalDoorParts.push(snapshot);
+      } catch {
+        // Best-effort pre-stop door log snapshot.
+      }
+    }
+    const provisionalDoorLogs =
+      provisionalDoorParts.length > 0 ? provisionalDoorParts.join('\n') : undefined;
+    const hasPendingOrOpenDoor =
+      (params.door?.doors.length ?? 0) > 0 ||
+      (params.door?.pendingBoots ?? 0) > 0 ||
+      (params.door?.teardownFailed ?? false);
+    const provisionalUnclosed = params.lifetimes.filter(isLifetimeUnprovenOrOpen);
+    const provisionalPidPresent = existsSync(join(params.pgDir, 'postmaster.pid'));
+    const provisionalReasons = [
+      'provisional: closure unproven pending stop completion',
+      ...errors,
+      ...(provisionalUnclosed.length > 0
+        ? [
+            `unclosed private PostgreSQL lifetime(s): ${provisionalUnclosed.map(describeUnclosedLifetime).join(', ')}`,
+          ]
+        : []),
+      ...(provisionalPidPresent ? [`postmaster.pid still present in ${params.pgDir}`] : []),
+    ];
+    try {
+      retainPrivatePostgresLog({
+        fixtureId: params.fixtureId,
+        label: params.label,
+        sourceRoot: params.sourceRoot,
+        pgDir: params.pgDir,
+        evidenceDir: params.evidenceDir,
+        lifetimes: params.lifetimes,
+        allLifetimesClosed: provisionalUnclosed.length === 0,
+        postmasterPidPresent: provisionalPidPresent,
+        doorLogs: provisionalDoorLogs,
+        doorTeardownFailed: hasPendingOrOpenDoor,
+        doorTeardownError:
+          params.door?.teardownError ??
+          (hasPendingOrOpenDoor
+            ? 'provisional receipt written before door stop completed; closure unproven'
+            : null),
+        doorClosureReceipt: params.door?.closureReceipt ?? null,
+        doorPendingBoots: params.door?.pendingBoots ?? 0,
+        proxyPendingCreations: params.proxyState?.pendingCreations ?? 0,
+        testOutcome: readCurrentOutcome(),
+        provisional: true,
+        closureStatus: 'provisional-unproven',
+        rootDeleted: false,
+        rootDeletionStatus: 'preserved',
+        preservedReason: provisionalReasons.join('; '),
+        extraSecrets: allSecrets,
+      });
+    } catch {
+      // Provisional snapshot errors are surfaced during final retention below;
+      // do not skip stopping active doors/clients/proxy.
+    }
+  }
+
+  if (params.door) {
     for (const client of [...params.door.clients].reverse()) {
       try {
         await withStepTimeout('door client.close', () => client.close(), stepTimeoutMs);
@@ -857,15 +984,6 @@ export async function finalizeAbandonFixture(
     }
   }
 
-  if (params.proxyState) {
-    params.proxyState.finalized = true;
-    if (params.proxyState.pendingCreations > 0) {
-      errors.push(
-        `pending platform proxy creation at finalization (${params.proxyState.pendingCreations} pending); closure unproven`
-      );
-    }
-  }
-
   try {
     const proxyToDispose = params.proxyState?.proxy;
     await withStepTimeout(
@@ -877,16 +995,16 @@ export async function finalizeAbandonFixture(
     errors.push(`proxy.dispose failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  const unclosed = params.lifetimes.filter(
-    (item) => !item.closed || (item.stopReceipt !== null && !item.stopReceipt.closed)
-  );
+  if (params.isAborted?.()) {
+    errors.push('teardown hook aborted or timed out during stop; preserving root and archive');
+  }
+
+  const unclosed = params.lifetimes.filter(isLifetimeUnprovenOrOpen);
   const allLifetimesClosed = unclosed.length === 0;
   if (!allLifetimesClosed) {
-    const details = unclosed.map(
-      (item) =>
-        `${item.phase}:${item.lifetimeId ?? 'unknown'}(${item.stopReceipt?.reason ?? 'unclosed'})`
+    errors.push(
+      `unclosed private PostgreSQL lifetime(s): ${unclosed.map(describeUnclosedLifetime).join(', ')}`
     );
-    errors.push(`unclosed private PostgreSQL lifetime(s): ${details.join(', ')}`);
   }
 
   const postmasterPidPresent = existsSync(join(params.pgDir, 'postmaster.pid'));
@@ -900,8 +1018,7 @@ export async function finalizeAbandonFixture(
     );
   }
 
-  const resolvedOutcome: TestOutcome =
-    params.testOutcome ?? (params.testFailed === true ? 'failed' : 'passed');
+  const resolvedOutcome: TestOutcome = readCurrentOutcome();
 
   let receipt: RetainedPostgresLogReceipt | null = null;
   if (params.evidenceDir !== undefined) {
@@ -922,6 +1039,8 @@ export async function finalizeAbandonFixture(
         doorPendingBoots: params.door?.pendingBoots ?? 0,
         proxyPendingCreations: params.proxyState?.pendingCreations ?? 0,
         testOutcome: resolvedOutcome,
+        provisional: false,
+        closureStatus: errors.length === 0 ? 'proven' : 'unproven',
         rootDeleted: false,
         rootDeletionStatus: 'preserved',
         preservedReason: errors.length > 0 ? errors.join('; ') : null,
