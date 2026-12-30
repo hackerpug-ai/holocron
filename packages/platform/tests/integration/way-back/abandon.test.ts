@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   renameSync,
@@ -36,6 +37,7 @@ import { rehearse } from '../../../src/migrate/rehearse.ts';
 import { snapshotPaths, writeSnapshotManifest } from '../../../src/migrate/snapshot-layout.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import {
+  captureAbandonFixtureOwnedDirs,
   connectAbandonClientTracked,
   createAbandonDoorState,
   createAbandonProxyState,
@@ -90,6 +92,12 @@ async function partialCopy() {
   const { persistTo } = archive;
   // Keep the Postgres socket path short even on macOS.
   const paths = snapshotPaths(mkdtempSync('/tmp/awb-'));
+  mkdirSync(paths.pg, { recursive: true });
+  const ownedDirs = captureAbandonFixtureOwnedDirs({
+    sourceRoot: paths.root,
+    pgDir: paths.pg,
+    archiveDir: persistTo,
+  });
   const fixtureId = randomUUID();
   const lifetimes: FixtureLifetimeSummary[] = [];
   const doorState = createAbandonDoorState();
@@ -109,6 +117,8 @@ async function partialCopy() {
       label: 'abandon',
       sourceRoot: paths.root,
       pgDir: paths.pg,
+      archiveDir: persistTo,
+      ownedDirs,
       evidenceDir: resolveEvidenceDir(),
       requireRetention: process.env.HOLO_REQUIRE_FIXTURE_EVIDENCE === '1',
       testOutcome: readOutcome(),

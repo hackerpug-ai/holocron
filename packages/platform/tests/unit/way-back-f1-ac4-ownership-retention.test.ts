@@ -29,6 +29,7 @@ import { createHash } from 'node:crypto';
 import {
   chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -3901,6 +3902,497 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
 
     const evMod: Record<string, unknown> = FixtureEvidence;
     expect(evMod.DEFAULT_ABANDON_HOOK_BUDGET_MS).toBe(10_000);
+  });
+
+  it('d757-m1 deadline crossing during root removal: preserves archive, records unproven receipt, and rejects when hook budget or abort trips after removeRoot', async () => {
+    // 1a. Original 10_000ms hook budget is crossed DURING removeRoot while isAborted() remains false
+    // (late/absent abort signal) -> archive MUST be preserved, receipt MUST record closureStatus='unproven',
+    // and finalizer MUST reject!
+    {
+      const sandbox = makeTempDir('d757-m1-budget-');
+      const sourceRoot = join(sandbox, 'root');
+      const pgDir = join(sourceRoot, 'pg');
+      const archiveDir = join(sandbox, 'archive');
+      const evidenceDir = join(sandbox, 'evidence');
+      mkdirSync(pgDir, { recursive: true });
+      mkdirSync(archiveDir, { recursive: true });
+      mkdirSync(evidenceDir, { recursive: true });
+      writeFileSync(
+        join(pgDir, 'postgres.log'),
+        'pg log before root removal budget overrun\n',
+        'utf8'
+      );
+
+      let nowMs = 0;
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d757-m1-budget-during-rm',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          archiveDir,
+          evidenceDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          testOutcome: 'passed',
+          isAborted: () => false,
+          now: () => nowMs,
+          removeRoot: (dir: string) => {
+            nowMs += 10_500;
+            rmSync(dir, { recursive: true, force: true });
+          },
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+            rmSync(archiveDir, { recursive: true, force: true });
+          },
+        } as never)
+      ).rejects.toThrow(/hook budget.*archive|before archive disposal/i);
+
+      expect(existsSync(sourceRoot)).toBe(false);
+      expect(archiveDisposed).toBe(false);
+      expect(existsSync(archiveDir)).toBe(true);
+      const receipt = JSON.parse(
+        readFileSync(
+          join(evidenceDir, 'fix-d757-m1-budget-during-rm', 'postgres-log-receipt.json'),
+          'utf8'
+        )
+      );
+      expect(receipt.closureStatus).toBe('unproven');
+      expect(receipt.rootDeleted).toBe(true);
+      expect(receipt.rootDeletionStatus).toBe('deleted');
+      expect(receipt.preservedReason).toMatch(/hook budget/i);
+    }
+
+    // 1b. Abort signal flips to true DURING removeRoot (even while elapsed clock stays under budget)
+    // -> archive MUST still be preserved, receipt MUST record closureStatus='unproven', and finalizer MUST reject!
+    {
+      const sandbox = makeTempDir('d757-m1-abort-');
+      const sourceRoot = join(sandbox, 'root');
+      const pgDir = join(sourceRoot, 'pg');
+      const archiveDir = join(sandbox, 'archive');
+      const evidenceDir = join(sandbox, 'evidence');
+      mkdirSync(pgDir, { recursive: true });
+      mkdirSync(archiveDir, { recursive: true });
+      mkdirSync(evidenceDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log before root removal abort\n', 'utf8');
+
+      let aborted = false;
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d757-m1-abort-during-rm',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          archiveDir,
+          evidenceDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          testOutcome: 'passed',
+          isAborted: () => aborted,
+          now: () => 500,
+          removeRoot: (dir: string) => {
+            aborted = true;
+            rmSync(dir, { recursive: true, force: true });
+          },
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/aborted.*archive|before archive disposal/i);
+
+      expect(existsSync(sourceRoot)).toBe(false);
+      expect(archiveDisposed).toBe(false);
+      const receipt = JSON.parse(
+        readFileSync(
+          join(evidenceDir, 'fix-d757-m1-abort-during-rm', 'postgres-log-receipt.json'),
+          'utf8'
+        )
+      );
+      expect(receipt.closureStatus).toBe('unproven');
+      expect(receipt.rootDeleted).toBe(true);
+      expect(receipt.preservedReason).toMatch(/aborted/i);
+    }
+
+    // 1c. Failed test without evidenceDir (preserveForOutcomeWithoutDir=true) where clock crosses
+    // budget before archive disposal -> preserves BOTH sourceRoot and archive and rejects!
+    {
+      const sandbox = makeTempDir('d757-m1-preserve-');
+      const sourceRoot = join(sandbox, 'root');
+      const pgDir = join(sourceRoot, 'pg');
+      const archiveDir = join(sandbox, 'archive');
+      mkdirSync(pgDir, { recursive: true });
+      mkdirSync(archiveDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log preserved on failed outcome\n', 'utf8');
+
+      let clockCalls = 0;
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d757-m1-preserve-arch',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          archiveDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          testOutcome: 'failed',
+          isAborted: () => false,
+          now: () => {
+            clockCalls += 1;
+            return clockCalls <= 2 ? 0 : 10_500;
+          },
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/hook budget/i);
+
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+    }
+  });
+
+  it('d757-m2a same-path directory replacement: captured owned directory identity detects pgDir, sourceRoot, and archiveDir inode swaps before each destructive boundary', async () => {
+    const evMod: Record<string, unknown> = FixtureEvidence;
+    const captureOwned = evMod.captureAbandonFixtureOwnedDirs as
+      | ((params: { sourceRoot: string; pgDir: string; archiveDir?: string }) => unknown)
+      | undefined;
+
+    // 2a. Same-path replacement of pgDir AFTER final stop (different inode at identical path)
+    // -> MUST fail closed, preserve evidence, sourceRoot, and archive, and write closureStatus='unproven'!
+    {
+      const sandbox = makeTempDir('d757-m2a-pgswap-');
+      const sourceRoot = join(sandbox, 'root');
+      const pgDir = join(sourceRoot, 'pg');
+      const archiveDir = join(sandbox, 'archive');
+      const evidenceDir = join(sandbox, 'evidence');
+      mkdirSync(pgDir, { recursive: true });
+      mkdirSync(archiveDir, { recursive: true });
+      mkdirSync(evidenceDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'original pg log\n', 'utf8');
+
+      const ownedDirs = captureOwned?.({ sourceRoot, pgDir, archiveDir });
+      const lifetimes = makeClosedLifetimes(pgDir);
+
+      // Swap pgDir for a brand-new real directory at the exact same path (new inode).
+      renameSync(pgDir, join(sandbox, 'original-pg-moved'));
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'replacement pg log\n', 'utf8');
+
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d757-m2a-pgswap',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          archiveDir,
+          ownedDirs,
+          evidenceDir,
+          lifetimes,
+          testOutcome: 'passed',
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/pgDir.*replaced|inode/i);
+
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      const receipt = JSON.parse(
+        readFileSync(join(evidenceDir, 'fix-d757-m2a-pgswap', 'postgres-log-receipt.json'), 'utf8')
+      );
+      expect(receipt.closureStatus).toBe('unproven');
+      expect(receipt.rootDeleted).toBe(false);
+      expect(receipt.rootDeletionStatus).toBe('preserved');
+      expect(receipt.preservedReason).toMatch(/pgDir.*replaced|inode/i);
+    }
+
+    // 2b. Same-path replacement of sourceRoot AFTER final stop -> preserves replacement sourceRoot and archive!
+    {
+      const sandbox = makeTempDir('d757-m2a-rootswap-');
+      const sourceRoot = join(sandbox, 'root');
+      const pgDir = join(sourceRoot, 'pg');
+      const archiveDir = join(sandbox, 'archive');
+      const evidenceDir = join(sandbox, 'evidence');
+      mkdirSync(pgDir, { recursive: true });
+      mkdirSync(archiveDir, { recursive: true });
+      mkdirSync(evidenceDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'original root pg log\n', 'utf8');
+
+      const ownedDirs = captureOwned?.({ sourceRoot, pgDir, archiveDir });
+      const lifetimes = makeClosedLifetimes(pgDir);
+
+      renameSync(sourceRoot, join(sandbox, 'original-root-moved'));
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'new root pg log\n', 'utf8');
+
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d757-m2a-rootswap',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          archiveDir,
+          ownedDirs,
+          evidenceDir,
+          lifetimes,
+          testOutcome: 'passed',
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/sourceRoot.*replaced|inode/i);
+
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      const receipt = JSON.parse(
+        readFileSync(
+          join(evidenceDir, 'fix-d757-m2a-rootswap', 'postgres-log-receipt.json'),
+          'utf8'
+        )
+      );
+      expect(receipt.closureStatus).toBe('unproven');
+      expect(receipt.rootDeleted).toBe(false);
+    }
+
+    // 2c. Same-path replacement of archiveDir occurring DURING removeRoot -> preserves archive and rejects!
+    {
+      const sandbox = makeTempDir('d757-m2a-archswap-');
+      const sourceRoot = join(sandbox, 'root');
+      const pgDir = join(sourceRoot, 'pg');
+      const archiveDir = join(sandbox, 'archive');
+      const evidenceDir = join(sandbox, 'evidence');
+      mkdirSync(pgDir, { recursive: true });
+      mkdirSync(archiveDir, { recursive: true });
+      mkdirSync(evidenceDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log before archive swap\n', 'utf8');
+
+      const ownedDirs = captureOwned?.({ sourceRoot, pgDir, archiveDir });
+      const lifetimes = makeClosedLifetimes(pgDir);
+      let archiveDisposed = false;
+
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d757-m2a-archswap',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          archiveDir,
+          ownedDirs,
+          evidenceDir,
+          lifetimes,
+          testOutcome: 'passed',
+          removeRoot: (dir: string) => {
+            rmSync(dir, { recursive: true, force: true });
+            renameSync(archiveDir, join(sandbox, 'original-archive-moved'));
+            mkdirSync(archiveDir, { recursive: true });
+          },
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/archiveDir.*replaced|inode/i);
+
+      expect(existsSync(sourceRoot)).toBe(false);
+      expect(archiveDisposed).toBe(false);
+      expect(existsSync(archiveDir)).toBe(true);
+      const receipt = JSON.parse(
+        readFileSync(
+          join(evidenceDir, 'fix-d757-m2a-archswap', 'postgres-log-receipt.json'),
+          'utf8'
+        )
+      );
+      expect(receipt.closureStatus).toBe('unproven');
+      expect(receipt.rootDeleted).toBe(true);
+      expect(receipt.preservedReason).toMatch(/archiveDir.*replaced|inode/i);
+    }
+
+    expect(typeof captureOwned).toBe('function');
+    const abandonSrc = readFileSync(
+      join(REPO_ROOT, 'packages/platform/tests/integration/way-back/abandon.test.ts'),
+      'utf8'
+    );
+    expect(abandonSrc).toContain('captureAbandonFixtureOwnedDirs');
+  });
+
+  it('d757-m2b symlink substitution: rejects symlinked sourceRoot, pgDir, archiveDir, or missing pgDir before each destructive boundary and preserves remaining resources', async () => {
+    const evMod: Record<string, unknown> = FixtureEvidence;
+    const captureOwned = evMod.captureAbandonFixtureOwnedDirs as
+      | ((params: { sourceRoot: string; pgDir: string; archiveDir?: string }) => unknown)
+      | undefined;
+
+    // 3a. sourceRoot itself is replaced with a symlink pointing to the moved original root AFTER
+    // the final stop (so both paths resolve through the symlink to the same real pg directory!)
+    // -> MUST fail closed, MUST NOT unlink symlink or delete moved root, MUST preserve archive!
+    {
+      const sandbox = makeTempDir('d757-m2b-rootsym-');
+      const sourceRoot = join(sandbox, 'root');
+      const pgDir = join(sourceRoot, 'pg');
+      const archiveDir = join(sandbox, 'archive');
+      const evidenceDir = join(sandbox, 'evidence');
+      mkdirSync(pgDir, { recursive: true });
+      mkdirSync(archiveDir, { recursive: true });
+      mkdirSync(evidenceDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log before root symlink swap\n', 'utf8');
+
+      const ownedDirs = captureOwned?.({ sourceRoot, pgDir, archiveDir });
+      const lifetimes = makeClosedLifetimes(pgDir);
+
+      const movedRoot = join(sandbox, 'moved-root');
+      renameSync(sourceRoot, movedRoot);
+      symlinkSync(movedRoot, sourceRoot);
+
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d757-m2b-rootsym',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          archiveDir,
+          ownedDirs,
+          evidenceDir,
+          lifetimes,
+          testOutcome: 'passed',
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/symlink|sourceRoot/i);
+
+      expect(lstatSync(sourceRoot).isSymbolicLink()).toBe(true);
+      expect(existsSync(movedRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      const receipt = JSON.parse(
+        readFileSync(join(evidenceDir, 'fix-d757-m2b-rootsym', 'postgres-log-receipt.json'), 'utf8')
+      );
+      expect(receipt.closureStatus).toBe('unproven');
+      expect(receipt.rootDeleted).toBe(false);
+      expect(receipt.rootDeletionStatus).toBe('preserved');
+    }
+
+    // 3b. Symlinked sourceRoot even WITHOUT pre-captured ownedDirs -> STILL rejected before deletion!
+    {
+      const sandbox = makeTempDir('d757-m2b-rootsym-noowned-');
+      const sourceRoot = join(sandbox, 'root');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log\n', 'utf8');
+      const lifetimes = makeClosedLifetimes(pgDir);
+
+      const movedRoot = join(sandbox, 'moved-root');
+      renameSync(sourceRoot, movedRoot);
+      symlinkSync(movedRoot, sourceRoot);
+
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d757-m2b-rootsym-noowned',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          lifetimes,
+          testOutcome: 'passed',
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        })
+      ).rejects.toThrow(/symlink|sourceRoot/i);
+      expect(lstatSync(sourceRoot).isSymbolicLink()).toBe(true);
+      expect(archiveDisposed).toBe(false);
+    }
+
+    // 3c. Symlinked archiveDir substituted DURING removeRoot -> preserves archive and rejects!
+    {
+      const sandbox = makeTempDir('d757-m2b-archsym-');
+      const sourceRoot = join(sandbox, 'root');
+      const pgDir = join(sourceRoot, 'pg');
+      const archiveDir = join(sandbox, 'archive');
+      const evidenceDir = join(sandbox, 'evidence');
+      mkdirSync(pgDir, { recursive: true });
+      mkdirSync(archiveDir, { recursive: true });
+      mkdirSync(evidenceDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log before archive symlink swap\n', 'utf8');
+
+      const ownedDirs = captureOwned?.({ sourceRoot, pgDir, archiveDir });
+      const lifetimes = makeClosedLifetimes(pgDir);
+      const movedArchive = join(sandbox, 'moved-archive');
+      let archiveDisposed = false;
+
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d757-m2b-archsym',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          archiveDir,
+          ownedDirs,
+          evidenceDir,
+          lifetimes,
+          testOutcome: 'passed',
+          removeRoot: (dir: string) => {
+            rmSync(dir, { recursive: true, force: true });
+            renameSync(archiveDir, movedArchive);
+            symlinkSync(movedArchive, archiveDir);
+          },
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/archiveDir.*symlink|symlink/i);
+
+      expect(existsSync(sourceRoot)).toBe(false);
+      expect(lstatSync(archiveDir).isSymbolicLink()).toBe(true);
+      expect(existsSync(movedArchive)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      const receipt = JSON.parse(
+        readFileSync(join(evidenceDir, 'fix-d757-m2b-archsym', 'postgres-log-receipt.json'), 'utf8')
+      );
+      expect(receipt.closureStatus).toBe('unproven');
+      expect(receipt.rootDeleted).toBe(true);
+    }
+
+    // 3d. Missing pgDir after final stop (must NOT pass via missing-tail string matching!) -> fails closed!
+    {
+      const sandbox = makeTempDir('d757-m2b-missingpg-');
+      const sourceRoot = join(sandbox, 'root');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log\n', 'utf8');
+      const ownedDirs = captureOwned?.({ sourceRoot, pgDir });
+      const lifetimes = makeClosedLifetimes(pgDir);
+
+      rmSync(pgDir, { recursive: true, force: true });
+
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d757-m2b-missingpg',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          ownedDirs,
+          lifetimes,
+          testOutcome: 'passed',
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/pgDir.*could not be verified|ENOENT/i);
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+    }
   });
 
   it('STATIC-INV-1: preserves F1/AC-4 deadlines, assertions, titles, and PostgreSQL default durability', () => {

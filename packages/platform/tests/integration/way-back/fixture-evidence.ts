@@ -30,7 +30,10 @@ import {
   ClusterShutdownError,
   type ClusterStopReceipt,
   canonicalizeClusterPath,
+  captureOwnedDirIdentity,
+  type OwnedPathIdentity,
   type StartupCleanupResult,
+  verifyOwnedDirIdentity,
 } from '../../../src/migrate/local-cluster.ts';
 import type { SourceClusterLifecycleListener } from '../../../src/migrate/source.ts';
 
@@ -1086,11 +1089,87 @@ export function retainPrivatePostgresLog(
   return receipt;
 }
 
+export interface AbandonFixtureOwnedDirs {
+  readonly sourceRootPath: string;
+  readonly sourceRoot: OwnedPathIdentity | null;
+  readonly sourceRootCaptureError: string | null;
+  readonly pgDirPath: string;
+  readonly pgDir: OwnedPathIdentity | null;
+  readonly pgDirCaptureError: string | null;
+  readonly archiveDirPath?: string;
+  readonly archiveDir?: OwnedPathIdentity | null;
+  readonly archiveDirCaptureError?: string | null;
+}
+
+function tryCaptureOwnedDir(
+  dirPath: string
+):
+  | { readonly identity: OwnedPathIdentity; readonly error: null }
+  | { readonly identity: null; readonly error: string } {
+  try {
+    return { identity: captureOwnedDirIdentity(dirPath), error: null };
+  } catch (error) {
+    return {
+      identity: null,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/**
+ * Captures canonical path + `(dev, ino)` for an abandon fixture's owned
+ * directories (`sourceRoot`, `pgDir`, and optional `archiveDir`) ONCE early so
+ * finalization detects same-path directory replacements and symlink
+ * substitutions before each destructive boundary.
+ */
+export function captureAbandonFixtureOwnedDirs(params: {
+  readonly sourceRoot: string;
+  readonly pgDir: string;
+  readonly archiveDir?: string;
+}): AbandonFixtureOwnedDirs {
+  const rootCap = tryCaptureOwnedDir(params.sourceRoot);
+  const pgCap = tryCaptureOwnedDir(params.pgDir);
+  const archCap =
+    params.archiveDir !== undefined ? tryCaptureOwnedDir(params.archiveDir) : undefined;
+  return {
+    sourceRootPath: params.sourceRoot,
+    sourceRoot: rootCap.identity,
+    sourceRootCaptureError: rootCap.error,
+    pgDirPath: params.pgDir,
+    pgDir: pgCap.identity,
+    pgDirCaptureError: pgCap.error,
+    ...(params.archiveDir !== undefined
+      ? {
+          archiveDirPath: params.archiveDir,
+          archiveDir: archCap?.identity ?? null,
+          archiveDirCaptureError: archCap?.error ?? null,
+        }
+      : {}),
+  };
+}
+
+function verifyOwnedDirSlot(
+  label: 'sourceRoot' | 'pgDir' | 'archiveDir',
+  currentPath: string,
+  captured: OwnedPathIdentity | null | undefined,
+  captureError: string | null | undefined
+): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
+  if (captureError) {
+    return { ok: false, reason: `owned ${label} capture failed (${captureError})` };
+  }
+  if (!captured) {
+    return { ok: false, reason: `owned ${label} identity was never captured for ${currentPath}` };
+  }
+  return verifyOwnedDirIdentity(captured, currentPath, label);
+}
+
 export interface FinalizeAbandonFixtureParams {
   readonly fixtureId: string;
   readonly label: string;
   readonly sourceRoot: string;
   readonly pgDir: string;
+  readonly archiveDir?: string;
+  readonly ownedDirs?: AbandonFixtureOwnedDirs;
   readonly evidenceDir?: string;
   readonly requireRetention?: boolean;
   readonly testOutcome?: TestOutcome;
@@ -1176,9 +1255,65 @@ export async function finalizeAbandonFixture(
   const stepTimeoutMs = params.stepTimeoutMs ?? DEFAULT_DISPOSAL_STEP_TIMEOUT_MS;
   let doorErrorRecorded = false;
 
+  const baseOwnedDirs: AbandonFixtureOwnedDirs =
+    params.ownedDirs ??
+    captureAbandonFixtureOwnedDirs({
+      sourceRoot: params.sourceRoot,
+      pgDir: params.pgDir,
+      ...(params.archiveDir !== undefined ? { archiveDir: params.archiveDir } : {}),
+    });
+  const effectiveArchiveDir = params.archiveDir ?? baseOwnedDirs.archiveDirPath;
+  const ownedDirs: AbandonFixtureOwnedDirs =
+    effectiveArchiveDir !== undefined && baseOwnedDirs.archiveDirPath === undefined
+      ? (() => {
+          const archCap = tryCaptureOwnedDir(effectiveArchiveDir);
+          return {
+            ...baseOwnedDirs,
+            archiveDirPath: effectiveArchiveDir,
+            archiveDir: archCap.identity,
+            archiveDirCaptureError: archCap.error,
+          };
+        })()
+      : baseOwnedDirs;
+
+  const collectOwnedDirErrors = (scope: 'all' | 'archive-only'): string[] => {
+    const found: string[] = [];
+    if (scope === 'all') {
+      const rootCheck = verifyOwnedDirSlot(
+        'sourceRoot',
+        params.sourceRoot,
+        ownedDirs.sourceRoot,
+        ownedDirs.sourceRootCaptureError
+      );
+      if (!rootCheck.ok) found.push(rootCheck.reason);
+      const pgCheck = verifyOwnedDirSlot(
+        'pgDir',
+        params.pgDir,
+        ownedDirs.pgDir,
+        ownedDirs.pgDirCaptureError
+      );
+      if (!pgCheck.ok) found.push(pgCheck.reason);
+    }
+    if (effectiveArchiveDir !== undefined) {
+      const archCheck = verifyOwnedDirSlot(
+        'archiveDir',
+        effectiveArchiveDir,
+        ownedDirs.archiveDir,
+        ownedDirs.archiveDirCaptureError
+      );
+      if (!archCheck.ok) found.push(archCheck.reason);
+    }
+    return found;
+  };
+
   const writeRootDoorLog = (logsText: string): void => {
-    const rootStat = lstatSync(params.sourceRoot, { throwIfNoEntry: false });
-    if (!rootStat || rootStat.isSymbolicLink() || !rootStat.isDirectory()) return;
+    const rootCheck = verifyOwnedDirSlot(
+      'sourceRoot',
+      params.sourceRoot,
+      ownedDirs.sourceRoot,
+      ownedDirs.sourceRootCaptureError
+    );
+    if (!rootCheck.ok) return;
     try {
       const redacted = redactEvidenceText(logsText, allSecrets).text;
       writeAtomicDurable(join(params.sourceRoot, 'door.log'), Buffer.from(redacted, 'utf8'));
@@ -1372,6 +1507,10 @@ export async function finalizeAbandonFixture(
     errors.push(`postmaster.pid still present in ${params.pgDir}`);
   }
 
+  for (const dirErr of collectOwnedDirErrors('all')) {
+    errors.push(dirErr);
+  }
+
   if (params.requireRetention && params.evidenceDir === undefined) {
     errors.push(
       'mandatory AC-4 private PostgreSQL log retention requires HOLO_WAY_BACK_EVIDENCE_DIR'
@@ -1428,9 +1567,34 @@ export async function finalizeAbandonFixture(
     writeRootDoorLog(params.door.logs);
   }
 
-  // Re-check original hook budget and abort signal right before any deletion, so
-  // even a budget crossing during final retention (with a late/absent signal)
-  // preserves honest unproven evidence, sourceRoot, and archive.
+  const rewriteReceipt = (
+    next: Pick<
+      RetainedPostgresLogReceipt,
+      'closureStatus' | 'rootDeleted' | 'rootDeletionStatus' | 'preservedReason'
+    >,
+    contextLabel: string
+  ): void => {
+    if (receipt === null || params.evidenceDir === undefined) return;
+    try {
+      const updated: RetainedPostgresLogReceipt = {
+        ...receipt,
+        ...next,
+        preservedReason: redactOptionalText(next.preservedReason, allSecrets),
+      };
+      writeAtomicDurable(
+        join(resolve(params.evidenceDir), params.fixtureId, 'postgres-log-receipt.json'),
+        `${JSON.stringify(updated, null, 2)}\n`
+      );
+      receipt = updated;
+    } catch (rewriteError) {
+      errors.push(
+        `receipt rewrite ${contextLabel} failed: ${rewriteError instanceof Error ? rewriteError.message : String(rewriteError)}`
+      );
+    }
+  };
+
+  // Re-check original hook budget, abort signal, and owned directory identities
+  // immediately before destructive boundary #1 (sourceRoot removal).
   if (errors.length === 0 && !preserveForOutcomeWithoutDir) {
     const elapsedBeforeDeleteMs = Math.max(0, now() - startedAtMs);
     if (!hookBudgetExhausted && elapsedBeforeDeleteMs >= hookBudgetMs) {
@@ -1444,25 +1608,19 @@ export async function finalizeAbandonFixture(
         'teardown hook aborted or timed out before deletion; preserving root and archive'
       );
     }
-    if (errors.length > 0 && receipt !== null && params.evidenceDir !== undefined) {
-      try {
-        const updated: RetainedPostgresLogReceipt = {
-          ...receipt,
+    for (const dirErr of collectOwnedDirErrors('all')) {
+      errors.push(`before root removal: ${dirErr}`);
+    }
+    if (errors.length > 0) {
+      rewriteReceipt(
+        {
           closureStatus: 'unproven',
           rootDeleted: false,
           rootDeletionStatus: 'preserved',
-          preservedReason: redactOptionalText(errors.join('; '), allSecrets),
-        };
-        writeAtomicDurable(
-          join(resolve(params.evidenceDir), params.fixtureId, 'postgres-log-receipt.json'),
-          `${JSON.stringify(updated, null, 2)}\n`
-        );
-        receipt = updated;
-      } catch (rewriteError) {
-        errors.push(
-          `receipt rewrite after hook budget exhaustion failed: ${rewriteError instanceof Error ? rewriteError.message : String(rewriteError)}`
-        );
-      }
+          preservedReason: errors.join('; '),
+        },
+        'after pre-deletion refusal'
+      );
     }
   }
 
@@ -1476,45 +1634,90 @@ export async function finalizeAbandonFixture(
     } catch (error) {
       const rmMsg = `sourceRoot removal failed: ${error instanceof Error ? error.message : String(error)}`;
       errors.push(rmMsg);
-      if (receipt !== null && params.evidenceDir !== undefined) {
-        try {
-          const updated: RetainedPostgresLogReceipt = {
-            ...receipt,
-            rootDeleted: false,
-            rootDeletionStatus: 'delete-failed',
-            preservedReason: redactOptionalText(rmMsg, allSecrets),
-          };
-          writeAtomicDurable(
-            join(resolve(params.evidenceDir), params.fixtureId, 'postgres-log-receipt.json'),
-            `${JSON.stringify(updated, null, 2)}\n`
-          );
-          receipt = updated;
-        } catch (rewriteError) {
-          errors.push(
-            `receipt rewrite after removal failure failed: ${rewriteError instanceof Error ? rewriteError.message : String(rewriteError)}`
-          );
-        }
-      }
+      rewriteReceipt(
+        {
+          closureStatus: 'unproven',
+          rootDeleted: false,
+          rootDeletionStatus: 'delete-failed',
+          preservedReason: rmMsg,
+        },
+        'after removal failure'
+      );
     }
 
-    if (rootDeleted && receipt !== null && params.evidenceDir !== undefined) {
-      try {
-        const updated: RetainedPostgresLogReceipt = {
-          ...receipt,
-          rootDeleted: true,
-          rootDeletionStatus: 'deleted',
-          preservedReason: null,
-        };
-        writeAtomicDurable(
-          join(resolve(params.evidenceDir), params.fixtureId, 'postgres-log-receipt.json'),
-          `${JSON.stringify(updated, null, 2)}\n`
-        );
-        receipt = updated;
-      } catch (rewriteError) {
+    if (rootDeleted) {
+      // Immediately re-check original hook budget, abort signal, and owned archive
+      // identity after root removal and BEFORE rewriting receipt as proven or
+      // entering destructive boundary #2 (archive disposal).
+      const elapsedAfterRootRemovalMs = Math.max(0, now() - startedAtMs);
+      if (!hookBudgetExhausted && elapsedAfterRootRemovalMs >= hookBudgetMs) {
+        hookBudgetExhausted = true;
         errors.push(
-          `receipt rewrite after root deletion failed: ${rewriteError instanceof Error ? rewriteError.message : String(rewriteError)}`
+          `teardown exceeded original hook budget before archive disposal (${elapsedAfterRootRemovalMs}ms >= ${hookBudgetMs}ms); preserving evidence and archive`
         );
       }
+      if (!abortedAfterStop && Boolean(params.isAborted?.())) {
+        errors.push(
+          'teardown hook aborted or timed out before archive disposal; preserving evidence and archive'
+        );
+      }
+      for (const dirErr of collectOwnedDirErrors('archive-only')) {
+        errors.push(`before archive disposal: ${dirErr}`);
+      }
+
+      if (errors.length > 0) {
+        rewriteReceipt(
+          {
+            closureStatus: 'unproven',
+            rootDeleted: true,
+            rootDeletionStatus: 'deleted',
+            preservedReason: errors.join('; '),
+          },
+          'after post-root-removal refusal'
+        );
+      } else {
+        rewriteReceipt(
+          {
+            closureStatus: 'proven',
+            rootDeleted: true,
+            rootDeletionStatus: 'deleted',
+            preservedReason: null,
+          },
+          'after root deletion'
+        );
+      }
+    }
+  }
+
+  // Final re-check immediately before destructive boundary #2 (archive disposal),
+  // covering both the preserveForOutcomeWithoutDir path and any overrun/change
+  // during the post-root receipt rewrite.
+  if (errors.length === 0) {
+    const elapsedBeforeArchiveMs = Math.max(0, now() - startedAtMs);
+    if (!hookBudgetExhausted && elapsedBeforeArchiveMs >= hookBudgetMs) {
+      hookBudgetExhausted = true;
+      errors.push(
+        `teardown exceeded original hook budget before archive disposal (${elapsedBeforeArchiveMs}ms >= ${hookBudgetMs}ms); preserving evidence and archive`
+      );
+    }
+    if (!abortedAfterStop && Boolean(params.isAborted?.())) {
+      errors.push(
+        'teardown hook aborted or timed out before archive disposal; preserving evidence and archive'
+      );
+    }
+    for (const dirErr of collectOwnedDirErrors('archive-only')) {
+      errors.push(`before archive disposal: ${dirErr}`);
+    }
+    if (errors.length > 0) {
+      rewriteReceipt(
+        {
+          closureStatus: 'unproven',
+          rootDeleted,
+          rootDeletionStatus: rootDeleted ? 'deleted' : 'preserved',
+          preservedReason: errors.join('; '),
+        },
+        'after pre-archive refusal'
+      );
     }
   }
 
@@ -1524,6 +1727,15 @@ export async function finalizeAbandonFixture(
     } catch (error) {
       errors.push(
         `archive.dispose failed: ${error instanceof Error ? error.message : String(error)}`
+      );
+      rewriteReceipt(
+        {
+          closureStatus: 'unproven',
+          rootDeleted,
+          rootDeletionStatus: rootDeleted ? 'deleted' : 'preserved',
+          preservedReason: errors.join('; '),
+        },
+        'after archive disposal failure'
       );
     }
   }
