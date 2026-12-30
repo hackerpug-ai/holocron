@@ -36,12 +36,16 @@ import { rehearse } from '../../../src/migrate/rehearse.ts';
 import { snapshotPaths, writeSnapshotManifest } from '../../../src/migrate/snapshot-layout.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import {
+  connectAbandonClientTracked,
   createAbandonDoorState,
+  createAbandonProxyState,
+  createAbandonProxyTracked,
   type FixtureLifetimeSummary,
   finalizeAbandonFixture,
-  recordAbandonDoorBootFailure,
   resolveEvidenceDir,
   runTrackedClusterLifetime,
+  startAbandonDoorTracked,
+  type TestOutcome,
 } from './fixture-evidence.ts';
 
 requirePlatformIt('AWB-002');
@@ -88,11 +92,17 @@ async function partialCopy() {
   const fixtureId = randomUUID();
   const lifetimes: FixtureLifetimeSummary[] = [];
   const doorState = createAbandonDoorState();
+  const proxyState = createAbandonProxyState();
   trackedLifetimes.set(paths.pg, lifetimes);
-  let proxy: Awaited<ReturnType<typeof getPlatformProxy<{ DB: D1Database }>>> | undefined;
-  // Single coordinated finalizer (60s budget for door stop + proxy dispose + log retention).
+  // Single coordinated finalizer preserving Vitest's original default onTestFinished hook timeout.
   onTestFinished(async ({ task }) => {
     trackedLifetimes.delete(paths.pg);
+    const testOutcome: TestOutcome =
+      task.result?.state === 'fail'
+        ? 'failed'
+        : task.result?.state === 'pass'
+          ? 'passed'
+          : 'unknown';
     await finalizeAbandonFixture({
       fixtureId,
       label: 'abandon',
@@ -100,17 +110,18 @@ async function partialCopy() {
       pgDir: paths.pg,
       evidenceDir: resolveEvidenceDir(),
       requireRetention: process.env.HOLO_REQUIRE_FIXTURE_EVIDENCE === '1',
-      testFailed: task.result?.state === 'fail',
+      testOutcome,
       lifetimes,
       door: doorState,
+      proxyState,
       disposeProxy: async () => {
-        await proxy?.dispose();
+        await proxyState.proxy?.dispose();
       },
       disposeArchive: () => {
         archive.dispose();
       },
     });
-  }, 60_000);
+  });
   const bytes = Buffer.from('original figure');
   const blob = await new BlobStore(paths.blobs).put(bytes);
   const documentId = randomUUID(),
@@ -140,11 +151,15 @@ async function partialCopy() {
     largest_bytes: { documents_content: 12, passages_text: 0 },
     file_objects: { count: 1, bytes: bytes.length },
   });
-  proxy = await getPlatformProxy<{ DB: D1Database }>({
-    configPath: join(root, 'packages/archive/wrangler.jsonc'),
-    remoteBindings: false,
-    persist: { path: join(persistTo, 'v3') },
-  });
+  const proxy = await createAbandonProxyTracked(
+    () =>
+      getPlatformProxy<{ DB: D1Database }>({
+        configPath: join(root, 'packages/archive/wrangler.jsonc'),
+        remoteBindings: false,
+        persist: { path: join(persistTo, 'v3') },
+      }),
+    proxyState
+  );
   const db = proxy.env.DB;
   const options = { snapshotDir: paths.root, env: 'local', dataset: 'fixture' as const };
   const documents = () => db.prepare('SELECT id,title,content FROM documents ORDER BY id').all();
@@ -209,16 +224,8 @@ async function partialCopy() {
     const key = /^secret: (.+)$/m.exec(issued.stdout)?.[1];
     if (!key) throw new Error('Local client issue failed');
     doorState.secrets.push(key);
-    let door: Awaited<ReturnType<typeof startDoor>>;
-    try {
-      door = await startDoor({ persistTo });
-    } catch (error) {
-      recordAbandonDoorBootFailure(error, doorState);
-      throw error;
-    }
-    doorState.doors.push(door);
-    const client = await connectClient(door.url, key);
-    doorState.clients.push(client);
+    const door = await startAbandonDoorTracked(() => startDoor({ persistTo }), doorState);
+    const client = await connectAbandonClientTracked(() => connectClient(door.url, key), doorState);
     return (name: string, input: Record<string, unknown>) =>
       client.callTool({ name, arguments: input });
   };

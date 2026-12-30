@@ -79,9 +79,32 @@ export type ClusterStopReason =
   | 'already-stopped'
   | 'identity-mismatch'
   | 'missing-identity'
+  | 'missing-pidfile-process-not-gone'
+  | 'postmaster-process-not-gone'
   | 'pg-ctl-stop-failed'
   | 'postmaster-pid-remained'
   | 'pg-ctl-status-not-stopped';
+
+/**
+ * Probes single-process PID liveness via signal 0. Only `ESRCH` proves the PID
+ * is gone; `EPERM` means the PID exists (permission denied), and any other
+ * error returns `'unknown'` rather than `'gone'`.
+ */
+export function probeProcessPidLiveness(
+  pid: number,
+  killFn: (targetPid: number, signal: 0) => void = (targetPid, sig) => process.kill(targetPid, sig)
+): 'alive' | 'gone' | 'unknown' {
+  if (!Number.isSafeInteger(pid) || pid <= 1) return 'unknown';
+  try {
+    killFn(pid, 0);
+    return 'alive';
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code;
+    if (code === 'ESRCH') return 'gone';
+    if (code === 'EPERM') return 'alive';
+    return 'unknown';
+  }
+}
 
 /** Checked shutdown evidence produced by `LocalCluster.stopChecked()` / `stop()`. */
 export interface ClusterStopReceipt {
@@ -174,16 +197,26 @@ export function parsePostmasterPid(content: string): PostmasterIdentity | null {
   return { pid, dataDir: rawDataDir, startEpoch, port, socketDir: rawSocketDir };
 }
 
-/** Fail closed if `postmaster.pid` could not be read/parsed right after startup. */
+/** Fail closed if `postmaster.pid` could not be read/parsed or does not match this cluster. */
 export function assertCapturedPostmasterIdentity(
   dataDir: string,
   logFile: string,
-  content: string | null
+  content: string | null,
+  expected: { readonly port?: number; readonly socketDir?: string } = {}
 ): PostmasterIdentity {
   const parsed = content !== null ? parsePostmasterPid(content) : null;
   if (parsed === null) {
     throw new ClusterRefusedError(
       `local cluster: could not capture valid postmaster.pid identity in ${dataDir} after startup; see ${logFile}`
+    );
+  }
+  if (
+    resolve(parsed.dataDir) !== resolve(dataDir) ||
+    (expected.port !== undefined && parsed.port !== expected.port) ||
+    (expected.socketDir !== undefined && resolve(parsed.socketDir) !== resolve(expected.socketDir))
+  ) {
+    throw new ClusterRefusedError(
+      `local cluster: postmaster.pid in ${dataDir} does not match started cluster parameters; see ${logFile}`
     );
   }
   return parsed;
@@ -203,52 +236,95 @@ export function formatFailedStopDiagnostic(
 export interface VerifyStartedClusterParams {
   readonly dataDir: string;
   readonly logFile: string;
+  readonly expectedPort?: number;
+  readonly expectedSocketDir?: string;
   readonly waitUntilReady: () => void;
   readonly pidFileExists: () => boolean;
   readonly readPidFile: () => string;
   readonly runPgCtl: (args: readonly string[]) => PgCtlRunResult;
+  readonly probePid?: (pid: number) => 'alive' | 'gone' | 'unknown';
 }
 
 /**
  * Verifies readiness and captures postmaster identity after `pg_ctl start`
- * succeeds for this call's own `dataDir`. If readiness fails, `postmaster.pid`
- * cannot be read, or identity parsing fails, attempts a bounded `pg_ctl stop`
- * of that same `dataDir`, checks `pg_ctl status` (expecting 3) and pidfile
- * absence, and reports the exact cleanup outcome in `ClusterRefusedError`.
+ * succeeds for this call's own `dataDir`.
+ * - If `postmaster.pid` is missing, unreadable, invalid, or does not match
+ *   this cluster's `dataDir`/port/socketDir, ownership is uncertain: sends NO
+ *   stop signal and reports `stopAttempted=false, stoppedCleanly=false`.
+ * - If `postmaster.pid` IS verified for this cluster (e.g. `waitUntilReady`
+ *   failed), runs a bounded `pg_ctl stop` on `dataDir`, checks `pg_ctl status`,
+ *   pidfile absence, and independent PID `ESRCH`. A failed `pg_ctl stop`
+ *   (`stopStatus !== 0`) or unproven PID exit NEVER certifies `stoppedCleanly`.
  */
 export function verifyStartedClusterOrCleanup(
   params: VerifyStartedClusterParams
 ): PostmasterIdentity {
+  const expected = { port: params.expectedPort, socketDir: params.expectedSocketDir };
+  const probePid = params.probePid ?? probeProcessPidLiveness;
+
   try {
     params.waitUntilReady();
     const raw = params.pidFileExists() ? params.readPidFile() : null;
-    return assertCapturedPostmasterIdentity(params.dataDir, params.logFile, raw);
+    return assertCapturedPostmasterIdentity(params.dataDir, params.logFile, raw, expected);
   } catch (startupError) {
+    const reasonMsg = startupError instanceof Error ? startupError.message : String(startupError);
+
+    let verifiedIdentity: PostmasterIdentity | null = null;
+    if (params.pidFileExists()) {
+      try {
+        verifiedIdentity = assertCapturedPostmasterIdentity(
+          params.dataDir,
+          params.logFile,
+          params.readPidFile(),
+          expected
+        );
+      } catch {
+        verifiedIdentity = null;
+      }
+    }
+
+    if (verifiedIdentity === null) {
+      const cleanup: StartupCleanupResult = {
+        stopAttempted: false,
+        stopStatus: null,
+        stopSignal: null,
+        stopError: null,
+        stopStderr: '',
+        statusExitCode: null,
+        statusError: null,
+        postmasterPidPresentAfterStop: params.pidFileExists(),
+        stoppedCleanly: false,
+      };
+      throw new ClusterRefusedError(
+        `${reasonMsg}; no stop signal sent against uncertain ownership (postmaster.pid missing or unverified, stopAttempted=false, stopStatus=null); WARNING: PostgreSQL server may still be running in ${params.dataDir}; preserve ${params.logFile}`,
+        { cause: startupError, startupCleanup: cleanup }
+      );
+    }
+
     const stopRes = params.runPgCtl(['-D', params.dataDir, '-m', 'fast', '-w', '-t', '60', 'stop']);
     const statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
     const pidPresent = params.pidFileExists();
-    const stoppedCleanly =
-      statusRes.error === undefined &&
-      statusRes.signal === null &&
-      statusRes.status === 3 &&
-      !pidPresent;
+    const pidLiveness = probePid(verifiedIdentity.pid);
+    const stopOk = stopRes.error === undefined && stopRes.signal === null && stopRes.status === 0;
+    const statusIs3 =
+      statusRes.error === undefined && statusRes.signal === null && statusRes.status === 3;
+    const stoppedCleanly = stopOk && statusIs3 && !pidPresent && pidLiveness === 'gone';
 
     const cleanup: StartupCleanupResult = {
       stopAttempted: true,
       stopStatus: stopRes.status,
       stopSignal: stopRes.signal,
-      stopError: stopRes.error ?? null,
+      stopError: stopRes.error ?? (stopOk ? null : `pg_ctl stop exited ${String(stopRes.status)}`),
       stopStderr: stopRes.stderr,
       statusExitCode: statusRes.status,
-      statusError: stoppedCleanly ? null : statusErrorText(statusRes),
+      statusError: statusIs3 ? null : statusErrorText(statusRes),
       postmasterPidPresentAfterStop: pidPresent,
       stoppedCleanly,
     };
 
-    const reasonMsg = startupError instanceof Error ? startupError.message : String(startupError);
     const cleanupMsg = stoppedCleanly
-      ? 'bounded cleanup pg_ctl stop succeeded (pg_ctl status=3, postmaster.pid absent)'
-      : `WARNING: PostgreSQL server may still be running in ${params.dataDir} — bounded cleanup stop did not prove shutdown (stopStatus=${String(stopRes.status)}, statusExitCode=${String(statusRes.status)}, postmasterPidPresent=${String(pidPresent)}); preserve ${params.logFile}`;
+      ? 'bounded cleanup pg_ctl stop succeeded (stopStatus=0, pg_ctl status=3, postmaster.pid absent, pid ESRCH)'
+      : `WARNING: PostgreSQL server may still be running in ${params.dataDir} — bounded cleanup stop unproven (stopStatus=${String(stopRes.status)}, statusExitCode=${String(statusRes.status)}, postmasterPidPresent=${String(pidPresent)}, pidLiveness=${pidLiveness}); preserve ${params.logFile}`;
 
     throw new ClusterRefusedError(`${reasonMsg}; ${cleanupMsg}`, {
       cause: startupError,
@@ -286,6 +362,7 @@ export interface CheckedClusterStopParams {
   readonly pidFileExists: () => boolean;
   readonly readPidFile: () => string;
   readonly runPgCtl: (args: readonly string[]) => PgCtlRunResult;
+  readonly probePid?: (pid: number) => 'alive' | 'gone' | 'unknown';
   readonly removeHooks: () => void;
 }
 
@@ -323,16 +400,41 @@ function statusErrorText(res: PgCtlRunResult): string {
  * after clean closure is proven.
  */
 export function executeCheckedClusterStop(params: CheckedClusterStopParams): ClusterStopReceipt {
+  const probePid = params.probePid ?? probeProcessPidLiveness;
+
   if (!params.pidFileExists()) {
+    if (params.expectedIdentity === null) {
+      return makeStopReceipt(params, {
+        closed: false,
+        alreadyStopped: false,
+        hooksRemoved: false,
+        reason: 'missing-identity',
+        observedPidBeforeStop: null,
+        stopInvoked: false,
+        stopStatus: null,
+        stopSignal: null,
+        stopError: 'postmaster.pid absent and no captured postmaster identity to verify ESRCH',
+        stopStderr: '',
+        postmasterPidPresentAfterStop: false,
+        statusExitCode: null,
+        statusError: null,
+      });
+    }
     const statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
-    const confirmed =
+    const statusIs3 =
       statusRes.error === undefined && statusRes.signal === null && statusRes.status === 3;
+    const pidLiveness = probePid(params.expectedIdentity.pid);
+    const confirmed = statusIs3 && pidLiveness === 'gone';
     if (confirmed) params.removeHooks();
     return makeStopReceipt(params, {
       closed: confirmed,
       alreadyStopped: confirmed,
       hooksRemoved: confirmed,
-      reason: confirmed ? 'already-stopped' : 'pg-ctl-status-not-stopped',
+      reason: confirmed
+        ? 'already-stopped'
+        : statusIs3
+          ? 'missing-pidfile-process-not-gone'
+          : 'pg-ctl-status-not-stopped',
       observedPidBeforeStop: null,
       stopInvoked: false,
       stopStatus: null,
@@ -341,7 +443,11 @@ export function executeCheckedClusterStop(params: CheckedClusterStopParams): Clu
       stopStderr: confirmed ? '' : statusRes.stderr,
       postmasterPidPresentAfterStop: confirmed ? false : params.pidFileExists(),
       statusExitCode: statusRes.status,
-      statusError: confirmed ? null : statusErrorText(statusRes),
+      statusError: confirmed
+        ? null
+        : statusIs3
+          ? `postmaster.pid absent and pg_ctl status=3, but expected pid ${params.expectedIdentity.pid} liveness is ${pidLiveness} (not ESRCH)`
+          : statusErrorText(statusRes),
     });
   }
 
@@ -405,14 +511,20 @@ export function executeCheckedClusterStop(params: CheckedClusterStopParams): Clu
   }
 
   const statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
-  const confirmed =
+  const statusIs3 =
     statusRes.error === undefined && statusRes.signal === null && statusRes.status === 3;
+  const pidLiveness = probePid(observed.pid);
+  const confirmed = statusIs3 && pidLiveness === 'gone';
   if (confirmed) params.removeHooks();
   return makeStopReceipt(params, {
     closed: confirmed,
     alreadyStopped: false,
     hooksRemoved: confirmed,
-    reason: confirmed ? 'closed' : 'pg-ctl-status-not-stopped',
+    reason: confirmed
+      ? 'closed'
+      : statusIs3
+        ? 'postmaster-process-not-gone'
+        : 'pg-ctl-status-not-stopped',
     observedPidBeforeStop: observed.pid,
     stopInvoked: true,
     stopStatus: stopRes.status,
@@ -421,7 +533,11 @@ export function executeCheckedClusterStop(params: CheckedClusterStopParams): Clu
     stopStderr: stopRes.stderr,
     postmasterPidPresentAfterStop: confirmed ? false : params.pidFileExists(),
     statusExitCode: statusRes.status,
-    statusError: confirmed ? null : statusErrorText(statusRes),
+    statusError: confirmed
+      ? null
+      : statusIs3
+        ? `pg_ctl stop exited 0 and status=3, but postmaster pid ${observed.pid} liveness is ${pidLiveness} (not ESRCH)`
+        : statusErrorText(statusRes),
   });
 }
 
@@ -581,6 +697,8 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
   const expectedIdentity = verifyStartedClusterOrCleanup({
     dataDir,
     logFile,
+    expectedPort: port,
+    expectedSocketDir: socketDir,
     waitUntilReady: () => waitUntilReady(port),
     pidFileExists: () => existsSync(pidFile),
     readPidFile: () => readFileSync(pidFile, 'utf8'),

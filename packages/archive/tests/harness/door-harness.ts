@@ -340,9 +340,36 @@ export function assertExclusiveDoorSupport(
   refuseUnsupportedExclusiveOwnership(port, env.targetUrl);
 }
 
+export interface DoorBootDiagnostics {
+  readonly receipt?: DoorClosureReceipt;
+  readonly doorLogs?: string;
+  readonly teardownFailed: boolean;
+}
+
+const bootDiagnosticsByError = new WeakMap<object, DoorBootDiagnostics>();
+
+/**
+ * Reads teardown diagnostics attached to a boot failure error — covering BOTH
+ * `DoorOwnershipError` (failed teardown) and plain boot errors whose checked
+ * teardown succeeded cleanly (stored out-of-band without mutating the error).
+ */
+export function readDoorBootDiagnostics(error: unknown): DoorBootDiagnostics | undefined {
+  if (error instanceof DoorOwnershipError) {
+    return {
+      receipt: error.receipt,
+      doorLogs: error.doorLogs,
+      teardownFailed: error.teardownFailed,
+    };
+  }
+  if (typeof error === 'object' && error !== null) {
+    return bootDiagnosticsByError.get(error);
+  }
+  return undefined;
+}
+
 /**
  * Runs checked teardown after a failed door boot without losing either the
- * original boot error or failed-teardown state (receipt, logs, teardownFailed).
+ * original boot error or boot/teardown diagnostics (receipt, logs, teardownFailed).
  */
 export async function handleDoorBootFailure(
   bootError: unknown,
@@ -350,7 +377,14 @@ export async function handleDoorBootFailure(
   getLogs: () => string
 ): Promise<never> {
   try {
-    await stopChecked();
+    const receipt = await stopChecked();
+    if (typeof bootError === 'object' && bootError !== null) {
+      bootDiagnosticsByError.set(bootError, {
+        receipt,
+        doorLogs: getLogs(),
+        teardownFailed: false,
+      });
+    }
   } catch (teardownError) {
     const receipt = teardownError instanceof DoorOwnershipError ? teardownError.receipt : undefined;
     const bootMsg = bootError instanceof Error ? bootError.message : String(bootError);

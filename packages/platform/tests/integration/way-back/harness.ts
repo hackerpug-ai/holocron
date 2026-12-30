@@ -10,6 +10,7 @@ import {
   createLocalArchive,
   type DoorClosureReceipt,
   DoorOwnershipError,
+  readDoorBootDiagnostics,
   resolveExclusiveDoorOption,
   startDoor,
 } from '../../../../archive/tests/harness/door-harness.ts';
@@ -36,7 +37,7 @@ import {
   restoreOldSide,
   setServingSide,
 } from '../../../src/migrate/way-back/old-side.ts';
-import { finalizeWayBackRoot, resolveEvidenceDir } from './fixture-evidence.ts';
+import { finalizeWayBackRoot, resolveEvidenceDir, type TestOutcome } from './fixture-evidence.ts';
 import { withDatabase } from './old-system/database.ts';
 
 const archiveConfig = resolve(import.meta.dirname, '../../../../archive/wrangler.jsonc');
@@ -190,6 +191,7 @@ export type WayBackWorldOptions = {
   exclusiveDoor?: boolean;
   evidenceDir?: string;
   requireRetention?: boolean;
+  getTestOutcome?: () => TestOutcome;
 };
 
 /** Preserves both the original work/boot failure and a subsequent teardown failure. */
@@ -234,7 +236,7 @@ export async function runWithTrackedTeardown<T>(
   return result as T;
 }
 
-/** Starts a door while recording any failed-teardown state, receipt, and logs on boot failure. */
+/** Starts a door while recording teardown state, receipt, and logs on boot failure (including clean stops). */
 export async function startDoorTracked<T>(
   start: () => Promise<T>,
   tracker?: DoorTracker
@@ -242,16 +244,17 @@ export async function startDoorTracked<T>(
   try {
     return await start();
   } catch (error) {
-    if (tracker && error instanceof DoorOwnershipError) {
-      if (error.teardownFailed) {
+    const diag = readDoorBootDiagnostics(error);
+    if (tracker && diag) {
+      if (diag.teardownFailed) {
         tracker.teardownFailed = true;
-        tracker.teardownError = error.message;
+        tracker.teardownError = error instanceof Error ? error.message : String(error);
       }
-      if (error.receipt !== undefined) {
-        tracker.closureReceipt = error.receipt;
+      if (diag.receipt !== undefined) {
+        tracker.closureReceipt = diag.receipt;
       }
-      if (error.doorLogs !== undefined) {
-        tracker.logs = error.doorLogs;
+      if (diag.doorLogs !== undefined) {
+        tracker.logs = diag.doorLogs;
       }
     }
     throw error;
@@ -486,7 +489,11 @@ export async function withWorld(
       if (!changes) throw new Error('No collections');
       await work({ ...base, ...changes });
     },
-    { evidenceDir: options.evidenceDir, requireRetention: options.requireRetention }
+    {
+      evidenceDir: options.evidenceDir,
+      requireRetention: options.requireRetention,
+      getTestOutcome: options.getTestOutcome,
+    }
   );
 }
 
@@ -521,7 +528,11 @@ export async function withRollbackWorld(
         { exclusiveDoor: exclusive, tracker }
       );
     },
-    { evidenceDir: options.evidenceDir, requireRetention: options.requireRetention }
+    {
+      evidenceDir: options.evidenceDir,
+      requireRetention: options.requireRetention,
+      getTestOutcome: options.getTestOutcome,
+    }
   );
 }
 
@@ -542,12 +553,14 @@ export async function withRehearsalWorld(
     exclusiveDoor,
     evidenceDir,
     requireRetention,
+    getTestOutcome,
   }: {
     windowBeforeLoad?: boolean;
     beforeLoad?: (sql: Sql) => Promise<void>;
     exclusiveDoor?: boolean;
     evidenceDir?: string;
     requireRetention?: boolean;
+    getTestOutcome?: () => TestOutcome;
   } = {}
 ) {
   const keptToken = `mcp-${randomUUID()}`;
@@ -573,43 +586,51 @@ export async function withRehearsalWorld(
         () => stopDoorTracked(door, tracker)
       );
     },
-    { keptToken, windowBeforeLoad, beforeLoad, evidenceDir, requireRetention }
+    { keptToken, windowBeforeLoad, beforeLoad, evidenceDir, requireRetention, getTestOutcome }
   );
 }
 
 /**
  * Coordinates `withBase` work and teardown: preserves root and archive on door
  * or retention failure, always surfaces retention errors (even if door teardown
- * also failed), and preserves root + door.log on failed tests without an
- * evidence directory.
+ * also failed), tracks suite task outcomes via `getTestOutcome` (recording
+ * `'unknown'` rather than false pass when unavailable), and preserves root +
+ * door.log on failed or unknown outcomes without an evidence directory.
  */
 export async function runWayBackBaseLifecycle(params: {
   readonly fixtureId: string;
   readonly root: string;
   readonly evidenceDir?: string;
   readonly requireRetention?: boolean;
+  readonly getTestOutcome?: () => TestOutcome;
   readonly tracker: DoorTracker;
   readonly disposeArchive: () => void;
   readonly work: () => Promise<void>;
 }): Promise<void> {
-  let workFailed = false;
+  let workThrew = false;
   await runWithTrackedTeardown(
     async () => {
       try {
         await params.work();
       } catch (error) {
-        workFailed = true;
+        workThrew = true;
         throw error;
       }
     },
     async () => {
+      const testOutcome: TestOutcome = workThrew
+        ? 'failed'
+        : params.getTestOutcome
+          ? params.getTestOutcome()
+          : 'unknown';
+
       const teardown = finalizeWayBackRoot({
         fixtureId: params.fixtureId,
         sourceRoot: params.root,
         evidenceDir: resolveEvidenceDir(params.evidenceDir),
         requireRetention:
           params.requireRetention ?? process.env.HOLO_REQUIRE_FIXTURE_EVIDENCE === '1',
-        testFailed: workFailed,
+        testOutcome,
         doorLogs: params.tracker.logs,
         doorClosureReceipt: params.tracker.closureReceipt ?? null,
         teardownFailed: params.tracker.teardownFailed,
@@ -620,21 +641,24 @@ export async function runWayBackBaseLifecycle(params: {
       const canDisposeArchive =
         !params.tracker.teardownFailed &&
         teardown.retentionError === null &&
-        (teardown.rootDeleted || teardown.preservedForFailedTest);
+        (teardown.rootDeleted || teardown.preservedForOutcome);
 
       if (canDisposeArchive) {
         params.disposeArchive();
       }
 
       if (teardown.retentionError !== null) {
+        const rootStatus = teardown.rootDeleted
+          ? `root already deleted at ${params.root}`
+          : `root preserved at ${params.root}`;
         throw new Error(
-          `way-back evidence retention failed (root preserved at ${params.root}): ${teardown.retentionError}`
+          `way-back evidence retention failed (${rootStatus}): ${teardown.retentionError}`
         );
       }
       if (
         !teardown.rootDeleted &&
         !params.tracker.teardownFailed &&
-        !teardown.preservedForFailedTest &&
+        !teardown.preservedForOutcome &&
         teardown.preservedReason
       ) {
         throw new Error(
@@ -653,12 +677,14 @@ async function withBase(
     beforeLoad,
     evidenceDir,
     requireRetention,
+    getTestOutcome,
   }: {
     keptToken?: string;
     windowBeforeLoad?: boolean;
     beforeLoad?: (sql: Sql) => Promise<void>;
     evidenceDir?: string;
     requireRetention?: boolean;
+    getTestOutcome?: () => TestOutcome;
   } = {}
 ) {
   if (process.env.DOOR_TARGET_URL) throw new Error('Only local archives are allowed');
@@ -676,6 +702,7 @@ async function withBase(
       root,
       evidenceDir,
       requireRetention,
+      getTestOutcome,
       tracker,
       disposeArchive: () => archive.dispose(),
       work: async () => {

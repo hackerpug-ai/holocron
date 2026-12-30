@@ -23,10 +23,13 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import {
   type DoorClosureReceipt,
   DoorOwnershipError,
+  readDoorBootDiagnostics,
 } from '../../../../archive/tests/harness/door-harness.ts';
 import {
+  ClusterRefusedError,
   ClusterShutdownError,
   type ClusterStopReceipt,
+  type StartupCleanupResult,
 } from '../../../src/migrate/local-cluster.ts';
 
 export interface RedactionEvidence {
@@ -36,11 +39,50 @@ export interface RedactionEvidence {
   readonly rules: readonly string[];
 }
 
+export type TestOutcome = 'passed' | 'failed' | 'unknown';
+
+export interface SuiteOutcomeTracker {
+  readonly recordTaskState: (state: string | undefined) => void;
+  readonly status: () => TestOutcome;
+}
+
+/**
+ * Tracks Vitest child test outcomes inside an `aroundAll` suite (where
+ * `runSuite()` resolves normally even when a child test fails). Returns
+ * `'failed'` if any task failed, `'passed'` only when at least one task was
+ * observed and every observed task passed, and `'unknown'` otherwise.
+ */
+export function createSuiteOutcomeTracker(): SuiteOutcomeTracker {
+  let observed = 0;
+  let sawFailure = false;
+  let sawNonPass = false;
+  return {
+    recordTaskState: (state) => {
+      observed += 1;
+      if (state === 'fail') sawFailure = true;
+      else if (state !== 'pass') sawNonPass = true;
+    },
+    status: () => {
+      if (sawFailure) return 'failed';
+      if (observed > 0 && !sawNonPass) return 'passed';
+      return 'unknown';
+    },
+  };
+}
+
+function outcomeToTestFailed(outcome: TestOutcome): boolean | 'unknown' {
+  if (outcome === 'failed') return true;
+  if (outcome === 'passed') return false;
+  return 'unknown';
+}
+
 export interface FixtureLifetimeSummary {
   readonly phase: string;
   readonly lifetimeId: string | null;
   readonly closed: boolean;
   readonly stopReceipt: ClusterStopReceipt | null;
+  readonly startupCleanup?: StartupCleanupResult | null;
+  readonly startupError?: string | null;
 }
 
 export interface AbandonDoorHandle {
@@ -56,6 +98,10 @@ export interface AbandonDoorClientHandle {
 export interface AbandonDoorState {
   doors: AbandonDoorHandle[];
   clients: AbandonDoorClientHandle[];
+  pendingBoots: number;
+  finalized: boolean;
+  lateArrivals: number;
+  lateStopErrors: string[];
   logs?: string;
   closureReceipt: DoorClosureReceipt | null;
   teardownFailed: boolean;
@@ -67,6 +113,10 @@ export function createAbandonDoorState(): AbandonDoorState {
   return {
     doors: [],
     clients: [],
+    pendingBoots: 0,
+    finalized: false,
+    lateArrivals: 0,
+    lateStopErrors: [],
     logs: undefined,
     closureReceipt: null,
     teardownFailed: false,
@@ -75,25 +125,169 @@ export function createAbandonDoorState(): AbandonDoorState {
   };
 }
 
-/** Records failed-teardown state, receipt, and logs when a door boot throws. */
+export interface AbandonProxyHandle {
+  readonly dispose: () => Promise<void>;
+}
+
+export interface AbandonProxyState {
+  proxy?: AbandonProxyHandle;
+  pendingCreations: number;
+  finalized: boolean;
+  lateArrivals: number;
+  creationError: string | null;
+  lateDisposeErrors: string[];
+}
+
+export function createAbandonProxyState(): AbandonProxyState {
+  return {
+    proxy: undefined,
+    pendingCreations: 0,
+    finalized: false,
+    lateArrivals: 0,
+    creationError: null,
+    lateDisposeErrors: [],
+  };
+}
+
+/**
+ * Records boot diagnostics (teardown failure state, closure receipt, and door
+ * logs) from either `DoorOwnershipError` or a plain boot error whose checked
+ * stop succeeded cleanly.
+ */
 export function recordAbandonDoorBootFailure(error: unknown, state: AbandonDoorState): void {
-  if (!(error instanceof DoorOwnershipError)) return;
-  if (error.teardownFailed) {
+  const diag = readDoorBootDiagnostics(error);
+  if (!diag) return;
+  if (diag.teardownFailed) {
     state.teardownFailed = true;
-    state.teardownError = error.message;
+    state.teardownError = error instanceof Error ? error.message : String(error);
   }
-  if (error.receipt !== undefined) {
-    state.closureReceipt = error.receipt;
+  if (diag.receipt !== undefined) {
+    state.closureReceipt = diag.receipt;
   }
-  if (error.doorLogs !== undefined) {
-    state.logs = state.logs ? `${state.logs}\n${error.doorLogs}` : error.doorLogs;
+  if (diag.doorLogs !== undefined) {
+    state.logs = state.logs ? `${state.logs}\n${diag.doorLogs}` : diag.doorLogs;
   }
 }
 
 /**
+ * Tracks an in-flight door boot BEFORE calling `start()`. If finalization runs
+ * while the boot is still pending, `pendingBoots > 0` blocks unsafe deletion;
+ * if the door resolves late after finalization, it is stopped immediately.
+ */
+export async function startAbandonDoorTracked<T extends AbandonDoorHandle>(
+  start: () => Promise<T>,
+  state: AbandonDoorState
+): Promise<T> {
+  state.pendingBoots += 1;
+  let door: T;
+  try {
+    door = await start();
+  } catch (error) {
+    recordAbandonDoorBootFailure(error, state);
+    const diag = readDoorBootDiagnostics(error);
+    const isPreSpawnRefusal =
+      error instanceof DoorOwnershipError && error.code === 'UNSUPPORTED_EXCLUSIVE_OWNERSHIP';
+    const isProvenCleanStop = diag?.teardownFailed === false && diag.receipt?.closed === true;
+    state.pendingBoots = Math.max(0, state.pendingBoots - 1);
+    if (!isPreSpawnRefusal && !isProvenCleanStop && !state.teardownFailed) {
+      state.teardownFailed = true;
+      state.teardownError = `door boot failed without proven teardown: ${error instanceof Error ? error.message : String(error)}`;
+    }
+    throw error;
+  }
+
+  state.pendingBoots = Math.max(0, state.pendingBoots - 1);
+  if (state.finalized) {
+    state.lateArrivals += 1;
+    try {
+      if (door.stopChecked) {
+        const receipt = await door.stopChecked();
+        state.closureReceipt = receipt;
+      } else {
+        await door.stop();
+      }
+    } catch (stopError) {
+      state.teardownFailed = true;
+      const msg = stopError instanceof Error ? stopError.message : String(stopError);
+      state.teardownError = msg;
+      state.lateStopErrors.push(msg);
+      if (stopError instanceof DoorOwnershipError && stopError.receipt !== undefined) {
+        state.closureReceipt = stopError.receipt;
+      }
+    } finally {
+      const doorLogs = door.logs();
+      state.logs = state.logs ? `${state.logs}\n${doorLogs}` : doorLogs;
+    }
+    throw new Error(
+      'abandon door boot finished after fixture finalization; stopped late-arriving door'
+    );
+  }
+
+  state.doors.push(door);
+  return door;
+}
+
+/** Tracks MCP client connection and closes late-arriving clients after finalization. */
+export async function connectAbandonClientTracked<T extends AbandonDoorClientHandle>(
+  connect: () => Promise<T>,
+  state: AbandonDoorState
+): Promise<T> {
+  const client = await connect();
+  if (state.finalized) {
+    try {
+      await client.close();
+    } catch {
+      // Best-effort close on late-arriving client after finalization.
+    }
+    throw new Error('abandon door client connected after fixture finalization; closed late client');
+  }
+  state.clients.push(client);
+  return client;
+}
+
+/**
+ * Tracks in-flight platform proxy creation BEFORE calling `create()`. If
+ * finalization runs while creation is pending, `pendingCreations > 0` blocks
+ * unsafe deletion; if the proxy arrives late, it is disposed immediately.
+ */
+export async function createAbandonProxyTracked<T extends AbandonProxyHandle>(
+  create: () => Promise<T>,
+  state: AbandonProxyState
+): Promise<T> {
+  state.pendingCreations += 1;
+  let proxy: T;
+  try {
+    proxy = await create();
+  } catch (error) {
+    state.pendingCreations = Math.max(0, state.pendingCreations - 1);
+    state.creationError = error instanceof Error ? error.message : String(error);
+    throw error;
+  }
+
+  state.pendingCreations = Math.max(0, state.pendingCreations - 1);
+  if (state.finalized) {
+    state.lateArrivals += 1;
+    try {
+      await proxy.dispose();
+    } catch (disposeError) {
+      state.lateDisposeErrors.push(
+        disposeError instanceof Error ? disposeError.message : String(disposeError)
+      );
+    }
+    throw new Error(
+      'platform proxy creation finished after fixture finalization; disposed late-arriving proxy'
+    );
+  }
+
+  state.proxy = proxy;
+  return proxy;
+}
+
+/**
  * Runs one private cluster lifetime while recording an unclosed entry BEFORE
- * `startCluster()` runs, updating it with the checked stop receipt afterward,
- * and preserving both work and stop errors via `AggregateError`.
+ * `startCluster()` runs, copying any `startupCleanup` result on startup refusal,
+ * updating with the checked stop receipt afterward, and preserving both work
+ * and stop errors via `AggregateError`.
  */
 export async function runTrackedClusterLifetime<
   T,
@@ -112,6 +306,8 @@ export async function runTrackedClusterLifetime<
     lifetimeId: null,
     closed: false,
     stopReceipt: null,
+    startupCleanup: null,
+    startupError: null,
   };
   params.lifetimes?.push(entry);
   const entryIndex = params.lifetimes ? params.lifetimes.length - 1 : -1;
@@ -119,7 +315,17 @@ export async function runTrackedClusterLifetime<
     if (params.lifetimes && entryIndex >= 0) params.lifetimes[entryIndex] = next;
   };
 
-  const cluster = await params.startCluster();
+  let cluster: C;
+  try {
+    cluster = await params.startCluster();
+  } catch (error) {
+    updateEntry({
+      ...entry,
+      startupCleanup: error instanceof ClusterRefusedError ? (error.startupCleanup ?? null) : null,
+      startupError: error instanceof Error ? error.message : String(error),
+    });
+    throw error;
+  }
   updateEntry({ ...entry, lifetimeId: cluster.lifetimeId });
 
   let workError: unknown;
@@ -141,6 +347,8 @@ export async function runTrackedClusterLifetime<
       lifetimeId: cluster.lifetimeId,
       closed: receipt.closed,
       stopReceipt: receipt,
+      startupCleanup: null,
+      startupError: null,
     });
   } catch (error) {
     stopError = error;
@@ -150,6 +358,8 @@ export async function runTrackedClusterLifetime<
       lifetimeId: cluster.lifetimeId,
       closed: false,
       stopReceipt: error instanceof ClusterShutdownError ? error.receipt : null,
+      startupCleanup: null,
+      startupError: null,
     });
   }
 
@@ -242,6 +452,19 @@ function redactClusterReceipt(
   };
 }
 
+function redactStartupCleanup(
+  cleanup: StartupCleanupResult | null | undefined,
+  extraSecrets?: readonly string[]
+): StartupCleanupResult | null {
+  if (!cleanup) return null;
+  return {
+    ...cleanup,
+    stopError: redactOptionalText(cleanup.stopError, extraSecrets),
+    statusError: redactOptionalText(cleanup.statusError, extraSecrets),
+    stopStderr: redactEvidenceText(cleanup.stopStderr, extraSecrets).text,
+  };
+}
+
 function redactDoorReceipt(
   receipt: DoorClosureReceipt | Record<string, unknown> | null | undefined,
   extraSecrets?: readonly string[]
@@ -252,6 +475,29 @@ function redactDoorReceipt(
     copy.error = redactEvidenceText(copy.error, extraSecrets).text;
   }
   return copy;
+}
+
+const DEFAULT_DISPOSAL_STEP_TIMEOUT_MS = 2_000;
+
+async function withStepTimeout<T>(
+  label: string,
+  fn: () => Promise<T>,
+  timeoutMs: number
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      fn(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`${label} timed out after ${timeoutMs}ms`));
+        }, timeoutMs);
+        if (typeof timer.unref === 'function') timer.unref();
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
 }
 
 /** Reads the run-owned evidence retention directory from explicit option or env. */
@@ -347,23 +593,28 @@ export interface RetainedPostgresLogReceipt {
   readonly label: string;
   readonly sourceRoot: string;
   readonly sourceLogPath: string;
-  readonly retainedLogPath: string;
-  readonly sourceSha256: string;
-  readonly sourceByteLength: number;
-  readonly retainedSha256: string;
-  readonly retainedByteLength: number;
-  readonly retainedReadBackVerified: true;
-  readonly redaction: RedactionEvidence;
+  readonly retainedLogPath: string | null;
+  readonly sourceSha256: string | null;
+  readonly sourceByteLength: number | null;
+  readonly retainedSha256: string | null;
+  readonly retainedByteLength: number | null;
+  readonly retainedReadBackVerified: boolean;
+  readonly pgLogError: string | null;
+  readonly redaction: RedactionEvidence | null;
   readonly lifetimes: readonly FixtureLifetimeSummary[];
   readonly allLifetimesClosed: boolean;
   readonly postmasterPidPresent: boolean;
   readonly doorTeardownFailed: boolean;
   readonly doorTeardownError: string | null;
   readonly doorClosureReceipt: DoorClosureReceipt | Record<string, unknown> | null;
+  readonly doorPendingBoots: number;
+  readonly proxyPendingCreations: number;
   readonly doorLogSha256: string | null;
   readonly doorLogRedaction: RedactionEvidence | null;
-  readonly testFailed: boolean;
+  readonly testOutcome: TestOutcome;
+  readonly testFailed: boolean | 'unknown';
   readonly rootDeleted: boolean;
+  readonly rootDeletionStatus: 'preserved' | 'deleted' | 'delete-failed';
   readonly preservedReason: string | null;
   readonly retainedAt: string;
 }
@@ -381,16 +632,21 @@ export interface RetainPostgresLogParams {
   readonly doorTeardownFailed?: boolean;
   readonly doorTeardownError?: string | null;
   readonly doorClosureReceipt?: DoorClosureReceipt | null;
+  readonly doorPendingBoots?: number;
+  readonly proxyPendingCreations?: number;
+  readonly testOutcome?: TestOutcome;
   readonly testFailed?: boolean;
   readonly rootDeleted: boolean;
+  readonly rootDeletionStatus?: 'preserved' | 'deleted' | 'delete-failed';
   readonly preservedReason: string | null;
   readonly extraSecrets?: readonly string[];
 }
 
 /**
  * Safely retains `<pgDir>/postgres.log` (plus redacted `door.log` when
- * present) and `postgres-log-receipt.json` before deletion. Refuses symlinks
- * and non-regular files.
+ * present) and ALWAYS writes `postgres-log-receipt.json` even when
+ * `postgres.log` is missing or a symlink (throwing afterward so callers still
+ * fail closed and preserve sourceRoot + archive).
  */
 export function retainPrivatePostgresLog(
   params: RetainPostgresLogParams
@@ -419,25 +675,49 @@ export function retainPrivatePostgresLog(
 
   const sourceLogPath = join(params.pgDir, 'postgres.log');
   const logStat = lstatSync(sourceLogPath, { throwIfNoEntry: false });
-  if (!logStat) throw new Error(`missing private fixture PostgreSQL log at ${sourceLogPath}`);
-  if (logStat.isSymbolicLink() || !logStat.isFile()) {
-    throw new Error(`refusing to retain non-regular or symlink PostgreSQL log at ${sourceLogPath}`);
-  }
+  let pgLogError: string | null = null;
+  let retainedLogPath: string | null = null;
+  let sourceSha256: string | null = null;
+  let sourceByteLength: number | null = null;
+  let retainedSha256: string | null = null;
+  let retainedByteLength: number | null = null;
+  let retainedReadBackVerified = false;
+  let redaction: RedactionEvidence | null = null;
 
-  const rawBytes = readFileSync(sourceLogPath);
-  const { text: redactedText, evidence: redaction } = redactEvidenceText(
-    rawBytes.toString('utf8'),
-    params.extraSecrets
-  );
-  const targetBytes = redaction.redacted ? Buffer.from(redactedText, 'utf8') : rawBytes;
-  const retainedLogPath = join(destDir, 'postgres.log');
-  const persistedBytes = writeAtomicDurable(retainedLogPath, targetBytes);
+  if (!logStat) {
+    pgLogError = `missing private fixture PostgreSQL log at ${sourceLogPath}`;
+  } else if (logStat.isSymbolicLink() || !logStat.isFile()) {
+    pgLogError = `refusing to retain non-regular or symlink PostgreSQL log at ${sourceLogPath}`;
+  } else {
+    const rawBytes = readFileSync(sourceLogPath);
+    const redacted = redactEvidenceText(rawBytes.toString('utf8'), params.extraSecrets);
+    const targetBytes = redacted.evidence.redacted ? Buffer.from(redacted.text, 'utf8') : rawBytes;
+    retainedLogPath = join(destDir, 'postgres.log');
+    const persistedBytes = writeAtomicDurable(retainedLogPath, targetBytes);
+    sourceSha256 = sha256Hex(rawBytes);
+    sourceByteLength = rawBytes.byteLength;
+    retainedSha256 = sha256Hex(persistedBytes);
+    retainedByteLength = persistedBytes.byteLength;
+    retainedReadBackVerified = true;
+    redaction = redacted.evidence;
+  }
 
   const sanitizedLifetimes = params.lifetimes.map((item) => ({
     ...item,
     stopReceipt: redactClusterReceipt(item.stopReceipt, params.extraSecrets),
+    ...(item.startupCleanup !== undefined
+      ? { startupCleanup: redactStartupCleanup(item.startupCleanup, params.extraSecrets) }
+      : {}),
+    ...(item.startupError !== undefined
+      ? { startupError: redactOptionalText(item.startupError, params.extraSecrets) }
+      : {}),
   }));
 
+  const resolvedOutcome: TestOutcome =
+    params.testOutcome ??
+    (params.testFailed === true ? 'failed' : params.testFailed === false ? 'passed' : 'unknown');
+
+  const combinedReason = [params.preservedReason, pgLogError].filter(Boolean).join('; ') || null;
   const receipt: RetainedPostgresLogReceipt = {
     format: 'holocron-fixture-pg-log/v1',
     fixtureId: params.fixtureId,
@@ -445,11 +725,12 @@ export function retainPrivatePostgresLog(
     sourceRoot: params.sourceRoot,
     sourceLogPath,
     retainedLogPath,
-    sourceSha256: sha256Hex(rawBytes),
-    sourceByteLength: rawBytes.byteLength,
-    retainedSha256: sha256Hex(persistedBytes),
-    retainedByteLength: persistedBytes.byteLength,
-    retainedReadBackVerified: true,
+    sourceSha256,
+    sourceByteLength,
+    retainedSha256,
+    retainedByteLength,
+    retainedReadBackVerified,
+    pgLogError: redactOptionalText(pgLogError, params.extraSecrets),
     redaction,
     lifetimes: sanitizedLifetimes,
     allLifetimesClosed: params.allLifetimesClosed,
@@ -457,11 +738,15 @@ export function retainPrivatePostgresLog(
     doorTeardownFailed: params.doorTeardownFailed ?? false,
     doorTeardownError: redactOptionalText(params.doorTeardownError, params.extraSecrets),
     doorClosureReceipt: redactDoorReceipt(params.doorClosureReceipt, params.extraSecrets),
+    doorPendingBoots: params.doorPendingBoots ?? 0,
+    proxyPendingCreations: params.proxyPendingCreations ?? 0,
     doorLogSha256,
     doorLogRedaction,
-    testFailed: params.testFailed ?? false,
+    testOutcome: resolvedOutcome,
+    testFailed: outcomeToTestFailed(resolvedOutcome),
     rootDeleted: params.rootDeleted,
-    preservedReason: redactOptionalText(params.preservedReason, params.extraSecrets),
+    rootDeletionStatus: params.rootDeletionStatus ?? (params.rootDeleted ? 'deleted' : 'preserved'),
+    preservedReason: redactOptionalText(combinedReason, params.extraSecrets),
     retainedAt: new Date().toISOString(),
   };
 
@@ -469,6 +754,9 @@ export function retainPrivatePostgresLog(
     join(destDir, 'postgres-log-receipt.json'),
     `${JSON.stringify(receipt, null, 2)}\n`
   );
+  if (pgLogError !== null) {
+    throw new Error(pgLogError);
+  }
   return receipt;
 }
 
@@ -479,9 +767,12 @@ export interface FinalizeAbandonFixtureParams {
   readonly pgDir: string;
   readonly evidenceDir?: string;
   readonly requireRetention?: boolean;
+  readonly testOutcome?: TestOutcome;
   readonly testFailed?: boolean;
   readonly lifetimes: readonly FixtureLifetimeSummary[];
   readonly door?: AbandonDoorState;
+  readonly proxyState?: AbandonProxyState;
+  readonly stepTimeoutMs?: number;
   readonly disposeProxy: () => Promise<void>;
   readonly disposeArchive: () => void;
   readonly removeRoot?: (root: string) => void;
@@ -496,29 +787,37 @@ export interface AbandonFixtureTeardownResult {
 
 /**
  * Coordinates AC-4 / abandon teardown in strict order inside ONE finalizer:
- * 1. Close any open MCP clients (catching errors so remaining teardown still runs)
- * 2. Stop any started doors via `stopChecked()` / `stop()`, capturing receipt + logs
- *    (catching errors so proxy disposal and log retention still run)
- * 3. Account for any failed door boot teardown already recorded on `door`
- * 4. `proxy.dispose()`
- * 5. Verify all tracked PostgreSQL lifetimes closed cleanly and `postmaster.pid` is absent
- * 6. Enforce mandatory retention when requested; ALWAYS attempt `postgres.log` +
- *    `door.log` + receipt retention when `evidenceDir` is set
- * 7. Delete `sourceRoot` ONLY when no error occurred and either `evidenceDir`
- *    retained logs or the test passed cleanly
- * 8. Dispose `archive` ONLY when no teardown, door, proxy, or retention error occurred
+ * 1. Mark door & proxy states finalized so any late-arriving boot/proxy stops immediately
+ * 2. Check pending door boots; close open MCP clients (bounded); stop doors
+ * 3. Check pending proxy creations; dispose proxy (bounded)
+ * 4. Verify tracked PostgreSQL lifetimes closed cleanly and `postmaster.pid` is absent
+ * 5. Enforce mandatory retention; attempt `postgres.log` + `door.log` + JSON receipt
+ *    retention even when disposal or `postgres.log` checks fail
+ * 6. Delete `sourceRoot` ONLY when no error occurred and either `evidenceDir` retained
+ *    logs or test outcome is proven `'passed'`; catch removal & receipt-rewrite errors
+ * 7. Dispose `archive` ONLY when zero errors occurred
  */
 export async function finalizeAbandonFixture(
   params: FinalizeAbandonFixtureParams
 ): Promise<AbandonFixtureTeardownResult> {
   const errors: string[] = [];
   const allSecrets = [...(params.extraSecrets ?? []), ...(params.door?.secrets ?? [])];
-  let doorStopErrorRecorded = false;
+  const stepTimeoutMs = params.stepTimeoutMs ?? DEFAULT_DISPOSAL_STEP_TIMEOUT_MS;
+  let doorErrorRecorded = false;
 
   if (params.door) {
+    params.door.finalized = true;
+    if (params.door.pendingBoots > 0) {
+      doorErrorRecorded = true;
+      params.door.teardownFailed = true;
+      const msg = `door boot still pending at finalization (${params.door.pendingBoots} pending); closure unproven`;
+      params.door.teardownError = msg;
+      errors.push(msg);
+    }
+
     for (const client of [...params.door.clients].reverse()) {
       try {
-        await client.close();
+        await withStepTimeout('door client.close', () => client.close(), stepTimeoutMs);
       } catch (error) {
         errors.push(
           `door client.close failed: ${error instanceof Error ? error.message : String(error)}`
@@ -535,7 +834,7 @@ export async function finalizeAbandonFixture(
           await door.stop();
         }
       } catch (error) {
-        doorStopErrorRecorded = true;
+        doorErrorRecorded = true;
         params.door.teardownFailed = true;
         const msg = error instanceof Error ? error.message : String(error);
         params.door.teardownError = msg;
@@ -549,17 +848,31 @@ export async function finalizeAbandonFixture(
       }
     }
 
-    if (params.door.teardownFailed && !doorStopErrorRecorded) {
+    if (params.door.teardownFailed && !doorErrorRecorded) {
       errors.push(`door teardown failed: ${params.door.teardownError ?? 'unproven door closure'}`);
     } else if (params.door.closureReceipt !== null && !params.door.closureReceipt.closed) {
-      if (!doorStopErrorRecorded) {
+      if (!doorErrorRecorded) {
         errors.push(`door closure unproven: ${params.door.closureReceipt.error ?? 'closed=false'}`);
       }
     }
   }
 
+  if (params.proxyState) {
+    params.proxyState.finalized = true;
+    if (params.proxyState.pendingCreations > 0) {
+      errors.push(
+        `pending platform proxy creation at finalization (${params.proxyState.pendingCreations} pending); closure unproven`
+      );
+    }
+  }
+
   try {
-    await params.disposeProxy();
+    const proxyToDispose = params.proxyState?.proxy;
+    await withStepTimeout(
+      'proxy.dispose',
+      () => (proxyToDispose ? proxyToDispose.dispose() : params.disposeProxy()),
+      stepTimeoutMs
+    );
   } catch (error) {
     errors.push(`proxy.dispose failed: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -587,6 +900,9 @@ export async function finalizeAbandonFixture(
     );
   }
 
+  const resolvedOutcome: TestOutcome =
+    params.testOutcome ?? (params.testFailed === true ? 'failed' : 'passed');
+
   let receipt: RetainedPostgresLogReceipt | null = null;
   if (params.evidenceDir !== undefined) {
     try {
@@ -603,8 +919,11 @@ export async function finalizeAbandonFixture(
         doorTeardownFailed: params.door?.teardownFailed ?? false,
         doorTeardownError: params.door?.teardownError ?? null,
         doorClosureReceipt: params.door?.closureReceipt ?? null,
-        testFailed: params.testFailed ?? false,
+        doorPendingBoots: params.door?.pendingBoots ?? 0,
+        proxyPendingCreations: params.proxyState?.pendingCreations ?? 0,
+        testOutcome: resolvedOutcome,
         rootDeleted: false,
+        rootDeletionStatus: 'preserved',
         preservedReason: errors.length > 0 ? errors.join('; ') : null,
         extraSecrets: allSecrets,
       });
@@ -615,28 +934,62 @@ export async function finalizeAbandonFixture(
     }
   }
 
-  // If the test failed and no separate evidenceDir retained postgres.log,
-  // preserve sourceRoot on disk without throwing a spurious teardown error.
-  const preserveForFailedTestWithoutDir =
-    errors.length === 0 && params.testFailed === true && params.evidenceDir === undefined;
+  // If the test failed or outcome is unknown and no separate evidenceDir retained
+  // postgres.log, preserve sourceRoot on disk without throwing a spurious error.
+  const preserveForOutcomeWithoutDir =
+    errors.length === 0 &&
+    (resolvedOutcome === 'failed' || resolvedOutcome === 'unknown') &&
+    params.evidenceDir === undefined;
 
   let rootDeleted = false;
-  if (errors.length === 0 && !preserveForFailedTestWithoutDir) {
+  if (errors.length === 0 && !preserveForOutcomeWithoutDir) {
     const remove =
       params.removeRoot ?? ((dir: string) => rmSync(dir, { recursive: true, force: true }));
-    remove(params.sourceRoot);
-    rootDeleted = true;
-    if (receipt !== null && params.evidenceDir !== undefined) {
-      const updated: RetainedPostgresLogReceipt = {
-        ...receipt,
-        rootDeleted: true,
-        preservedReason: null,
-      };
-      writeAtomicDurable(
-        join(resolve(params.evidenceDir), params.fixtureId, 'postgres-log-receipt.json'),
-        `${JSON.stringify(updated, null, 2)}\n`
-      );
-      receipt = updated;
+    try {
+      remove(params.sourceRoot);
+      rootDeleted = true;
+    } catch (error) {
+      const rmMsg = `sourceRoot removal failed: ${error instanceof Error ? error.message : String(error)}`;
+      errors.push(rmMsg);
+      if (receipt !== null && params.evidenceDir !== undefined) {
+        try {
+          const updated: RetainedPostgresLogReceipt = {
+            ...receipt,
+            rootDeleted: false,
+            rootDeletionStatus: 'delete-failed',
+            preservedReason: redactOptionalText(rmMsg, allSecrets),
+          };
+          writeAtomicDurable(
+            join(resolve(params.evidenceDir), params.fixtureId, 'postgres-log-receipt.json'),
+            `${JSON.stringify(updated, null, 2)}\n`
+          );
+          receipt = updated;
+        } catch (rewriteError) {
+          errors.push(
+            `receipt rewrite after removal failure failed: ${rewriteError instanceof Error ? rewriteError.message : String(rewriteError)}`
+          );
+        }
+      }
+    }
+
+    if (rootDeleted && receipt !== null && params.evidenceDir !== undefined) {
+      try {
+        const updated: RetainedPostgresLogReceipt = {
+          ...receipt,
+          rootDeleted: true,
+          rootDeletionStatus: 'deleted',
+          preservedReason: null,
+        };
+        writeAtomicDurable(
+          join(resolve(params.evidenceDir), params.fixtureId, 'postgres-log-receipt.json'),
+          `${JSON.stringify(updated, null, 2)}\n`
+        );
+        receipt = updated;
+      } catch (rewriteError) {
+        errors.push(
+          `receipt rewrite after root deletion failed: ${rewriteError instanceof Error ? rewriteError.message : String(rewriteError)}`
+        );
+      }
     }
   }
 
@@ -660,8 +1013,8 @@ export async function finalizeAbandonFixture(
 
   return {
     rootDeleted,
-    preservedReason: preserveForFailedTestWithoutDir
-      ? 'test failed without HOLO_WAY_BACK_EVIDENCE_DIR; preserved private fixture root and postgres.log'
+    preservedReason: preserveForOutcomeWithoutDir
+      ? `test outcome '${resolvedOutcome}' without HOLO_WAY_BACK_EVIDENCE_DIR; preserved private fixture root and postgres.log`
       : null,
     receipt,
   };
@@ -672,6 +1025,7 @@ export interface FinalizeWayBackRootParams {
   readonly sourceRoot: string;
   readonly evidenceDir?: string;
   readonly requireRetention?: boolean;
+  readonly testOutcome?: TestOutcome;
   readonly testFailed?: boolean;
   readonly doorLogs?: string;
   readonly doorClosureReceipt?: DoorClosureReceipt | Record<string, unknown> | null;
@@ -685,6 +1039,7 @@ export interface WayBackRootTeardownResult {
   readonly rootDeleted: boolean;
   readonly preservedReason: string | null;
   readonly retentionError: string | null;
+  readonly preservedForOutcome: boolean;
   readonly preservedForFailedTest: boolean;
   readonly retainedReceiptPath: string | null;
 }
@@ -706,21 +1061,30 @@ function findTranscriptFiles(root: string): string[] {
 
 /**
  * Retains way-back transcripts and door logs before deletion; preserves root
- * on teardown failure, mandatory-retention refusal, or failed test without an
- * evidence directory.
+ * on teardown failure, mandatory-retention refusal, or failed/unknown test
+ * outcome without an evidence directory.
  */
 export function finalizeWayBackRoot(params: FinalizeWayBackRootParams): WayBackRootTeardownResult {
   const errors: string[] = [];
   let retentionError: string | null = null;
+  const appendRetentionError = (msg: string): void => {
+    retentionError = retentionError ? `${retentionError}; ${msg}` : msg;
+    errors.push(msg);
+  };
+
   if (params.teardownFailed) {
     errors.push(params.teardownError ?? 'way-back fixture teardown failed');
   }
 
   if (params.requireRetention && params.evidenceDir === undefined) {
-    retentionError =
-      'mandatory way-back fixture evidence retention requires HOLO_WAY_BACK_EVIDENCE_DIR';
-    errors.push(retentionError);
+    appendRetentionError(
+      'mandatory way-back fixture evidence retention requires HOLO_WAY_BACK_EVIDENCE_DIR'
+    );
   }
+
+  const resolvedOutcome: TestOutcome =
+    params.testOutcome ??
+    (params.testFailed === true ? 'failed' : params.testFailed === false ? 'passed' : 'unknown');
 
   let retainedReceiptPath: string | null = null;
   if (params.evidenceDir !== undefined) {
@@ -767,8 +1131,10 @@ export function finalizeWayBackRoot(params: FinalizeWayBackRootParams): WayBackR
             doorLogSha256,
             doorLogRedaction,
             transcripts,
-            testFailed: params.testFailed ?? false,
+            testOutcome: resolvedOutcome,
+            testFailed: outcomeToTestFailed(resolvedOutcome),
             rootDeleted: false,
+            rootDeletionStatus: 'preserved',
             preservedReason: redactOptionalText(
               errors.length > 0 ? errors.join('; ') : null,
               params.extraSecrets
@@ -780,16 +1146,19 @@ export function finalizeWayBackRoot(params: FinalizeWayBackRootParams): WayBackR
         )}\n`
       );
     } catch (error) {
-      retentionError = `way-back evidence retention failed: ${error instanceof Error ? error.message : String(error)}`;
-      errors.push(retentionError);
+      appendRetentionError(
+        `way-back evidence retention failed: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
   }
 
-  const preserveForFailedTestWithoutDir =
-    errors.length === 0 && params.testFailed === true && params.evidenceDir === undefined;
+  const preserveForOutcomeWithoutDir =
+    errors.length === 0 &&
+    (resolvedOutcome === 'failed' || resolvedOutcome === 'unknown') &&
+    params.evidenceDir === undefined;
 
   if (
-    preserveForFailedTestWithoutDir &&
+    preserveForOutcomeWithoutDir &&
     params.doorLogs !== undefined &&
     existsSync(params.sourceRoot)
   ) {
@@ -797,26 +1166,73 @@ export function finalizeWayBackRoot(params: FinalizeWayBackRootParams): WayBackR
       const { text } = redactEvidenceText(params.doorLogs, params.extraSecrets);
       writeAtomicDurable(join(params.sourceRoot, 'door.log'), Buffer.from(text, 'utf8'));
     } catch (error) {
-      retentionError = `way-back failed-test door.log preservation failed: ${error instanceof Error ? error.message : String(error)}`;
-      errors.push(retentionError);
+      appendRetentionError(
+        `way-back outcome door.log preservation failed: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
   }
 
   let rootDeleted = false;
-  if (errors.length === 0 && !preserveForFailedTestWithoutDir) {
+  if (errors.length === 0 && !preserveForOutcomeWithoutDir) {
     const remove =
       params.removeRoot ?? ((dir: string) => rmSync(dir, { recursive: true, force: true }));
-    remove(params.sourceRoot);
-    rootDeleted = true;
-    if (retainedReceiptPath !== null) {
-      const current = JSON.parse(readFileSync(retainedReceiptPath, 'utf8')) as Record<
-        string,
-        unknown
-      >;
-      writeAtomicDurable(
-        retainedReceiptPath,
-        `${JSON.stringify({ ...current, rootDeleted: true, preservedReason: null }, null, 2)}\n`
-      );
+    try {
+      remove(params.sourceRoot);
+      rootDeleted = true;
+    } catch (error) {
+      const rmMsg = `way-back sourceRoot removal failed: ${error instanceof Error ? error.message : String(error)}`;
+      appendRetentionError(rmMsg);
+      if (retainedReceiptPath !== null) {
+        try {
+          const current = JSON.parse(readFileSync(retainedReceiptPath, 'utf8')) as Record<
+            string,
+            unknown
+          >;
+          writeAtomicDurable(
+            retainedReceiptPath,
+            `${JSON.stringify(
+              {
+                ...current,
+                rootDeleted: false,
+                rootDeletionStatus: 'delete-failed',
+                preservedReason: redactOptionalText(rmMsg, params.extraSecrets),
+              },
+              null,
+              2
+            )}\n`
+          );
+        } catch (rewriteError) {
+          appendRetentionError(
+            `way-back receipt rewrite after removal failure failed: ${rewriteError instanceof Error ? rewriteError.message : String(rewriteError)}`
+          );
+        }
+      }
+    }
+
+    if (rootDeleted && retainedReceiptPath !== null) {
+      try {
+        const current = JSON.parse(readFileSync(retainedReceiptPath, 'utf8')) as Record<
+          string,
+          unknown
+        >;
+        writeAtomicDurable(
+          retainedReceiptPath,
+          `${JSON.stringify(
+            {
+              ...current,
+              rootDeleted: true,
+              rootDeletionStatus: 'deleted',
+              preservedReason: null,
+            },
+            null,
+            2
+          )}\n`
+        );
+      } catch (rewriteError) {
+        appendRetentionError(
+          `way-back receipt rewrite after root deletion failed: ${rewriteError instanceof Error ? rewriteError.message : String(rewriteError)}`
+        );
+      }
     }
   }
 
@@ -825,13 +1241,15 @@ export function finalizeWayBackRoot(params: FinalizeWayBackRootParams): WayBackR
     preservedReason: redactOptionalText(
       errors.length > 0
         ? errors.join('; ')
-        : preserveForFailedTestWithoutDir
-          ? 'way-back test failed without HOLO_WAY_BACK_EVIDENCE_DIR; preserved root, transcripts, and door.log'
+        : preserveForOutcomeWithoutDir
+          ? `way-back test outcome '${resolvedOutcome}' without HOLO_WAY_BACK_EVIDENCE_DIR; preserved root, transcripts, and door.log`
           : null,
       params.extraSecrets
     ),
     retentionError: redactOptionalText(retentionError, params.extraSecrets),
-    preservedForFailedTest: preserveForFailedTestWithoutDir && retentionError === null,
+    preservedForOutcome: preserveForOutcomeWithoutDir && retentionError === null,
+    preservedForFailedTest:
+      preserveForOutcomeWithoutDir && resolvedOutcome === 'failed' && retentionError === null,
     retainedReceiptPath,
   };
 }

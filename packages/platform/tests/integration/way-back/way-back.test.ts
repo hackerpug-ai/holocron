@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
-import { aroundAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, aroundAll, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import {
   connectClient,
@@ -30,6 +30,7 @@ import {
 import { WAY_BACK_STEPS } from '../../../src/migrate/way-back/steps.ts';
 import { pauseOldSystem, readOldSystemState } from '../../../src/way-back/old-system-pause.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
+import { createSuiteOutcomeTracker } from './fixture-evidence.ts';
 import { type RollbackWorld, withRollbackWorld } from './harness.ts';
 import { call, moving } from './old-system/service.ts';
 
@@ -80,15 +81,24 @@ async function state(
 }
 
 describe('rollback suite', () => {
+  let suiteOutcome = createSuiteOutcomeTracker();
   aroundAll(async (runSuite) => {
-    await withRollbackWorld(async (made) => {
-      world = made;
-      await runSuite();
-    });
+    suiteOutcome = createSuiteOutcomeTracker();
+    await withRollbackWorld(
+      async (made) => {
+        world = made;
+        await runSuite();
+      },
+      { getTestOutcome: () => suiteOutcome.status() }
+    );
   }, 1_800_000);
 
   beforeEach(async () => {
     await resumeArchive({ persistTo: world.persistTo });
+  });
+
+  afterEach(({ task }) => {
+    suiteOutcome.recordTaskState(task.result?.state);
   });
 
   it(
@@ -928,18 +938,24 @@ describe('rollback suite', () => {
 // because `rollback suite` contains 26 declarations (27 runtime cases), two of which
 // start with `F1` on the legacy path.
 describe('exclusive rollback F1', () => {
+  let f1Outcome = createSuiteOutcomeTracker();
   aroundAll(async (runSuite) => {
+    f1Outcome = createSuiteOutcomeTracker();
     await withRollbackWorld(
       async (made) => {
         world = made;
         await runSuite();
       },
-      { exclusiveDoor: true }
+      { exclusiveDoor: true, getTestOutcome: () => f1Outcome.status() }
     );
   }, 1_800_000);
 
   beforeEach(async () => {
     await resumeArchive({ persistTo: world.persistTo });
+  });
+
+  afterEach(({ task }) => {
+    f1Outcome.recordTaskState(task.result?.state);
   });
 
   it(

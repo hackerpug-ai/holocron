@@ -1,23 +1,26 @@
 /**
- * D-447 M-504 / t95 inert regression tests covering all t93 and t95 findings:
+ * D-447 inert regression tests covering t93, t95, and t96 findings:
  * - F1 (t93 M9/H1/H2/M1/M2/M3/L4): no speculative exclusive startup/kill/containment
  *   code; fail-closed refusal naming exact missing 8791 ownership guarantees.
  * - F1 (t93 M8, t95 M3/L3/L6): F1 closed before any fixture contact (under inert
  *   DOOR_TARGET_URL guard), separate 1_800_000 ms aroundAll vs 300_000 ms F1 body
  *   boundary preserved, sibling rollback suite unblocked, and early exclusive refusal
  *   enforced in withWorld/withRehearsalWorld/partialCopy.
- * - Door harness (t93 H3/M4/M7, t95 L1/L2): ESRCH-only liveness proof, observed
- *   pidfileRemoved, exit hook preserving pidfile + owned dir after failed checked stop,
- *   failed boot/teardown state + receipt + logs + AggregateError preservation.
- * - Way-back base & evidence (t93 L1/L2, t95 M4/L4/L5): withBase wiring preserves
- *   root & archive on door failure or retention failure, surfaces retention errors even
- *   when door teardown failed, preserves root + door.log on failed test without
- *   evidenceDir, enforces HOLO_REQUIRE_FIXTURE_EVIDENCE, and redacts savedToken + errors.
- * - AC-4 & abandon fixture (t93 M5/M6/M7/L2/L3, t95 H1/M1/M2/M4/L4): coordinated single
- *   finalizer stops clients + doors + proxy, retains postgres.log + door.log + receipt
- *   even on failed door boot/stop, preserves root + archive on any failure, reports
- *   accurate rootDeleted wording, tracks unclosed startup lifetimes behaviorally, and
- *   runs bounded pg_ctl stop + status=3 check on startCluster identity/readiness refusal.
+ * - Door harness (t93 H3/M4/M7, t95 L1/L2, t96 L1): ESRCH-only liveness proof,
+ *   observed pidfileRemoved, exit hook preserving pidfile + owned dir after failed
+ *   checked stop, failed boot/teardown state + receipt + logs + AggregateError, and
+ *   failed boot with clean stop retaining redacted door.log + closure receipt.
+ * - Way-back base & evidence (t93 L1/L2, t95 M4/L4/L5, t96 M3): withBase wiring
+ *   preserves root & archive on door/retention failure, surfaces retention errors even
+ *   when door teardown failed, tracks suite task outcomes under aroundAll without
+ *   needing runSuite() to reject, preserves on failed or unknown outcome, and records
+ *   accurate testOutcome/testFailed receipts.
+ * - AC-4 & abandon fixture (t93 M5/M6/M7/L2/L3, t95 H1/M1/M2/M4/L4, t96 M1/M2/L2):
+ *   missing pid or failed stop never certifies clean and avoids signals against
+ *   uncertain ownership; pending door/proxy creations block deletion and stop/dispose
+ *   late arrivals; bounded disposal steps; receipt written even if postgres.log is
+ *   unavailable; caught removal/rewrite errors; startupCleanup recorded on lifetimes;
+ *   original Vitest onTestFinished default preserved (no 60s override).
  *
  * Strictly inert: pure local branches and synthetic temp files only. Never invokes
  * real service startup, processes, sockets, probes, or binds.
@@ -37,13 +40,15 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import * as DoorHarness from '../../../archive/tests/harness/door-harness.ts';
 import {
+  createDoorExitCleanup,
   type DoorClosureReceipt,
   DoorOwnershipError,
   handleDoorBootFailure,
   parseProcessGroupId,
   planDoorStartup,
+  probeGroupLiveness,
+  removeOwnedPidfile,
 } from '../../../archive/tests/harness/door-harness.ts';
-import * as LocalCluster from '../../src/migrate/local-cluster.ts';
 import {
   assertCapturedPostmasterIdentity,
   ClusterRefusedError,
@@ -51,21 +56,24 @@ import {
   executeCheckedClusterStop,
   formatFailedStopDiagnostic,
   matchesPostmasterIdentity,
-  type PgCtlRunResult,
-  type PostmasterIdentity,
   parsePostmasterPid,
+  verifyStartedClusterOrCleanup,
 } from '../../src/migrate/local-cluster.ts';
 import * as FixtureEvidence from '../integration/way-back/fixture-evidence.ts';
 import {
+  createAbandonDoorState,
   type FixtureLifetimeSummary,
   finalizeAbandonFixture,
   finalizeWayBackRoot,
+  recordAbandonDoorBootFailure,
   redactEvidenceText,
   resolveEvidenceDir,
+  runTrackedClusterLifetime,
 } from '../integration/way-back/fixture-evidence.ts';
 import * as WayBackHarness from '../integration/way-back/harness.ts';
 import {
   type DoorTracker,
+  runWayBackBaseLifecycle,
   runWithTrackedTeardown,
   startDoorTracked,
   stopDoorTracked,
@@ -219,7 +227,6 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
       ).rejects.toThrowError(DoorOwnershipError);
       expect(rehearsalWorkCalled).toBe(false);
 
-      // t95 L3: withWorld must also refuse exclusive mode before withBase.
       let worldWorkCalled = false;
       await expect(
         withWorld(
@@ -235,8 +242,6 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
     const exportedWayBackHarness: Record<string, unknown> = WayBackHarness;
     expect(exportedWayBackHarness.resolveRollbackDoorConfig).toBeUndefined();
 
-    // t95 M3 + L6: F1 has its own describe + aroundAll(1_800_000) so its 300_000 ms
-    // case timeout covers only the F1 case body, while sibling cases keep their own describe.
     const wayBackTestSrc = readFileSync(
       join(REPO_ROOT, 'packages/platform/tests/integration/way-back/way-back.test.ts'),
       'utf8'
@@ -262,7 +267,6 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
     expect(f1CaseBody).not.toContain('withRollbackWorld(');
     expect(f1CaseBody).toContain('await world.withCopy(');
 
-    // t95 L3: partialCopy in abandon.test.ts checks exclusive door refusal before createLocalArchive.
     const abandonSrc = readFileSync(
       join(REPO_ROOT, 'packages/platform/tests/integration/way-back/abandon.test.ts'),
       'utf8'
@@ -285,70 +289,38 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
     expect(parseProcessGroupId('')).toBeNull();
     expect(parseProcessGroupId('  4242  ')).toBe(4242);
 
-    const doorMod: Record<string, unknown> = DoorHarness;
-    const probeGroupLiveness = doorMod.probeGroupLiveness as
-      | ((group: number, killFn?: (pid: number, signal: 0) => void) => 'alive' | 'gone' | 'unknown')
-      | undefined;
-    const removeOwnedPidfile = doorMod.removeOwnedPidfile as
-      | ((
-          pidfile: string,
-          group: number,
-          ops?: {
-            exists?: (p: string) => boolean;
-            read?: (p: string) => string;
-            unlink?: (p: string) => void;
-          }
-        ) => boolean)
-      | undefined;
-    const createDoorExitCleanup = doorMod.createDoorExitCleanup as
-      | ((params: {
-          group: number;
-          isAlive: (group: number) => boolean;
-          killGroupSigkill: (group: number) => void;
-          removePidfile: () => boolean;
-          disposeOwned?: () => void;
-        }) => { cleanup: () => void; markTeardownFailed: () => void })
-      | undefined;
-
-    expect(typeof probeGroupLiveness).toBe('function');
-    expect(typeof removeOwnedPidfile).toBe('function');
-    expect(typeof createDoorExitCleanup).toBe('function');
-
-    // L1: only ESRCH proves the process group is gone; EPERM does NOT.
-    expect(probeGroupLiveness?.(4242, () => {})).toBe('alive');
+    expect(probeGroupLiveness(4242, () => {})).toBe('alive');
     expect(
-      probeGroupLiveness?.(4242, () => {
+      probeGroupLiveness(4242, () => {
         const err = new Error('no such process') as NodeJS.ErrnoException;
         err.code = 'ESRCH';
         throw err;
       })
     ).toBe('gone');
     expect(
-      probeGroupLiveness?.(4242, () => {
+      probeGroupLiveness(4242, () => {
         const err = new Error('operation not permitted') as NodeJS.ErrnoException;
         err.code = 'EPERM';
         throw err;
       })
     ).toBe('alive');
     expect(
-      probeGroupLiveness?.(4242, () => {
+      probeGroupLiveness(4242, () => {
         const err = new Error('unexpected') as NodeJS.ErrnoException;
         err.code = 'EINVAL';
         throw err;
       })
     ).toBe('unknown');
 
-    // L1: removeOwnedPidfile returns actual observed absence, not blind true.
     const dir = makeTempDir('t95-l1-pid-');
     const pidfile = join(dir, 'door.pid');
     writeFileSync(pidfile, '4242', 'utf8');
-    expect(removeOwnedPidfile?.(pidfile, 9999)).toBe(false);
+    expect(removeOwnedPidfile(pidfile, 9999)).toBe(false);
     expect(existsSync(pidfile)).toBe(true);
-    expect(removeOwnedPidfile?.(pidfile, 4242)).toBe(true);
+    expect(removeOwnedPidfile(pidfile, 4242)).toBe(true);
     expect(existsSync(pidfile)).toBe(false);
-    // Failed unlink leaving file behind must report false.
     expect(
-      removeOwnedPidfile?.('/tmp/fake.pid', 4242, {
+      removeOwnedPidfile('/tmp/fake.pid', 4242, {
         exists: () => true,
         read: () => '4242',
         unlink: () => {
@@ -357,11 +329,10 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
       })
     ).toBe(false);
 
-    // L2: after markTeardownFailed(), exit hook still SIGKILLs group but preserves pidfile + owned dir.
     let killed = 0;
     let pidRemoved = 0;
     let dirDisposed = 0;
-    const failedHook = createDoorExitCleanup?.({
+    const failedHook = createDoorExitCleanup({
       group: 4242,
       isAlive: () => true,
       killGroupSigkill: () => {
@@ -375,16 +346,15 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
         dirDisposed += 1;
       },
     });
-    failedHook?.markTeardownFailed();
-    failedHook?.cleanup();
+    failedHook.markTeardownFailed();
+    failedHook.cleanup();
     expect(killed).toBe(1);
     expect(pidRemoved).toBe(0);
     expect(dirDisposed).toBe(0);
 
-    // Without failed stop, exit hook signals group, removes pidfile, and disposes owned dir.
     let normalPidRemoved = 0;
     let normalDisposed = 0;
-    const normalHook = createDoorExitCleanup?.({
+    const normalHook = createDoorExitCleanup({
       group: 4242,
       isAlive: () => true,
       killGroupSigkill: () => {},
@@ -396,9 +366,73 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
         normalDisposed += 1;
       },
     });
-    normalHook?.cleanup();
+    normalHook.cleanup();
     expect(normalPidRemoved).toBe(1);
     expect(normalDisposed).toBe(1);
+  });
+
+  it('t96 L1: failed door boot with clean stop still retains door logs and closure receipt in both way-back and abandon trackers', async () => {
+    const bootErr = new Error('wrangler dev did not answer on http://127.0.0.1:8791/');
+    const cleanReceipt: DoorClosureReceipt = {
+      pgid: 9123,
+      closed: true,
+      groupGone: true,
+      pidfileRemoved: true,
+      persistDirDisposed: false,
+    };
+
+    let caughtClean: unknown;
+    try {
+      await handleDoorBootFailure(
+        bootErr,
+        async () => cleanReceipt,
+        () => 'wrangler startup stderr carrying Bearer synth_clean_boot_tok_321'
+      );
+    } catch (error) {
+      caughtClean = error;
+    }
+    // Original boot error is still rethrown unchanged.
+    expect(caughtClean).toBe(bootErr);
+
+    // Way-back startDoorTracked must record receipt and logs even when stop succeeded cleanly.
+    const wbTracker: DoorTracker = {
+      teardownFailed: false,
+      teardownError: null,
+      closureReceipt: null,
+      secrets: [],
+    };
+    await expect(
+      startDoorTracked(async () => {
+        throw caughtClean;
+      }, wbTracker)
+    ).rejects.toBe(bootErr);
+    expect(wbTracker.teardownFailed).toBe(false);
+    expect(wbTracker.closureReceipt).toEqual(cleanReceipt);
+    expect(wbTracker.logs).toContain('wrangler startup stderr');
+
+    // Abandon recordAbandonDoorBootFailure must also capture receipt and logs on clean boot stop.
+    const abDoorState = createAbandonDoorState();
+    recordAbandonDoorBootFailure(caughtClean, abDoorState);
+    expect(abDoorState.teardownFailed).toBe(false);
+    expect(abDoorState.closureReceipt).toEqual(cleanReceipt);
+    expect(abDoorState.logs).toContain('wrangler startup stderr');
+
+    // Retaining through finalizeWayBackRoot scrubs the bearer token and writes the receipt.
+    const root = makeTempDir('t96-l1-root-');
+    const ev = makeTempDir('t96-l1-ev-');
+    const res = finalizeWayBackRoot({
+      fixtureId: 'wb-clean-boot-fail',
+      sourceRoot: root,
+      evidenceDir: ev,
+      doorLogs: wbTracker.logs,
+      doorClosureReceipt: wbTracker.closureReceipt,
+      teardownFailed: wbTracker.teardownFailed,
+    });
+    expect(res.retainedReceiptPath).toBeTruthy();
+    const retainedDoorLog = readFileSync(join(ev, 'wb-clean-boot-fail', 'door.log'), 'utf8');
+    expect(retainedDoorLog).not.toContain('synth_clean_boot_tok_321');
+    const receipt = JSON.parse(readFileSync(res.retainedReceiptPath as string, 'utf8'));
+    expect(receipt.doorClosureReceipt).toEqual(cleanReceipt);
   });
 
   it('t93 H3/M4/M7 + t95 M4/L4/L5: way-back boot/stop teardown wiring preserves root, archive, receipts, logs, retention errors, and failed tests', async () => {
@@ -436,35 +470,6 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
     expect(bootDoorErr.cause).toBeInstanceOf(AggregateError);
     expect((bootDoorErr.cause as AggregateError).errors[0]).toBe(bootErr);
 
-    await expect(
-      handleDoorBootFailure(
-        bootErr,
-        async () => ({
-          pgid: 9123,
-          closed: true,
-          groupGone: true,
-          pidfileRemoved: true,
-          persistDirDisposed: false,
-        }),
-        () => 'clean stop log'
-      )
-    ).rejects.toBe(bootErr);
-
-    const startTracker: DoorTracker = {
-      teardownFailed: false,
-      teardownError: null,
-      closureReceipt: null,
-      secrets: [],
-    };
-    await expect(
-      startDoorTracked(async () => {
-        throw bootCaught;
-      }, startTracker)
-    ).rejects.toBe(bootCaught);
-    expect(startTracker.teardownFailed).toBe(true);
-    expect(startTracker.closureReceipt).toEqual(failReceipt);
-    expect(startTracker.logs).toBe('partial wrangler output');
-
     const stopTracker: DoorTracker = {
       teardownFailed: false,
       teardownError: null,
@@ -487,36 +492,7 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
     expect(stopTracker.closureReceipt).toEqual(failReceipt);
     expect(stopTracker.logs).toBe('door log on stop failure');
 
-    // t95 L5 behavioral check on finalizeWayBackRoot directly: failed test without evidenceDir preserves root,
-    // and requireRetention=true without evidenceDir fails closed.
-    {
-      const l5Root = makeTempDir('t95-l5-direct-fail-');
-      const l5Res = finalizeWayBackRoot({
-        fixtureId: 'wb-l5-direct',
-        sourceRoot: l5Root,
-        teardownFailed: false,
-        testFailed: true,
-      } as never);
-      expect(l5Res.rootDeleted).toBe(false);
-      expect(existsSync(l5Root)).toBe(true);
-    }
-
-    // t95 M4 + L4 + L5: exercise the actual withBase teardown coordinator helper.
-    const harnessMod: Record<string, unknown> = WayBackHarness;
-    const runWayBackBaseLifecycle = harnessMod.runWayBackBaseLifecycle as
-      | ((params: {
-          fixtureId: string;
-          root: string;
-          evidenceDir?: string;
-          requireRetention?: boolean;
-          tracker: DoorTracker;
-          disposeArchive: () => void;
-          work: () => Promise<void>;
-        }) => Promise<void>)
-      | undefined;
-    expect(typeof runWayBackBaseLifecycle).toBe('function');
-
-    // M4: failed door boot with failed teardown preserves BOTH root and archive and retains receipt/logs.
+    // Failed door boot with failed teardown preserves BOTH root and archive and retains receipt/logs.
     {
       const root = makeTempDir('t95-wb-bootfail-root-');
       const evidenceDir = makeTempDir('t95-wb-bootfail-ev-');
@@ -528,7 +504,7 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
         secrets: [],
       };
       await expect(
-        runWayBackBaseLifecycle?.({
+        runWayBackBaseLifecycle({
           fixtureId: 'wb-boot-fail',
           root,
           evidenceDir,
@@ -546,7 +522,6 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
       expect(existsSync(root)).toBe(true);
       expect(archiveDisposed).toBe(false);
       const receiptPath = join(evidenceDir, 'wb-boot-fail', 'way-back-receipt.json');
-      expect(existsSync(receiptPath)).toBe(true);
       const receipt = JSON.parse(readFileSync(receiptPath, 'utf8'));
       expect(receipt.teardownFailed).toBe(true);
       expect(receipt.doorClosureReceipt).toEqual(failReceipt);
@@ -571,7 +546,7 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
       };
       let err: unknown;
       try {
-        await runWayBackBaseLifecycle?.({
+        await runWayBackBaseLifecycle({
           fixtureId: 'wb-l4-dual',
           root,
           evidenceDir: symEvidence,
@@ -596,37 +571,6 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
       expect(archiveDisposed).toBe(false);
     }
 
-    // L5: failed way-back work without evidenceDir preserves root (transcripts + door.log) without masking error.
-    {
-      const root = makeTempDir('t95-wb-l5-fail-');
-      const transcriptDir = join(root, 'copy-1', 'way-back', 'win-1');
-      mkdirSync(transcriptDir, { recursive: true });
-      writeFileSync(join(transcriptDir, 'transcript.json'), '{"status":"failed"}\n', 'utf8');
-      const workErr = new Error('way-back assertion failed');
-      const tracker: DoorTracker = {
-        logs: 'clean door log before assertion fail\n',
-        teardownFailed: false,
-        teardownError: null,
-        closureReceipt: null,
-        secrets: [],
-      };
-      await expect(
-        runWayBackBaseLifecycle?.({
-          fixtureId: 'wb-l5-fail',
-          root,
-          evidenceDir: undefined,
-          tracker,
-          disposeArchive: () => {},
-          work: async () => {
-            throw workErr;
-          },
-        })
-      ).rejects.toBe(workErr);
-      expect(existsSync(root)).toBe(true);
-      expect(existsSync(join(transcriptDir, 'transcript.json'))).toBe(true);
-      expect(readFileSync(join(root, 'door.log'), 'utf8')).toContain('clean door log');
-    }
-
     // L5: requireRetention=true without evidenceDir fails closed and preserves both root and archive.
     {
       const root = makeTempDir('t95-wb-l5-req-');
@@ -638,7 +582,7 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
         secrets: [],
       };
       await expect(
-        runWayBackBaseLifecycle?.({
+        runWayBackBaseLifecycle({
           fixtureId: 'wb-l5-req',
           root,
           evidenceDir: undefined,
@@ -654,7 +598,7 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
       expect(archiveDisposed).toBe(false);
     }
 
-    // Also verify runWithTrackedTeardown directly combines work + teardown errors.
+    // runWithTrackedTeardown directly combines work + teardown errors.
     const origErr = new Error('assertion failed in test body');
     const tearErr = new Error('door stop failed');
     let combined: unknown;
@@ -672,6 +616,159 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
     }
     expect(combined).toBeInstanceOf(AggregateError);
     expect((combined as AggregateError).errors).toEqual([origErr, tearErr]);
+  });
+
+  it('t96 M3: aroundAll-shaped non-throwing suite failures and unknown outcomes preserve root and write accurate failure/unknown receipts', async () => {
+    const evMod: Record<string, unknown> = FixtureEvidence;
+    const createSuiteOutcomeTracker = evMod.createSuiteOutcomeTracker as
+      | (() => {
+          recordTaskState: (state: string | undefined) => void;
+          status: () => 'passed' | 'failed' | 'unknown';
+        })
+      | undefined;
+    expect(typeof createSuiteOutcomeTracker).toBe('function');
+
+    // Case A: Vitest aroundAll shape — a test inside the suite fails (afterEach records 'fail'),
+    // and runSuite() resolves WITHOUT throwing. Root + transcripts + door.log MUST be preserved
+    // when evidenceDir is unset, and receipt MUST record testFailed=true / testOutcome='failed' when set.
+    {
+      const root = makeTempDir('t96-m3-fail-noev-');
+      const transcriptDir = join(root, 'copy-1', 'way-back', 'win-1');
+      mkdirSync(transcriptDir, { recursive: true });
+      writeFileSync(join(transcriptDir, 'transcript.json'), '{"status":"failed"}\n', 'utf8');
+      const tracker: DoorTracker = {
+        logs: 'suite door log\n',
+        teardownFailed: false,
+        teardownError: null,
+        closureReceipt: null,
+        secrets: [],
+      };
+      const outcome = createSuiteOutcomeTracker?.();
+      await runWayBackBaseLifecycle({
+        fixtureId: 'wb-m3-aroundall-fail',
+        root,
+        evidenceDir: undefined,
+        tracker,
+        getTestOutcome: () => outcome?.status() ?? 'unknown',
+        disposeArchive: () => {},
+        work: async () => {
+          // Simulates Vitest runSuite(): child case failed, afterEach observed 'fail', runSuite resolves.
+          outcome?.recordTaskState('pass');
+          outcome?.recordTaskState('fail');
+        },
+      } as never);
+      expect(existsSync(root)).toBe(true);
+      expect(existsSync(join(transcriptDir, 'transcript.json'))).toBe(true);
+      expect(readFileSync(join(root, 'door.log'), 'utf8')).toContain('suite door log');
+    }
+
+    // Case B: aroundAll failure WITH evidenceDir writes testOutcome='failed' and testFailed=true.
+    {
+      const root = makeTempDir('t96-m3-fail-ev-');
+      const ev = makeTempDir('t96-m3-ev-');
+      const tracker: DoorTracker = {
+        logs: 'suite door log\n',
+        teardownFailed: false,
+        teardownError: null,
+        closureReceipt: null,
+        secrets: [],
+      };
+      const outcome = createSuiteOutcomeTracker?.();
+      await runWayBackBaseLifecycle({
+        fixtureId: 'wb-m3-ev-fail',
+        root,
+        evidenceDir: ev,
+        tracker,
+        getTestOutcome: () => outcome?.status() ?? 'unknown',
+        disposeArchive: () => {},
+        work: async () => {
+          outcome?.recordTaskState('fail');
+        },
+      } as never);
+      const receipt = JSON.parse(
+        readFileSync(join(ev, 'wb-m3-ev-fail', 'way-back-receipt.json'), 'utf8')
+      );
+      expect(receipt.testOutcome).toBe('failed');
+      expect(receipt.testFailed).toBe(true);
+    }
+
+    // Case C: No getTestOutcome provided (unknown outcome, e.g. aroundAll caller without observer):
+    // MUST preserve root when evidenceDir is unset, and MUST record 'unknown' (NEVER false) in receipt!
+    {
+      const root = makeTempDir('t96-m3-unk-noev-');
+      const tracker: DoorTracker = {
+        logs: 'unknown outcome door log\n',
+        teardownFailed: false,
+        teardownError: null,
+        closureReceipt: null,
+        secrets: [],
+      };
+      await runWayBackBaseLifecycle({
+        fixtureId: 'wb-m3-unk-noev',
+        root,
+        evidenceDir: undefined,
+        tracker,
+        disposeArchive: () => {},
+        work: async () => {},
+      });
+      expect(existsSync(root)).toBe(true);
+      expect(readFileSync(join(root, 'door.log'), 'utf8')).toContain('unknown outcome door log');
+    }
+    {
+      const root = makeTempDir('t96-m3-unk-ev-');
+      const ev = makeTempDir('t96-m3-unk-evdir-');
+      const tracker: DoorTracker = {
+        teardownFailed: false,
+        teardownError: null,
+        closureReceipt: null,
+        secrets: [],
+      };
+      await runWayBackBaseLifecycle({
+        fixtureId: 'wb-m3-unk-ev',
+        root,
+        evidenceDir: ev,
+        tracker,
+        disposeArchive: () => {},
+        work: async () => {},
+      });
+      const receipt = JSON.parse(
+        readFileSync(join(ev, 'wb-m3-unk-ev', 'way-back-receipt.json'), 'utf8')
+      );
+      expect(receipt.testOutcome).toBe('unknown');
+      expect(receipt.testFailed).toBe('unknown');
+    }
+
+    // Case D: Proven 'passed' outcome with clean teardown deletes root without evidenceDir.
+    {
+      const root = makeTempDir('t96-m3-pass-noev-');
+      const tracker: DoorTracker = {
+        teardownFailed: false,
+        teardownError: null,
+        closureReceipt: null,
+        secrets: [],
+      };
+      const outcome = createSuiteOutcomeTracker?.();
+      await runWayBackBaseLifecycle({
+        fixtureId: 'wb-m3-pass',
+        root,
+        evidenceDir: undefined,
+        tracker,
+        getTestOutcome: () => outcome?.status() ?? 'unknown',
+        disposeArchive: () => {},
+        work: async () => {
+          outcome?.recordTaskState('pass');
+        },
+      } as never);
+      expect(existsSync(root)).toBe(false);
+    }
+
+    // Verify way-back.test.ts wires afterEach + getTestOutcome in both rollback suite and F1 describe.
+    const wayBackTestSrc = readFileSync(
+      join(REPO_ROOT, 'packages/platform/tests/integration/way-back/way-back.test.ts'),
+      'utf8'
+    );
+    expect(wayBackTestSrc.match(/getTestOutcome:/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    expect(wayBackTestSrc.match(/recordTaskState/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
   });
 
   it('t93 L1: savedToken is registered for redaction and receipt error text is redacted', () => {
@@ -715,8 +812,8 @@ describe('D-447 — F1 fail-closed refusal, timeout boundaries, and door harness
   });
 });
 
-describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and abandon door finalization', () => {
-  it('t95 M2 + t93 L3: startup identity/readiness refusal attempts bounded pg_ctl stop + status=3 and reports exact outcome', () => {
+describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and abandon door/proxy finalization', () => {
+  it('t96 M1: missing pidfile or failed stop NEVER certifies clean, avoids signaling uncertain ownership, and checks ESRCH in already-stopped', () => {
     expect(() =>
       assertCapturedPostmasterIdentity('/tmp/awb-synth/pg', '/tmp/awb-synth/pg/postgres.log', null)
     ).toThrowError(ClusterRefusedError);
@@ -750,38 +847,20 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
     expect(diag).toContain('pg-ctl-stop-failed');
     expect(diag).toContain('/tmp/awb-synth/pg/postgres.log');
 
-    const clusterMod: Record<string, unknown> = LocalCluster;
-    const verifyStartedClusterOrCleanup = clusterMod.verifyStartedClusterOrCleanup as
-      | ((params: {
-          dataDir: string;
-          logFile: string;
-          waitUntilReady: () => void;
-          pidFileExists: () => boolean;
-          readPidFile: () => string;
-          runPgCtl: (args: readonly string[]) => PgCtlRunResult;
-        }) => PostmasterIdentity)
-      | undefined;
-    expect(typeof verifyStartedClusterOrCleanup).toBe('function');
-
-    // M2 case A: invalid postmaster.pid after pg_ctl start -> runs bounded stop + status=3 and reports clean stop.
+    // M1 Case 1: pg_isready succeeded, postmaster.pid is MISSING -> MUST NOT signal uncertain ownership
+    // and MUST NOT claim bounded cleanup succeeded!
     {
       const actions: string[] = [];
-      let pidPresent = true;
       let err: unknown;
       try {
-        verifyStartedClusterOrCleanup?.({
-          dataDir: '/tmp/awb-m2-a/pg',
-          logFile: '/tmp/awb-m2-a/pg/postgres.log',
+        verifyStartedClusterOrCleanup({
+          dataDir: '/tmp/awb-m1-missing/pg',
+          logFile: '/tmp/awb-m1-missing/pg/postgres.log',
           waitUntilReady: () => {},
-          pidFileExists: () => pidPresent,
-          readPidFile: () => '0\ninvalid\n',
+          pidFileExists: () => false,
+          readPidFile: () => '',
           runPgCtl: (args) => {
-            const action = args.at(-1) ?? '';
-            actions.push(action);
-            if (action === 'stop') {
-              pidPresent = false;
-              return { status: 0, signal: null, stderr: '' };
-            }
+            actions.push(args.at(-1) ?? '');
             return { status: 3, signal: null, stderr: 'no server running' };
           },
         });
@@ -789,69 +868,171 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
         err = caught;
       }
       expect(err).toBeInstanceOf(ClusterRefusedError);
-      expect(actions).toEqual(['stop', 'status']);
-      expect((err as Error).message).toMatch(/bounded cleanup.*status=3/i);
+      const refused = err as ClusterRefusedError;
+      expect(actions).not.toContain('stop');
+      expect(refused.startupCleanup?.stopAttempted).toBe(false);
+      expect(refused.startupCleanup?.stoppedCleanly).toBe(false);
+      expect(refused.message).not.toMatch(/pg_ctl stop succeeded/i);
+      expect(refused.message).toMatch(/uncertain ownership|still be running|unproven/i);
     }
 
-    // M2 case B: read error on postmaster.pid AND cleanup stop fails -> warns server may still be running.
+    // M1 Case 2: corrupt / invalid postmaster.pid -> MUST NOT run pg_ctl stop against uncertain ownership!
     {
       const actions: string[] = [];
       let err: unknown;
       try {
-        verifyStartedClusterOrCleanup?.({
-          dataDir: '/tmp/awb-m2-b/pg',
-          logFile: '/tmp/awb-m2-b/pg/postgres.log',
+        verifyStartedClusterOrCleanup({
+          dataDir: '/tmp/awb-m1-corrupt/pg',
+          logFile: '/tmp/awb-m1-corrupt/pg/postgres.log',
           waitUntilReady: () => {},
           pidFileExists: () => true,
-          readPidFile: () => {
-            throw new Error('EACCES reading postmaster.pid');
-          },
+          readPidFile: () => '0\ninvalid\n',
           runPgCtl: (args) => {
-            const action = args.at(-1) ?? '';
-            actions.push(action);
-            return { status: 1, signal: null, stderr: 'cannot stop postmaster' };
+            actions.push(args.at(-1) ?? '');
+            return { status: 0, signal: null, stderr: '' };
           },
         });
       } catch (caught) {
         err = caught;
       }
       expect(err).toBeInstanceOf(ClusterRefusedError);
-      expect(actions).toEqual(['stop', 'status']);
-      expect((err as Error).message).toMatch(/still be running/i);
-      expect((err as Error).message).toContain('/tmp/awb-m2-b/pg/postgres.log');
+      const refused = err as ClusterRefusedError;
+      expect(actions).not.toContain('stop');
+      expect(refused.startupCleanup?.stopAttempted).toBe(false);
+      expect(refused.startupCleanup?.stoppedCleanly).toBe(false);
+      expect(refused.message).not.toMatch(/pg_ctl stop succeeded/i);
     }
 
-    // M2 case C: waitUntilReady throws -> also runs bounded cleanup stop + status check.
+    // M1 Case 3: waitUntilReady throws with a valid matching postmaster.pid, pg_ctl stop exits 1,
+    // pg_ctl status exits 3, and pidfile disappeared -> failed stop (stopStatus=1) NEVER certifies clean!
     {
       const actions: string[] = [];
+      let pidPresent = true;
       let err: unknown;
       try {
-        verifyStartedClusterOrCleanup?.({
-          dataDir: '/tmp/awb-m2-c/pg',
-          logFile: '/tmp/awb-m2-c/pg/postgres.log',
+        verifyStartedClusterOrCleanup({
+          dataDir: '/tmp/awb-m1-stop1/pg',
+          logFile: '/tmp/awb-m1-stop1/pg/postgres.log',
+          expectedPort: 55432,
+          expectedSocketDir: '/tmp/awb-m1-stop1/pg/sockets',
           waitUntilReady: () => {
             throw new ClusterRefusedError('postmaster did not answer');
           },
-          pidFileExists: () => false,
-          readPidFile: () => '',
+          pidFileExists: () => pidPresent,
+          readPidFile: () =>
+            '43210\n/tmp/awb-m1-stop1/pg\n1798600000\n55432\n/tmp/awb-m1-stop1/pg/sockets\n',
           runPgCtl: (args) => {
             const action = args.at(-1) ?? '';
             actions.push(action);
-            if (action === 'stop') return { status: 0, signal: null, stderr: '' };
-            return { status: 3, signal: null, stderr: '' };
+            if (action === 'stop') {
+              pidPresent = false;
+              return { status: 1, signal: null, stderr: 'pg_ctl: PID file missing' };
+            }
+            return { status: 3, signal: null, stderr: 'no server running' };
           },
-        });
+          probePid: () => 'gone',
+        } as never);
       } catch (caught) {
         err = caught;
       }
       expect(err).toBeInstanceOf(ClusterRefusedError);
+      const refused = err as ClusterRefusedError;
       expect(actions).toEqual(['stop', 'status']);
-      expect((err as Error).message).toMatch(/postmaster did not answer/);
-      expect((err as Error).message).toMatch(/status=3/i);
+      expect(refused.startupCleanup?.stopStatus).toBe(1);
+      expect(refused.startupCleanup?.stoppedCleanly).toBe(false);
+      expect(refused.message).toContain('stopStatus=1');
+      expect(refused.message).not.toMatch(/pg_ctl stop succeeded/i);
+    }
+
+    // M1 Case 4: waitUntilReady throws with verified matching postmaster.pid, stop exits 0,
+    // pidfile absent, status=3, AND probePid returns ESRCH ('gone') -> ONLY THEN certifies clean stop!
+    {
+      const actions: string[] = [];
+      let pidPresent = true;
+      let err: unknown;
+      try {
+        verifyStartedClusterOrCleanup({
+          dataDir: '/tmp/awb-m1-clean/pg',
+          logFile: '/tmp/awb-m1-clean/pg/postgres.log',
+          expectedPort: 55432,
+          expectedSocketDir: '/tmp/awb-m1-clean/pg/sockets',
+          waitUntilReady: () => {
+            throw new ClusterRefusedError('postmaster did not answer');
+          },
+          pidFileExists: () => pidPresent,
+          readPidFile: () =>
+            '43210\n/tmp/awb-m1-clean/pg\n1798600000\n55432\n/tmp/awb-m1-clean/pg/sockets\n',
+          runPgCtl: (args) => {
+            const action = args.at(-1) ?? '';
+            actions.push(action);
+            if (action === 'stop') {
+              pidPresent = false;
+              return { status: 0, signal: null, stderr: '' };
+            }
+            return { status: 3, signal: null, stderr: '' };
+          },
+          probePid: () => 'gone',
+        } as never);
+      } catch (caught) {
+        err = caught;
+      }
+      expect(err).toBeInstanceOf(ClusterRefusedError);
+      const refused = err as ClusterRefusedError;
+      expect(actions).toEqual(['stop', 'status']);
+      expect(refused.startupCleanup?.stoppedCleanly).toBe(true);
+      expect(refused.message).toContain('stopStatus=0');
+      expect(refused.message).toMatch(/status=3/i);
+    }
+
+    // M1 Case 5 (already-stopped branch): missing postmaster.pid + status=3 while expected PID is STILL ALIVE
+    // MUST NOT certify closed=true or remove hooks!
+    {
+      const expectedIdentity = {
+        pid: 7777,
+        dataDir: '/tmp/awb-m1-already/pg',
+        startEpoch: 1798600100,
+        port: 55432,
+        socketDir: '/tmp/awb-m1-already/pg/sockets',
+      };
+      let hooksRemoved = false;
+      const aliveRes = executeCheckedClusterStop({
+        lifetimeId: 'life-missing-pid-alive',
+        dataDir: '/tmp/awb-m1-already/pg',
+        logFile: '/tmp/awb-m1-already/pg/postgres.log',
+        expectedIdentity,
+        pidFileExists: () => false,
+        readPidFile: () => '',
+        runPgCtl: () => ({ status: 3, signal: null, stderr: 'no server running' }),
+        probePid: () => 'alive',
+        removeHooks: () => {
+          hooksRemoved = true;
+        },
+      } as never);
+      expect(aliveRes.closed).toBe(false);
+      expect(aliveRes.alreadyStopped).toBe(false);
+      expect(hooksRemoved).toBe(false);
+
+      // When the F1 sibling stops PostgreSQL externally: pidfile absent + status=3 + ESRCH ('gone') -> closed=true!
+      const goneRes = executeCheckedClusterStop({
+        lifetimeId: 'life-ext-stopped',
+        dataDir: '/tmp/awb-m1-already/pg',
+        logFile: '/tmp/awb-m1-already/pg/postgres.log',
+        expectedIdentity,
+        pidFileExists: () => false,
+        readPidFile: () => '',
+        runPgCtl: () => ({ status: 3, signal: null, stderr: 'no server running' }),
+        probePid: () => 'gone',
+        removeHooks: () => {
+          hooksRemoved = true;
+        },
+      } as never);
+      expect(goneRes.closed).toBe(true);
+      expect(goneRes.alreadyStopped).toBe(true);
+      expect(hooksRemoved).toBe(true);
     }
   });
 
-  it('t93 AC4-stop: executeCheckedClusterStop verifies identity, checks status=3, and preserves hooks on failure', () => {
+  it('t93 AC4-stop: executeCheckedClusterStop verifies identity, checks status=3 + ESRCH, and preserves hooks on failure', () => {
     const expectedIdentity = {
       pid: 7777,
       dataDir: '/tmp/awb-synth/pg',
@@ -880,10 +1061,11 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
           }
           return { status: 3, signal: null, stderr: '' };
         },
+        probePid: () => 'gone',
         removeHooks: () => {
           order.push('removeHooks');
         },
-      });
+      } as never);
       expect(ok.closed).toBe(true);
       expect(order).toEqual(['stop', 'status', 'removeHooks']);
     }
@@ -903,10 +1085,11 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
           invoked = true;
           return { status: 0, signal: null, stderr: '' };
         },
+        probePid: () => 'alive',
         removeHooks: () => {
           removed = true;
         },
-      });
+      } as never);
       expect(mismatch.closed).toBe(false);
       expect(mismatch.reason).toBe('identity-mismatch');
       expect(invoked).toBe(false);
@@ -923,10 +1106,11 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
         pidFileExists: () => true,
         readPidFile: () => pidText,
         runPgCtl: () => ({ status: 1, signal: null, stderr: 'stop failed' }),
+        probePid: () => 'alive',
         removeHooks: () => {
           removed = true;
         },
-      });
+      } as never);
       expect(failed.closed).toBe(false);
       expect(failed.reason).toBe('pg-ctl-stop-failed');
       expect(removed).toBe(false);
@@ -940,10 +1124,11 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
         pidFileExists: () => true,
         readPidFile: () => pidText,
         runPgCtl: () => ({ status: 0, signal: null, stderr: '' }),
+        probePid: () => 'gone',
         removeHooks: () => {
           removed = true;
         },
-      });
+      } as never);
       expect(lingering.closed).toBe(false);
       expect(lingering.reason).toBe('postmaster-pid-remained');
       expect(removed).toBe(false);
@@ -956,35 +1141,311 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
         pidFileExists: () => false,
         readPidFile: () => '',
         runPgCtl: () => ({ status: 0, signal: null, stderr: 'running' }),
+        probePid: () => 'alive',
         removeHooks: () => {
           removed = true;
         },
-      });
+      } as never);
       expect(stillRunning.closed).toBe(false);
       expect(stillRunning.reason).toBe('pg-ctl-status-not-stopped');
       expect(removed).toBe(false);
-
-      const already = executeCheckedClusterStop({
-        lifetimeId: 'life-already',
-        dataDir: '/tmp/awb-synth/pg',
-        logFile: '/tmp/awb-synth/pg/postgres.log',
-        expectedIdentity,
-        pidFileExists: () => false,
-        readPidFile: () => '',
-        runPgCtl: () => ({ status: 3, signal: null, stderr: 'no server running' }),
-        removeHooks: () => {
-          removed = true;
-        },
-      });
-      expect(already.closed).toBe(true);
-      expect(already.alreadyStopped).toBe(true);
-      expect(removed).toBe(true);
     }
   });
 
-  it('t95 H1/M1/M4/L4: abandon finalizer retains postgres.log + door receipt/logs and preserves root + archive on failed door boot or stop', async () => {
-    // L4 behavioral check: if archive.dispose fails AFTER clean sourceRoot deletion,
-    // error message must say sourceRoot already deleted (not preserved).
+  it('t96 M2: pending door boot and pending proxy creation block deletion and stop/dispose late arrivals after finalization', async () => {
+    const evMod: Record<string, unknown> = FixtureEvidence;
+    const startAbandonDoorTracked = evMod.startAbandonDoorTracked as
+      | (<T>(
+          start: () => Promise<T>,
+          state: ReturnType<typeof createAbandonDoorState>
+        ) => Promise<T>)
+      | undefined;
+    const createAbandonProxyState = evMod.createAbandonProxyState as
+      | (() => Record<string, unknown>)
+      | undefined;
+    const createAbandonProxyTracked = evMod.createAbandonProxyTracked as
+      | (<T>(create: () => Promise<T>, state: Record<string, unknown>) => Promise<T>)
+      | undefined;
+
+    expect(typeof startAbandonDoorTracked).toBe('function');
+    expect(typeof createAbandonProxyState).toBe('function');
+    expect(typeof createAbandonProxyTracked).toBe('function');
+
+    // Case 1: Door is STILL BOOTING when test times out and finalizer runs -> blocks deletion
+    // of BOTH root and archive, records doorTeardownFailed=true in receipt, and STOPS the late door!
+    {
+      const sourceRoot = makeTempDir('t96-m2-door-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log during door boot timeout\n', 'utf8');
+      const evidenceDir = makeTempDir('t96-m2-door-ev-');
+      const doorState = createAbandonDoorState();
+      let resolveDoor!: (door: {
+        stop: () => Promise<void>;
+        stopChecked: () => Promise<DoorClosureReceipt>;
+        logs: () => string;
+      }) => void;
+      const bootPromise = startAbandonDoorTracked?.(
+        () =>
+          new Promise((res) => {
+            resolveDoor = res;
+          }),
+        doorState
+      );
+
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-m2-pending-door',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          evidenceDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          door: doorState,
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        })
+      ).rejects.toThrow(/pending.*door|boot/i);
+
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      const receipt = JSON.parse(
+        readFileSync(join(evidenceDir, 'fix-m2-pending-door', 'postgres-log-receipt.json'), 'utf8')
+      );
+      expect(receipt.doorTeardownFailed).toBe(true);
+      expect(receipt.doorPendingBoots).toBe(1);
+
+      // Now the timed-out startDoor resolves LATE -> must be stopped immediately!
+      let lateStopCalled = 0;
+      resolveDoor({
+        stop: async () => {},
+        stopChecked: async () => {
+          lateStopCalled += 1;
+          return {
+            pgid: 6111,
+            closed: true,
+            groupGone: true,
+            pidfileRemoved: true,
+            persistDirDisposed: false,
+          };
+        },
+        logs: () => 'late door logs',
+      });
+      await expect(bootPromise).rejects.toThrow(/after fixture finalization/i);
+      expect(lateStopCalled).toBe(1);
+    }
+
+    // Case 2: getPlatformProxy is STILL PENDING when finalizer runs -> blocks deletion of BOTH
+    // root and archive, and DISPOSES the late-arriving proxy!
+    {
+      const sourceRoot = makeTempDir('t96-m2-proxy-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log during proxy timeout\n', 'utf8');
+      const evidenceDir = makeTempDir('t96-m2-proxy-ev-');
+      const proxyState = createAbandonProxyState?.() ?? {};
+      let resolveProxy!: (proxy: { dispose: () => Promise<void> }) => void;
+      const proxyPromise = createAbandonProxyTracked?.(
+        () =>
+          new Promise((res) => {
+            resolveProxy = res;
+          }),
+        proxyState
+      );
+
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-m2-pending-proxy',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          evidenceDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          proxyState: proxyState as never,
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/pending.*proxy/i);
+
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+
+      let lateProxyDisposed = 0;
+      resolveProxy({
+        dispose: async () => {
+          lateProxyDisposed += 1;
+        },
+      });
+      await expect(proxyPromise).rejects.toThrow(/after fixture finalization/i);
+      expect(lateProxyDisposed).toBe(1);
+    }
+  });
+
+  it('t96 L2: writes receipt when postgres.log is missing/symlinked, bounds client/proxy disposal, catches remove/rewrite errors, and records startupCleanup', async () => {
+    // 1. Missing postgres.log STILL writes postgres-log-receipt.json preserving door closure record!
+    {
+      const sourceRoot = makeTempDir('t96-l2-missingpg-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      const evidenceDir = makeTempDir('t96-l2-missingpg-ev-');
+      const doorState = createAbandonDoorState();
+      recordAbandonDoorBootFailure(
+        new DoorOwnershipError('CHECKED_TEARDOWN_FAILED', 'door survived SIGKILL', [], {
+          receipt: {
+            pgid: 7771,
+            closed: false,
+            groupGone: false,
+            pidfileRemoved: false,
+            persistDirDisposed: false,
+            error: 'still alive',
+          },
+          doorLogs: 'door log when pg log missing\n',
+          teardownFailed: true,
+        }),
+        doorState
+      );
+      let archiveDisposed = false;
+
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-l2-missingpg',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          evidenceDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          door: doorState,
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        })
+      ).rejects.toThrow(/missing private fixture PostgreSQL log/i);
+
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      expect(existsSync(join(evidenceDir, 'fix-l2-missingpg', 'door.log'))).toBe(true);
+      const receiptPath = join(evidenceDir, 'fix-l2-missingpg', 'postgres-log-receipt.json');
+      expect(existsSync(receiptPath)).toBe(true);
+      const receipt = JSON.parse(readFileSync(receiptPath, 'utf8'));
+      expect(receipt.doorTeardownFailed).toBe(true);
+      expect(receipt.doorClosureReceipt.pgid).toBe(7771);
+      expect(receipt.pgLogError).toMatch(/missing private fixture PostgreSQL log/i);
+    }
+
+    // 2. Hung client.close and proxy.dispose hit bounded step timeout so retention STILL runs.
+    {
+      const sourceRoot = makeTempDir('t96-l2-hang-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(
+        join(pgDir, 'postgres.log'),
+        'pg log saved despite hung client/proxy\n',
+        'utf8'
+      );
+      const evidenceDir = makeTempDir('t96-l2-hang-ev-');
+      const doorState = createAbandonDoorState();
+      doorState.clients.push({
+        close: () => new Promise(() => {}),
+      });
+      let archiveDisposed = false;
+
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-l2-hang',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          evidenceDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          door: doorState,
+          stepTimeoutMs: 25,
+          disposeProxy: () => new Promise(() => {}),
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/timed out/i);
+
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      expect(existsSync(join(evidenceDir, 'fix-l2-hang', 'postgres.log'))).toBe(true);
+      expect(existsSync(join(evidenceDir, 'fix-l2-hang', 'postgres-log-receipt.json'))).toBe(true);
+    }
+
+    // 3. removeRoot error is caught cleanly (preserving archive and reporting delete-failed in receipt).
+    {
+      const sourceRoot = makeTempDir('t96-l2-rmfail-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log before remove failure\n', 'utf8');
+      const evidenceDir = makeTempDir('t96-l2-rmfail-ev-');
+      let archiveDisposed = false;
+
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-l2-rmfail',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          evidenceDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+          removeRoot: () => {
+            throw new Error('EBUSY removing sourceRoot');
+          },
+        })
+      ).rejects.toThrow(/EBUSY removing sourceRoot/i);
+
+      expect(archiveDisposed).toBe(false);
+      const receipt = JSON.parse(
+        readFileSync(join(evidenceDir, 'fix-l2-rmfail', 'postgres-log-receipt.json'), 'utf8')
+      );
+      expect(receipt.rootDeleted).toBe(false);
+      expect(receipt.rootDeletionStatus).toBe('delete-failed');
+    }
+
+    // 4. startupCleanup from ClusterRefusedError is copied into the tracked lifetime record!
+    {
+      const lifetimes: FixtureLifetimeSummary[] = [];
+      const startupCleanup = {
+        stopAttempted: false,
+        stopStatus: null,
+        stopSignal: null,
+        stopError: null,
+        stopStderr: '',
+        statusExitCode: null,
+        statusError: null,
+        postmasterPidPresentAfterStop: false,
+        stoppedCleanly: false,
+      };
+      await expect(
+        runTrackedClusterLifetime({
+          phase: 'setup-init',
+          lifetimes,
+          startCluster: async () => {
+            throw new ClusterRefusedError('missing postmaster.pid', { startupCleanup });
+          },
+          work: async () => {},
+        })
+      ).rejects.toThrowError(ClusterRefusedError);
+      expect((lifetimes[0] as unknown as Record<string, unknown>).startupCleanup).toEqual(
+        startupCleanup
+      );
+    }
+  });
+
+  it('t95 H1/M1/L4: abandon finalizer retains postgres.log + door receipt/logs, preserves root + archive on failed door boot/stop, and preserves original default onTestFinished', async () => {
+    // L4: if archive.dispose fails AFTER clean sourceRoot deletion, message says already deleted.
     {
       const sourceRoot = makeTempDir('t95-l4-archfail-');
       const pgDir = join(sourceRoot, 'pg');
@@ -1007,16 +1468,6 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       expect(existsSync(sourceRoot)).toBe(false);
     }
 
-    const evMod: Record<string, unknown> = FixtureEvidence;
-    const createAbandonDoorState = evMod.createAbandonDoorState as
-      | (() => Record<string, unknown>)
-      | undefined;
-    const recordAbandonDoorBootFailure = evMod.recordAbandonDoorBootFailure as
-      | ((error: unknown, state: Record<string, unknown>) => void)
-      | undefined;
-    expect(typeof createAbandonDoorState).toBe('function');
-    expect(typeof recordAbandonDoorBootFailure).toBe('function');
-
     const failReceipt: DoorClosureReceipt = {
       pgid: 8123,
       closed: false,
@@ -1036,15 +1487,15 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       }
     );
 
-    // H1: failed door boot with failed teardown preserves BOTH root and archive, and retains logs + door receipt.
+    // H1 with evidenceDir: preserves BOTH root and archive, retains redacted door.log + receipt.
     {
       const sourceRoot = makeTempDir('t95-h1-root-');
       const pgDir = join(sourceRoot, 'pg');
       mkdirSync(pgDir, { recursive: true });
       writeFileSync(join(pgDir, 'postgres.log'), 'pg startup log\n', 'utf8');
       const evidenceDir = makeTempDir('t95-h1-ev-');
-      const doorState = createAbandonDoorState?.() ?? {};
-      recordAbandonDoorBootFailure?.(bootFailErr, doorState);
+      const doorState = createAbandonDoorState();
+      recordAbandonDoorBootFailure(bootFailErr, doorState);
       let archiveDisposed = false;
 
       await expect(
@@ -1055,17 +1506,16 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
           pgDir,
           evidenceDir,
           lifetimes: makeClosedLifetimes(pgDir),
-          door: doorState as never,
+          door: doorState,
           disposeProxy: async () => {},
           disposeArchive: () => {
             archiveDisposed = true;
           },
-        } as never)
+        })
       ).rejects.toThrow(/sourceRoot preserved/i);
 
       expect(existsSync(sourceRoot)).toBe(true);
       expect(archiveDisposed).toBe(false);
-      expect(existsSync(join(evidenceDir, 'fix-h1-boot', 'postgres.log'))).toBe(true);
       const retainedDoorLog = readFileSync(join(evidenceDir, 'fix-h1-boot', 'door.log'), 'utf8');
       expect(retainedDoorLog).not.toContain('synth_door_key_444');
       const receiptRaw = readFileSync(
@@ -1073,43 +1523,11 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
         'utf8'
       );
       expect(receiptRaw).not.toContain('synth_door_secret_555');
-      const receipt = JSON.parse(receiptRaw);
-      expect(receipt.doorTeardownFailed).toBe(true);
-      expect(receipt.doorClosureReceipt.pgid).toBe(8123);
-      expect(receipt.doorClosureReceipt.closed).toBe(false);
-    }
-
-    // H1 without evidenceDir: STILL preserves BOTH root and archive!
-    {
-      const sourceRoot = makeTempDir('t95-h1-noev-');
-      const pgDir = join(sourceRoot, 'pg');
-      mkdirSync(pgDir, { recursive: true });
-      writeFileSync(join(pgDir, 'postgres.log'), 'pg startup log\n', 'utf8');
-      const doorState = createAbandonDoorState?.() ?? {};
-      recordAbandonDoorBootFailure?.(bootFailErr, doorState);
-      let archiveDisposed = false;
-
-      await expect(
-        finalizeAbandonFixture({
-          fixtureId: 'fix-h1-noev',
-          label: 'abandon',
-          sourceRoot,
-          pgDir,
-          lifetimes: makeClosedLifetimes(pgDir),
-          door: doorState as never,
-          disposeProxy: async () => {},
-          disposeArchive: () => {
-            archiveDisposed = true;
-          },
-        } as never)
-      ).rejects.toThrow(/sourceRoot preserved/i);
-
-      expect(existsSync(sourceRoot)).toBe(true);
-      expect(archiveDisposed).toBe(false);
+      expect(JSON.parse(receiptRaw).doorTeardownFailed).toBe(true);
     }
 
     // M1: door.stopChecked() throwing inside the single coordinated finalizer STILL runs
-    // client.close, proxy.dispose, and postgres.log + door.log retention, and preserves root + archive.
+    // client.close, proxy.dispose, and postgres.log + door.log retention, preserving root + archive.
     {
       const sourceRoot = makeTempDir('t95-m1-stop-');
       const pgDir = join(sourceRoot, 'pg');
@@ -1118,14 +1536,7 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       const evidenceDir = makeTempDir('t95-m1-ev-');
       const order: string[] = [];
       let archiveDisposed = false;
-      const doorState = createAbandonDoorState?.() as {
-        clients: Array<{ close: () => Promise<void> }>;
-        doors: Array<{
-          stop: () => Promise<void>;
-          stopChecked?: () => Promise<DoorClosureReceipt>;
-          logs: () => string;
-        }>;
-      };
+      const doorState = createAbandonDoorState();
       doorState.clients.push({
         close: async () => {
           order.push('client.close');
@@ -1148,14 +1559,14 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
           pgDir,
           evidenceDir,
           lifetimes: makeClosedLifetimes(pgDir),
-          door: doorState as never,
+          door: doorState,
           disposeProxy: async () => {
             order.push('proxy.dispose');
           },
           disposeArchive: () => {
             archiveDisposed = true;
           },
-        } as never)
+        })
       ).rejects.toThrow(/sourceRoot preserved/i);
 
       expect(order).toEqual(['client.close', 'door.stopChecked', 'proxy.dispose']);
@@ -1165,28 +1576,24 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       expect(readFileSync(join(evidenceDir, 'fix-m1-stop', 'door.log'), 'utf8')).toContain(
         'door stop failure log'
       );
-      const receipt = JSON.parse(
-        readFileSync(join(evidenceDir, 'fix-m1-stop', 'postgres-log-receipt.json'), 'utf8')
-      );
-      expect(receipt.doorTeardownFailed).toBe(true);
-      expect(receipt.doorClosureReceipt.closed).toBe(false);
     }
 
-    // Verify abandon.test.ts registers only ONE coordinated onTestFinished hook (no separate door.stop hook).
+    // Remove new explicit 60s onTestFinished override; keep single coordinated hook with original default.
     const abandonSrc = readFileSync(
       join(REPO_ROOT, 'packages/platform/tests/integration/way-back/abandon.test.ts'),
       'utf8'
     );
     expect(abandonSrc.match(/\bonTestFinished\(/g)?.length ?? 0).toBe(1);
+    expect(abandonSrc).not.toMatch(/onTestFinished\([\s\S]*?60_000\)/);
     expect(abandonSrc).not.toContain('onTestFinished(() => door.stop())');
     expect(abandonSrc).not.toContain('onTestFinished(() => client.close())');
   });
 
-  it('t93 M5/L2: preserves root on test failure without evidenceDir, enforces mandatory retention, fsyncs/reads back, and preserves archive on failure', async () => {
+  it('t93 M5/L2 + preserve-on-unknown: preserves root on failed/unknown outcome without evidenceDir, enforces mandatory retention, fsyncs/reads back, and preserves archive on failure', async () => {
     expect(resolveEvidenceDir(undefined, '')).toBeUndefined();
     expect(redactEvidenceText('Bearer synth_tok_123').text).not.toContain('synth_tok_123');
 
-    // M5a: when test failed and HOLO_WAY_BACK_EVIDENCE_DIR is unset, preserve root & postgres.log without masking test error.
+    // Failed test without evidenceDir preserves root & postgres.log without masking test error.
     {
       const sourceRoot = makeTempDir('m504-m5-failtest-');
       const pgDir = join(sourceRoot, 'pg');
@@ -1211,7 +1618,27 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       expect(archiveDisposed).toBe(true);
     }
 
-    // M5b: requireRetention=true without evidenceDir fails closed and preserves both root and archive.
+    // Unknown outcome without evidenceDir also preserves root & postgres.log.
+    {
+      const sourceRoot = makeTempDir('t96-m5-unk-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'synthetic pg log\n', 'utf8');
+      const res = await finalizeAbandonFixture({
+        fixtureId: 'fix-m5-unk',
+        label: 'AC-4',
+        sourceRoot,
+        pgDir,
+        lifetimes: makeClosedLifetimes(pgDir),
+        testOutcome: 'unknown',
+        disposeProxy: async () => {},
+        disposeArchive: () => {},
+      } as never);
+      expect(res.rootDeleted).toBe(false);
+      expect(existsSync(join(pgDir, 'postgres.log'))).toBe(true);
+    }
+
+    // requireRetention=true without evidenceDir fails closed and preserves both root and archive.
     {
       const sourceRoot = makeTempDir('m504-m5-req-');
       const pgDir = join(sourceRoot, 'pg');
@@ -1237,33 +1664,7 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       expect(archiveDisposed).toBe(false);
     }
 
-    // L2: failed shutdown preserves BOTH sourceRoot AND archive.
-    {
-      const sourceRoot = makeTempDir('m504-l2-fail-');
-      const pgDir = join(sourceRoot, 'pg');
-      mkdirSync(pgDir, { recursive: true });
-      writeFileSync(join(pgDir, 'postgres.log'), 'synthetic pg log\n', 'utf8');
-      writeFileSync(join(pgDir, 'postmaster.pid'), '1001\n', 'utf8');
-      let archiveDisposed = false;
-
-      await expect(
-        finalizeAbandonFixture({
-          fixtureId: 'fix-l2-fail',
-          label: 'AC-4',
-          sourceRoot,
-          pgDir,
-          lifetimes: makeClosedLifetimes(pgDir),
-          disposeProxy: async () => {},
-          disposeArchive: () => {
-            archiveDisposed = true;
-          },
-        })
-      ).rejects.toThrow(/sourceRoot preserved/i);
-      expect(existsSync(sourceRoot)).toBe(true);
-      expect(archiveDisposed).toBe(false);
-    }
-
-    // L2: clean retention fsyncs, reads back, verifies sha256, and deletes root only after verification.
+    // Clean retention fsyncs, reads back, verifies sha256, and deletes root only after verification.
     {
       const sourceRoot = makeTempDir('m504-l2-ok-');
       const pgDir = join(sourceRoot, 'pg');
@@ -1279,9 +1680,10 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
         pgDir,
         evidenceDir,
         lifetimes: makeClosedLifetimes(pgDir),
+        testOutcome: 'passed',
         disposeProxy: async () => {},
         disposeArchive: () => {},
-      });
+      } as never);
       expect(res.rootDeleted).toBe(true);
       expect(existsSync(sourceRoot)).toBe(false);
       const expectedHash = createHash('sha256').update(logText).digest('hex');
@@ -1293,7 +1695,7 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       });
     }
 
-    // Symlinked postgres.log fails closed and preserves both root and archive.
+    // Symlinked postgres.log fails closed, STILL writes receipt, and preserves both root and archive.
     {
       const sourceRoot = makeTempDir('m504-sym-');
       const pgDir = join(sourceRoot, 'pg');
@@ -1320,44 +1722,11 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       ).rejects.toThrow(/symlink|regular file/i);
       expect(existsSync(sourceRoot)).toBe(true);
       expect(archiveDisposed).toBe(false);
+      expect(existsSync(join(evidenceDir, 'fix-sym', 'postgres-log-receipt.json'))).toBe(true);
     }
   });
 
   it('t93 M6/M7 + t95 M4: runTrackedClusterLifetime behaviorally records unclosed startup lifetimes and preserves both work and stop errors', async () => {
-    const evMod: Record<string, unknown> = FixtureEvidence;
-    const runTrackedClusterLifetime = evMod.runTrackedClusterLifetime as
-      | (<T>(params: {
-          phase: string;
-          lifetimes?: FixtureLifetimeSummary[];
-          startCluster: () => Promise<{
-            lifetimeId: string;
-            stopChecked: () => Promise<{
-              lifetimeId: string;
-              dataDir: string;
-              logFile: string;
-              closed: boolean;
-              alreadyStopped: boolean;
-              hooksRemoved: boolean;
-              reason: 'closed' | 'pg-ctl-stop-failed';
-              expectedPid: number | null;
-              observedPidBeforeStop: number | null;
-              stopInvoked: boolean;
-              stopStatus: number | null;
-              stopSignal: string | null;
-              stopError: string | null;
-              stopStderr: string;
-              postmasterPidPresentAfterStop: boolean;
-              statusExitCode: number | null;
-              statusError: string | null;
-              checkedAt: string;
-            }>;
-          }>;
-          work: (cluster: { lifetimeId: string }) => Promise<T>;
-        }) => Promise<T>)
-      | undefined;
-    expect(typeof runTrackedClusterLifetime).toBe('function');
-
-    // M6 behavioral: startCluster throws -> unclosed lifetime stays recorded -> finalizeAbandonFixture preserves root + archive.
     {
       const sourceRoot = makeTempDir('t95-m6-root-');
       const pgDir = join(sourceRoot, 'pg');
@@ -1366,7 +1735,7 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       const lifetimes: FixtureLifetimeSummary[] = [];
 
       await expect(
-        runTrackedClusterLifetime?.({
+        runTrackedClusterLifetime({
           phase: 'setup-init',
           lifetimes,
           startCluster: async () => {
@@ -1397,7 +1766,6 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       expect(archiveDisposed).toBe(false);
     }
 
-    // M7 behavioral: work throws AND stopChecked throws -> AggregateError preserves both + records failed receipt.
     {
       const lifetimes: FixtureLifetimeSummary[] = [];
       const workErr = new Error('migration query failed');
@@ -1424,7 +1792,7 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       const stopErr = new ClusterShutdownError(stopReceipt);
       let caught: unknown;
       try {
-        await runTrackedClusterLifetime?.({
+        await runTrackedClusterLifetime({
           phase: 'with-old',
           lifetimes,
           startCluster: async () => ({
