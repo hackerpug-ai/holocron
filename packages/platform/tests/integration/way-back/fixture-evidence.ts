@@ -1,14 +1,17 @@
 /**
- * M-431 test-only evidence retention & coordinated teardown helper for AC-4
- * (private fixture PostgreSQL log retention before root deletion + checked
- * shutdown enforcement) and F1 (transcript/door-log retention + preservation
- * on failed teardown).
+ * M-431 / M-504 test-only evidence retention & coordinated teardown helper for
+ * AC-4 (private fixture PostgreSQL log retention before root deletion + checked
+ * shutdown enforcement) and F1 (transcript/door-log retention + preservation on
+ * failed teardown).
  */
 import { createHash, randomUUID } from 'node:crypto';
 import {
+  closeSync,
   existsSync,
+  fsyncSync,
   lstatSync,
   mkdirSync,
+  openSync,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -91,6 +94,39 @@ export function redactEvidenceText(
   return { text: out, evidence: { checked: true, redacted: matchCount > 0, matchCount, rules } };
 }
 
+function redactOptionalText(
+  value: string | null | undefined,
+  extraSecrets?: readonly string[]
+): string | null {
+  if (value === undefined || value === null) return null;
+  return redactEvidenceText(value, extraSecrets).text;
+}
+
+function redactClusterReceipt(
+  receipt: ClusterStopReceipt | null,
+  extraSecrets?: readonly string[]
+): ClusterStopReceipt | null {
+  if (receipt === null) return null;
+  return {
+    ...receipt,
+    stopError: redactOptionalText(receipt.stopError, extraSecrets),
+    statusError: redactOptionalText(receipt.statusError, extraSecrets),
+    stopStderr: redactEvidenceText(receipt.stopStderr, extraSecrets).text,
+  };
+}
+
+function redactDoorReceipt(
+  receipt: DoorClosureReceipt | Record<string, unknown> | null | undefined,
+  extraSecrets?: readonly string[]
+): DoorClosureReceipt | Record<string, unknown> | null {
+  if (!receipt) return null;
+  const copy: Record<string, unknown> = { ...receipt };
+  if (typeof copy.error === 'string') {
+    copy.error = redactEvidenceText(copy.error, extraSecrets).text;
+  }
+  return copy;
+}
+
 /** Reads the run-owned evidence retention directory from explicit option or env. */
 export function resolveEvidenceDir(
   explicit?: string,
@@ -130,11 +166,47 @@ export function assertSafeRetentionDir(evidenceDir: string, sourceRoot: string):
   return resolved;
 }
 
-function writeAtomicPrivate(filePath: string, bytes: Buffer | string): void {
-  mkdirSync(dirname(filePath), { recursive: true, mode: 0o700 });
+function fsyncDirBestEffort(dirPath: string): void {
+  let fd: number | undefined;
+  try {
+    fd = openSync(dirPath, 'r');
+    fsyncSync(fd);
+  } catch {
+    // Some filesystems do not allow fsync on a read-only directory descriptor.
+  } finally {
+    if (fd !== undefined) {
+      try {
+        closeSync(fd);
+      } catch {
+        // Ignore close error on read-only directory descriptor.
+      }
+    }
+  }
+}
+
+/**
+ * Atomically writes, fsyncs, renames, and verifies read-back bytes on disk
+ * before returning the persisted bytes.
+ */
+function writeAtomicDurable(filePath: string, bytes: Buffer | string): Buffer {
+  const dir = dirname(filePath);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const expected = typeof bytes === 'string' ? Buffer.from(bytes, 'utf8') : bytes;
   const tmp = `${filePath}.${randomUUID()}.tmp`;
-  writeFileSync(tmp, bytes, { mode: 0o600, flag: 'wx' });
+  const fd = openSync(tmp, 'wx', 0o600);
+  try {
+    writeFileSync(fd, expected);
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
   renameSync(tmp, filePath);
+  fsyncDirBestEffort(dir);
+  const persisted = readFileSync(filePath);
+  if (!persisted.equals(expected)) {
+    throw new Error(`read-back verification failed for retained file ${filePath}`);
+  }
+  return persisted;
 }
 
 const sha256Hex = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
@@ -150,10 +222,12 @@ export interface RetainedPostgresLogReceipt {
   readonly sourceByteLength: number;
   readonly retainedSha256: string;
   readonly retainedByteLength: number;
+  readonly retainedReadBackVerified: true;
   readonly redaction: RedactionEvidence;
   readonly lifetimes: readonly FixtureLifetimeSummary[];
   readonly allLifetimesClosed: boolean;
   readonly postmasterPidPresent: boolean;
+  readonly testFailed: boolean;
   readonly rootDeleted: boolean;
   readonly preservedReason: string | null;
   readonly retainedAt: string;
@@ -168,12 +242,16 @@ export interface RetainPostgresLogParams {
   readonly lifetimes: readonly FixtureLifetimeSummary[];
   readonly allLifetimesClosed: boolean;
   readonly postmasterPidPresent: boolean;
+  readonly testFailed?: boolean;
   readonly rootDeleted: boolean;
   readonly preservedReason: string | null;
   readonly extraSecrets?: readonly string[];
 }
 
-/** Safely retains `<pgDir>/postgres.log` and `postgres-log-receipt.json` before deletion. */
+/**
+ * Safely retains `<pgDir>/postgres.log` (fsynced + read-back verified) and
+ * `postgres-log-receipt.json` before deletion. Refuses symlinks/non-regular files.
+ */
 export function retainPrivatePostgresLog(
   params: RetainPostgresLogParams
 ): RetainedPostgresLogReceipt {
@@ -196,9 +274,14 @@ export function retainPrivatePostgresLog(
     rawBytes.toString('utf8'),
     params.extraSecrets
   );
-  const retainedBytes = redaction.redacted ? Buffer.from(redactedText, 'utf8') : rawBytes;
+  const targetBytes = redaction.redacted ? Buffer.from(redactedText, 'utf8') : rawBytes;
   const retainedLogPath = join(destDir, 'postgres.log');
-  writeAtomicPrivate(retainedLogPath, retainedBytes);
+  const persistedBytes = writeAtomicDurable(retainedLogPath, targetBytes);
+
+  const sanitizedLifetimes = params.lifetimes.map((item) => ({
+    ...item,
+    stopReceipt: redactClusterReceipt(item.stopReceipt, params.extraSecrets),
+  }));
 
   const receipt: RetainedPostgresLogReceipt = {
     format: 'holocron-fixture-pg-log/v1',
@@ -209,18 +292,20 @@ export function retainPrivatePostgresLog(
     retainedLogPath,
     sourceSha256: sha256Hex(rawBytes),
     sourceByteLength: rawBytes.byteLength,
-    retainedSha256: sha256Hex(retainedBytes),
-    retainedByteLength: retainedBytes.byteLength,
+    retainedSha256: sha256Hex(persistedBytes),
+    retainedByteLength: persistedBytes.byteLength,
+    retainedReadBackVerified: true,
     redaction,
-    lifetimes: params.lifetimes,
+    lifetimes: sanitizedLifetimes,
     allLifetimesClosed: params.allLifetimesClosed,
     postmasterPidPresent: params.postmasterPidPresent,
+    testFailed: params.testFailed ?? false,
     rootDeleted: params.rootDeleted,
-    preservedReason: params.preservedReason,
+    preservedReason: redactOptionalText(params.preservedReason, params.extraSecrets),
     retainedAt: new Date().toISOString(),
   };
 
-  writeAtomicPrivate(
+  writeAtomicDurable(
     join(destDir, 'postgres-log-receipt.json'),
     `${JSON.stringify(receipt, null, 2)}\n`
   );
@@ -233,6 +318,8 @@ export interface FinalizeAbandonFixtureParams {
   readonly sourceRoot: string;
   readonly pgDir: string;
   readonly evidenceDir?: string;
+  readonly requireRetention?: boolean;
+  readonly testFailed?: boolean;
   readonly lifetimes: readonly FixtureLifetimeSummary[];
   readonly disposeProxy: () => Promise<void>;
   readonly disposeArchive: () => void;
@@ -248,9 +335,13 @@ export interface AbandonFixtureTeardownResult {
 
 /**
  * Coordinates AC-4 teardown in strict order:
- * `proxy.dispose()` -> verify all lifetimes closed & no `postmaster.pid` ->
- * retain `postgres.log` + receipt -> delete `sourceRoot` ONLY on clean checks ->
- * `archive.dispose()`. Preserves `sourceRoot` on any failure.
+ * 1. `proxy.dispose()`
+ * 2. Verify all tracked lifetimes closed cleanly and `postmaster.pid` is absent
+ * 3. Enforce mandatory retention when requested; retain `postgres.log` (fsynced +
+ *    read-back verified) + receipt when `evidenceDir` is set
+ * 4. Delete `sourceRoot` ONLY when checks succeeded and either `evidenceDir`
+ *    retained the log or the test passed cleanly
+ * 5. Dispose `archive` ONLY when no teardown/proxy/retention error occurred
  */
 export async function finalizeAbandonFixture(
   params: FinalizeAbandonFixtureParams
@@ -280,6 +371,12 @@ export async function finalizeAbandonFixture(
     errors.push(`postmaster.pid still present in ${params.pgDir}`);
   }
 
+  if (params.requireRetention && params.evidenceDir === undefined) {
+    errors.push(
+      'mandatory AC-4 private PostgreSQL log retention requires HOLO_WAY_BACK_EVIDENCE_DIR'
+    );
+  }
+
   let receipt: RetainedPostgresLogReceipt | null = null;
   if (params.evidenceDir !== undefined) {
     try {
@@ -292,6 +389,7 @@ export async function finalizeAbandonFixture(
         lifetimes: params.lifetimes,
         allLifetimesClosed,
         postmasterPidPresent,
+        testFailed: params.testFailed ?? false,
         rootDeleted: false,
         preservedReason: errors.length > 0 ? errors.join('; ') : null,
         extraSecrets: params.extraSecrets,
@@ -303,8 +401,13 @@ export async function finalizeAbandonFixture(
     }
   }
 
+  // If the test failed and no separate evidenceDir retained postgres.log,
+  // preserve sourceRoot on disk without throwing a spurious teardown error.
+  const preserveForFailedTestWithoutDir =
+    errors.length === 0 && params.testFailed === true && params.evidenceDir === undefined;
+
   let rootDeleted = false;
-  if (errors.length === 0) {
+  if (errors.length === 0 && !preserveForFailedTestWithoutDir) {
     const remove =
       params.removeRoot ?? ((dir: string) => rmSync(dir, { recursive: true, force: true }));
     remove(params.sourceRoot);
@@ -315,7 +418,7 @@ export async function finalizeAbandonFixture(
         rootDeleted: true,
         preservedReason: null,
       };
-      writeAtomicPrivate(
+      writeAtomicDurable(
         join(resolve(params.evidenceDir), params.fixtureId, 'postgres-log-receipt.json'),
         `${JSON.stringify(updated, null, 2)}\n`
       );
@@ -323,21 +426,30 @@ export async function finalizeAbandonFixture(
     }
   }
 
-  try {
-    params.disposeArchive();
-  } catch (error) {
-    errors.push(
-      `archive.dispose failed: ${error instanceof Error ? error.message : String(error)}`
-    );
+  if (errors.length === 0) {
+    try {
+      params.disposeArchive();
+    } catch (error) {
+      errors.push(
+        `archive.dispose failed: ${error instanceof Error ? error.message : String(error)}`
+      );
+    }
   }
 
   if (errors.length > 0) {
+    const redactedErrors = redactEvidenceText(errors.join('; '), params.extraSecrets).text;
     throw new Error(
-      `AC-4 fixture teardown failed (sourceRoot preserved at ${params.sourceRoot}): ${errors.join('; ')}`
+      `AC-4 fixture teardown failed (sourceRoot preserved at ${params.sourceRoot}): ${redactedErrors}`
     );
   }
 
-  return { rootDeleted, preservedReason: null, receipt };
+  return {
+    rootDeleted,
+    preservedReason: preserveForFailedTestWithoutDir
+      ? 'test failed without HOLO_WAY_BACK_EVIDENCE_DIR; preserved private fixture root and postgres.log'
+      : null,
+    receipt,
+  };
 }
 
 export interface FinalizeWayBackRootParams {
@@ -391,12 +503,13 @@ export function finalizeWayBackRoot(params: FinalizeWayBackRootParams): WayBackR
         const rel = relative(params.sourceRoot, file);
         const raw = readFileSync(file);
         const { text, evidence } = redactEvidenceText(raw.toString('utf8'), params.extraSecrets);
-        const outBytes = evidence.redacted ? Buffer.from(text, 'utf8') : raw;
-        writeAtomicPrivate(join(destDir, 'transcripts', rel), outBytes);
+        const targetBytes = evidence.redacted ? Buffer.from(text, 'utf8') : raw;
+        const persisted = writeAtomicDurable(join(destDir, 'transcripts', rel), targetBytes);
         return {
           relativePath: rel,
           sourceSha256: sha256Hex(raw),
-          retainedSha256: sha256Hex(outBytes),
+          retainedSha256: sha256Hex(persisted),
+          retainedReadBackVerified: true,
           redaction: evidence,
         };
       });
@@ -405,14 +518,13 @@ export function finalizeWayBackRoot(params: FinalizeWayBackRootParams): WayBackR
       let doorLogSha256: string | null = null;
       if (params.doorLogs !== undefined) {
         const { text, evidence } = redactEvidenceText(params.doorLogs, params.extraSecrets);
-        const outBytes = Buffer.from(text, 'utf8');
-        writeAtomicPrivate(join(destDir, 'door.log'), outBytes);
+        const persisted = writeAtomicDurable(join(destDir, 'door.log'), Buffer.from(text, 'utf8'));
         doorLogRedaction = evidence;
-        doorLogSha256 = sha256Hex(outBytes);
+        doorLogSha256 = sha256Hex(persisted);
       }
 
       retainedReceiptPath = join(destDir, 'way-back-receipt.json');
-      writeAtomicPrivate(
+      writeAtomicDurable(
         retainedReceiptPath,
         `${JSON.stringify(
           {
@@ -420,13 +532,16 @@ export function finalizeWayBackRoot(params: FinalizeWayBackRootParams): WayBackR
             fixtureId: params.fixtureId,
             sourceRoot: params.sourceRoot,
             teardownFailed: params.teardownFailed,
-            teardownError: params.teardownError ?? null,
-            doorClosureReceipt: params.doorClosureReceipt ?? null,
+            teardownError: redactOptionalText(params.teardownError, params.extraSecrets),
+            doorClosureReceipt: redactDoorReceipt(params.doorClosureReceipt, params.extraSecrets),
             doorLogSha256,
             doorLogRedaction,
             transcripts,
             rootDeleted: false,
-            preservedReason: errors.length > 0 ? errors.join('; ') : null,
+            preservedReason: redactOptionalText(
+              errors.length > 0 ? errors.join('; ') : null,
+              params.extraSecrets
+            ),
             retainedAt: new Date().toISOString(),
           },
           null,
@@ -451,7 +566,7 @@ export function finalizeWayBackRoot(params: FinalizeWayBackRootParams): WayBackR
         string,
         unknown
       >;
-      writeAtomicPrivate(
+      writeAtomicDurable(
         retainedReceiptPath,
         `${JSON.stringify({ ...current, rootDeleted: true, preservedReason: null }, null, 2)}\n`
       );
@@ -460,7 +575,10 @@ export function finalizeWayBackRoot(params: FinalizeWayBackRootParams): WayBackR
 
   return {
     rootDeleted,
-    preservedReason: errors.length > 0 ? errors.join('; ') : null,
+    preservedReason: redactOptionalText(
+      errors.length > 0 ? errors.join('; ') : null,
+      params.extraSecrets
+    ),
     retainedReceiptPath,
   };
 }

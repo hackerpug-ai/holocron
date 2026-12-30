@@ -44,33 +44,26 @@ const root = resolve(import.meta.dirname, '../../../../..');
 const timeout = 180_000;
 const trackedLifetimes = new Map<string, FixtureLifetimeSummary[]>();
 
-async function stopAndRecord(
-  cluster: Awaited<ReturnType<typeof startCluster>>,
-  pg: string,
-  init: boolean
-): Promise<void> {
-  const list = trackedLifetimes.get(pg);
-  try {
-    const receipt = await cluster.stopChecked();
-    list?.push({
-      phase: init ? 'setup-init' : 'with-old',
-      lifetimeId: cluster.lifetimeId,
-      closed: receipt.closed,
-      stopReceipt: receipt,
-    });
-  } catch (error) {
-    list?.push({
-      phase: init ? 'setup-init' : 'with-old',
-      lifetimeId: cluster.lifetimeId,
-      closed: false,
-      stopReceipt: error instanceof ClusterShutdownError ? error.receipt : null,
-    });
-    throw error;
-  }
-}
-
 async function withOld<T>(pg: string, work: (sql: Sql, url: string) => Promise<T>, init = false) {
+  const list = trackedLifetimes.get(pg);
+  const entry: FixtureLifetimeSummary = {
+    phase: init ? 'setup-init' : 'with-old',
+    lifetimeId: null,
+    closed: false,
+    stopReceipt: null,
+  };
+  list?.push(entry);
+  const entryIndex = list ? list.length - 1 : -1;
+  const updateEntry = (next: FixtureLifetimeSummary): void => {
+    if (list && entryIndex >= 0) list[entryIndex] = next;
+  };
+
   const cluster = await startCluster(pg);
+  updateEntry({ ...entry, lifetimeId: cluster.lifetimeId });
+
+  let workError: unknown;
+  let hasWorkError = false;
+  let workResult: T | undefined;
   try {
     const url = new URL('holocron', cluster.url).href;
     if (init) {
@@ -85,13 +78,45 @@ async function withOld<T>(pg: string, work: (sql: Sql, url: string) => Promise<T
     }
     const sql = createSql(url);
     try {
-      return await work(sql, url);
+      workResult = await work(sql, url);
     } finally {
       await sql.end();
     }
-  } finally {
-    await stopAndRecord(cluster, pg, init);
+  } catch (error) {
+    workError = error;
+    hasWorkError = true;
   }
+
+  let stopError: unknown;
+  let hasStopError = false;
+  try {
+    const receipt = await cluster.stopChecked();
+    updateEntry({
+      phase: init ? 'setup-init' : 'with-old',
+      lifetimeId: cluster.lifetimeId,
+      closed: receipt.closed,
+      stopReceipt: receipt,
+    });
+  } catch (error) {
+    stopError = error;
+    hasStopError = true;
+    updateEntry({
+      phase: init ? 'setup-init' : 'with-old',
+      lifetimeId: cluster.lifetimeId,
+      closed: false,
+      stopReceipt: error instanceof ClusterShutdownError ? error.receipt : null,
+    });
+  }
+
+  if (hasWorkError && hasStopError) {
+    throw new AggregateError(
+      [workError, stopError],
+      'withOld work and checked cluster shutdown both failed'
+    );
+  }
+  if (hasWorkError) throw workError;
+  if (hasStopError) throw stopError;
+  return workResult as T;
 }
 
 async function partialCopy() {
@@ -104,7 +129,7 @@ async function partialCopy() {
   const lifetimes: FixtureLifetimeSummary[] = [];
   trackedLifetimes.set(paths.pg, lifetimes);
   let proxy: Awaited<ReturnType<typeof getPlatformProxy<{ DB: D1Database }>>> | undefined;
-  onTestFinished(async () => {
+  onTestFinished(async ({ task }) => {
     trackedLifetimes.delete(paths.pg);
     await finalizeAbandonFixture({
       fixtureId,
@@ -112,6 +137,8 @@ async function partialCopy() {
       sourceRoot: paths.root,
       pgDir: paths.pg,
       evidenceDir: resolveEvidenceDir(),
+      requireRetention: process.env.HOLO_REQUIRE_FIXTURE_EVIDENCE === '1',
+      testFailed: task.result?.state === 'fail',
       lifetimes,
       disposeProxy: async () => {
         await proxy?.dispose();

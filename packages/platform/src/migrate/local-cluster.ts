@@ -156,6 +156,32 @@ export function parsePostmasterPid(content: string): PostmasterIdentity | null {
   return { pid, dataDir: rawDataDir, startEpoch, port, socketDir: rawSocketDir };
 }
 
+/** Fail closed if `postmaster.pid` could not be read/parsed right after startup. */
+export function assertCapturedPostmasterIdentity(
+  dataDir: string,
+  logFile: string,
+  content: string | null
+): PostmasterIdentity {
+  const parsed = content !== null ? parsePostmasterPid(content) : null;
+  if (parsed === null) {
+    throw new ClusterRefusedError(
+      `local cluster: could not capture valid postmaster.pid identity in ${dataDir} after startup; see ${logFile}`
+    );
+  }
+  return parsed;
+}
+
+/** Diagnostic emitted to stderr when checked stop fails on a signal or process exit hook. */
+export function formatFailedStopDiagnostic(
+  receipt: Pick<
+    ClusterStopReceipt,
+    'lifetimeId' | 'dataDir' | 'logFile' | 'reason' | 'stopError' | 'statusError' | 'stopStderr'
+  >
+): string {
+  const detail = receipt.stopError ?? receipt.statusError ?? receipt.stopStderr.trim();
+  return `local cluster: checked stop failed on exit/signal for ${receipt.lifetimeId} in ${receipt.dataDir} (${receipt.reason}${detail ? `: ${detail}` : ''}); preserve ${receipt.logFile}\n`;
+}
+
 /** True only when two `postmaster.pid` records describe the exact same postmaster generation. */
 export function matchesPostmasterIdentity(
   expected: PostmasterIdentity,
@@ -466,9 +492,11 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
 
   const lifetimeId = randomUUID();
   const pidFile = join(dataDir, 'postmaster.pid');
-  const expectedIdentity = existsSync(pidFile)
-    ? parsePostmasterPid(readFileSync(pidFile, 'utf8'))
-    : null;
+  const expectedIdentity = assertCapturedPostmasterIdentity(
+    dataDir,
+    logFile,
+    existsSync(pidFile) ? readFileSync(pidFile, 'utf8') : null
+  );
 
   let closedReceipt: ClusterStopReceipt | null = null;
 
@@ -510,7 +538,10 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
 
   /** A signal keeps its default meaning once checked stop has run. */
   const onSignal = (signal: 'SIGINT' | 'SIGTERM'): void => {
-    stopNow(false);
+    const receipt = stopNow(false);
+    if (!receipt.closed) {
+      process.stderr.write(formatFailedStopDiagnostic(receipt));
+    }
     removeHooks();
     process.kill(process.pid, signal);
   };
@@ -518,8 +549,11 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
   const onSigterm = (): void => onSignal('SIGTERM');
   const onExit = (): void => {
     const receipt = stopNow(false);
-    if (!receipt.closed && (process.exitCode === undefined || process.exitCode === 0)) {
-      process.exitCode = 1;
+    if (!receipt.closed) {
+      process.stderr.write(formatFailedStopDiagnostic(receipt));
+      if (process.exitCode === undefined || process.exitCode === 0) {
+        process.exitCode = 1;
+      }
     }
   };
 

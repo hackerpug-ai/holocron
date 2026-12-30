@@ -9,7 +9,7 @@ import {
   assertExclusiveDoorSupport,
   createLocalArchive,
   type DoorClosureReceipt,
-  type ExclusiveDoorConfig,
+  DoorOwnershipError,
   resolveExclusiveDoorOption,
   startDoor,
 } from '../../../../archive/tests/harness/door-harness.ts';
@@ -178,7 +178,7 @@ async function loadArchive(persistTo: string, url: string, blobs: BlobStore) {
 
 const Answer = z.object({ documentId: z.string(), shareToken: z.string().nullish() });
 
-type DoorTracker = {
+export type DoorTracker = {
   logs?: string;
   closureReceipt?: DoorClosureReceipt | null;
   teardownFailed: boolean;
@@ -187,12 +187,78 @@ type DoorTracker = {
 };
 
 export type WayBackWorldOptions = {
-  exclusiveDoor?: ExclusiveDoorConfig | boolean;
+  exclusiveDoor?: boolean;
   evidenceDir?: string;
 };
 
-async function stopDoorTracked(
-  door: Awaited<ReturnType<typeof startDoor>>,
+/** Preserves both the original work/boot failure and a subsequent teardown failure. */
+export function combineWorkAndTeardownErrors(workError: unknown, teardownError: unknown): unknown {
+  const workMsg = workError instanceof Error ? workError.message : String(workError);
+  const tearMsg = teardownError instanceof Error ? teardownError.message : String(teardownError);
+  return new AggregateError(
+    [workError, teardownError],
+    `work and teardown both failed: ${workMsg}; ${tearMsg}`
+  );
+}
+
+/** Runs `work` and always executes `teardown`, preserving both errors if both throw. */
+export async function runWithTrackedTeardown<T>(
+  work: () => Promise<T>,
+  teardown: () => Promise<void>
+): Promise<T> {
+  let workError: unknown;
+  let hasWorkError = false;
+  let result: T | undefined;
+  try {
+    result = await work();
+  } catch (error) {
+    workError = error;
+    hasWorkError = true;
+  }
+
+  let teardownError: unknown;
+  let hasTeardownError = false;
+  try {
+    await teardown();
+  } catch (error) {
+    teardownError = error;
+    hasTeardownError = true;
+  }
+
+  if (hasWorkError && hasTeardownError) {
+    throw combineWorkAndTeardownErrors(workError, teardownError);
+  }
+  if (hasWorkError) throw workError;
+  if (hasTeardownError) throw teardownError;
+  return result as T;
+}
+
+/** Starts a door while recording any failed-teardown state, receipt, and logs on boot failure. */
+export async function startDoorTracked<T>(
+  start: () => Promise<T>,
+  tracker?: DoorTracker
+): Promise<T> {
+  try {
+    return await start();
+  } catch (error) {
+    if (tracker && error instanceof DoorOwnershipError) {
+      if (error.teardownFailed) {
+        tracker.teardownFailed = true;
+        tracker.teardownError = error.message;
+      }
+      if (error.receipt !== undefined) {
+        tracker.closureReceipt = error.receipt;
+      }
+      if (error.doorLogs !== undefined) {
+        tracker.logs = error.doorLogs;
+      }
+    }
+    throw error;
+  }
+}
+
+export async function stopDoorTracked(
+  door: Pick<Awaited<ReturnType<typeof startDoor>>, 'stop' | 'stopChecked' | 'logs'>,
   tracker?: DoorTracker
 ): Promise<void> {
   try {
@@ -206,6 +272,9 @@ async function stopDoorTracked(
     if (tracker) {
       tracker.teardownFailed = true;
       tracker.teardownError = error instanceof Error ? error.message : String(error);
+      if (error instanceof DoorOwnershipError && error.receipt !== undefined) {
+        tracker.closureReceipt = error.receipt;
+      }
     }
     throw error;
   } finally {
@@ -230,7 +299,7 @@ async function changeArchive(
   old: Awaited<ReturnType<typeof seedOldSystem>>,
   root: string,
   visit?: (window: ArchiveWindow) => Promise<void>,
-  doorOptions?: { exclusiveDoor?: ExclusiveDoorConfig | boolean; tracker?: DoorTracker }
+  doorOptions?: { exclusiveDoor?: boolean; tracker?: DoorTracker }
 ) {
   const target = { persistTo };
   const clients = (...args: string[]) => {
@@ -251,10 +320,10 @@ async function changeArchive(
   const { windowId } = await startJournal(target);
   if (!windowId) throw new Error('No journal window');
   const exclusive = resolveExclusiveDoorOption(doorOptions?.exclusiveDoor);
-  const door = await startDoor({
-    ...target,
-    ...(exclusive !== undefined ? { exclusive } : {}),
-  });
+  const door = await startDoorTracked(
+    () => startDoor({ ...target, ...(exclusive ? { exclusive: true } : {}) }),
+    doorOptions?.tracker
+  );
   const call = async (name: string, args: Record<string, unknown>) => {
     const res = await fetch(door.url, {
       method: 'POST',
@@ -287,79 +356,84 @@ async function changeArchive(
         { filename: 'chart.png', contentType: 'image/png', dataBase64: figure.toString('base64') },
       ],
     });
-  try {
-    const saved = await call('store_document', {
-      title: 'Saved',
-      content: 'A new kingfisher note',
-    });
-    const { shareToken } = await call('share_document', { documentId: saved.documentId });
-    if (!shareToken) throw new Error('No share token');
-    await call('update_document', {
-      documentId: old.updated,
-      title: 'Updated on the archive',
-      content: 'A cormorant, second draft',
-    });
-    await call('unshare_document', { documentId: old.withdrawn });
-    const figure = Buffer.from('the figure delivered to the archive');
-    const delivered = await deliver(
-      'Delivered',
-      [
-        { title: 'Osprey count', url: 'https://example.test/osprey' },
-        { title: 'Nest map', url: 'https://example.test/nests' },
-      ],
-      figure
-    );
-    const reused = await deliver('Delivered again', [], old.heldFile.bytes);
-    clients('revoke', 'laptop');
-    if (visit) {
-      await visit({
-        persistTo,
-        windowId,
-        door: door.url,
-        key,
-        revokedKey,
+  return await runWithTrackedTeardown(
+    async () => {
+      const saved = await call('store_document', {
+        title: 'Saved',
+        content: 'A new kingfisher note',
+      });
+      const { shareToken } = await call('share_document', { documentId: saved.documentId });
+      if (!shareToken) throw new Error('No share token');
+      doorOptions?.tracker?.secrets.push(shareToken);
+      await call('update_document', {
+        documentId: old.updated,
+        title: 'Updated on the archive',
+        content: 'A cormorant, second draft',
+      });
+      await call('unshare_document', { documentId: old.withdrawn });
+      const figure = Buffer.from('the figure delivered to the archive');
+      const delivered = await deliver(
+        'Delivered',
+        [
+          { title: 'Osprey count', url: 'https://example.test/osprey' },
+          { title: 'Nest map', url: 'https://example.test/nests' },
+        ],
+        figure
+      );
+      const reused = await deliver('Delivered again', [], old.heldFile.bytes);
+      clients('revoke', 'laptop');
+      if (visit) {
+        await visit({
+          persistTo,
+          windowId,
+          door: door.url,
+          key,
+          revokedKey,
+          saved: saved.documentId,
+          savedToken: shareToken,
+          delivered: delivered.documentId,
+          figure,
+          call,
+        });
+        return;
+      }
+      await pauseArchive(target);
+      const first = join(root, 'first');
+      await collectJournal(target, first);
+
+      await resumeArchive(target);
+      await call('update_document', { documentId: saved.documentId, content: 'A pelican instead' });
+      const late = await call('store_document', {
+        title: 'Late',
+        content: 'Saved after the first',
+      });
+      clients('revoke', 'tablet');
+      await pauseArchive(target);
+      const second = join(root, 'second');
+      await collectJournal(target, second);
+
+      await resumeArchive(target);
+      await call('update_document', { documentId: old.kept, title: 'Renamed on the archive' });
+      await call('update_document', { documentId: old.imported, content: 'An imported tern' });
+      await call('update_document', { documentId: old.withdrawn, content: 'The revised puffin' });
+      await pauseArchive(target);
+      const third = join(root, 'third');
+      await collectJournal(target, third);
+      return {
+        first,
+        second,
+        third,
         saved: saved.documentId,
         savedToken: shareToken,
         delivered: delivered.documentId,
+        reused: reused.documentId,
+        late: late.documentId,
         figure,
-        call,
-      });
-      return;
-    }
-    await pauseArchive(target);
-    const first = join(root, 'first');
-    await collectJournal(target, first);
-
-    await resumeArchive(target);
-    await call('update_document', { documentId: saved.documentId, content: 'A pelican instead' });
-    const late = await call('store_document', { title: 'Late', content: 'Saved after the first' });
-    clients('revoke', 'tablet');
-    await pauseArchive(target);
-    const second = join(root, 'second');
-    await collectJournal(target, second);
-
-    await resumeArchive(target);
-    await call('update_document', { documentId: old.kept, title: 'Renamed on the archive' });
-    await call('update_document', { documentId: old.imported, content: 'An imported tern' });
-    await call('update_document', { documentId: old.withdrawn, content: 'The revised puffin' });
-    await pauseArchive(target);
-    const third = join(root, 'third');
-    await collectJournal(target, third);
-    return {
-      first,
-      second,
-      third,
-      saved: saved.documentId,
-      savedToken: shareToken,
-      delivered: delivered.documentId,
-      reused: reused.documentId,
-      late: late.documentId,
-      figure,
-      keys: { revokedKey, laterKey },
-    };
-  } finally {
-    await stopDoorTracked(door, doorOptions?.tracker);
-  }
+        keys: { revokedKey, laterKey },
+      };
+    },
+    () => stopDoorTracked(door, doorOptions?.tracker)
+  );
 }
 
 export async function dropDatabase(url: string) {
@@ -411,35 +485,17 @@ export async function withWorld(
   );
 }
 
-export type RollbackWorldOptions = {
-  /**
-   * Exclusive door ownership config for `withRollbackWorld` (F1 entry point).
-   * Always enforced fail-closed; omitting it defaults to `{}` and refuses
-   * startup rather than falling through to legacy probe or stale-group kill.
-   */
-  exclusiveDoor?: ExclusiveDoorConfig;
-  evidenceDir?: string;
-};
-
-/**
- * Resolves the F1 rollback world's exclusive door config.
- * Never returns `undefined` or `false`, ensuring `withRollbackWorld` cannot
- * fall through to legacy port availability probes or stale-group kills.
- */
-export function resolveRollbackDoorConfig(
-  exclusiveDoor?: ExclusiveDoorConfig
-): ExclusiveDoorConfig {
-  return exclusiveDoor ?? {};
-}
-
 /** Keep the local door running. Every fresh copy names this open archive window. */
 export async function withRollbackWorld(
   work: (world: RollbackWorld) => Promise<void>,
-  options: RollbackWorldOptions = {}
+  options: WayBackWorldOptions = {}
 ) {
-  const exclusive = resolveRollbackDoorConfig(options.exclusiveDoor);
-  // Fail closed at the F1 entry point before any DB, archive, probe, or spawn work.
-  assertExclusiveDoorSupport(exclusive);
+  const exclusive = resolveExclusiveDoorOption(options.exclusiveDoor);
+  // When exclusive ownership is requested (F1 proof path or HOLO_DOOR_EXCLUSIVE=1),
+  // fail closed before any DB, archive, pidfile, port probe, or spawn work.
+  if (exclusive) {
+    assertExclusiveDoorSupport();
+  }
   await withBase(
     async (base, persistTo, tracker) => {
       await changeArchive(
@@ -483,11 +539,15 @@ export async function withRehearsalWorld(
   }: {
     windowBeforeLoad?: boolean;
     beforeLoad?: (sql: Sql) => Promise<void>;
-    exclusiveDoor?: ExclusiveDoorConfig | boolean;
+    exclusiveDoor?: boolean;
     evidenceDir?: string;
   } = {}
 ) {
   const keptToken = `mcp-${randomUUID()}`;
+  const exclusive = resolveExclusiveDoorOption(exclusiveDoor);
+  if (exclusive) {
+    assertExclusiveDoorSupport();
+  }
   await withBase(
     async (base, persistTo, tracker) => {
       const operator = holo(
@@ -497,16 +557,14 @@ export async function withRehearsalWorld(
       const key = /^secret: (.+)$/m.exec(operator.stdout)?.[1];
       if (operator.status || !key) throw new Error('Cannot issue pause probe key');
       tracker.secrets.push(key);
-      const exclusive = resolveExclusiveDoorOption(exclusiveDoor);
-      const door = await startDoor({
-        persistTo,
-        ...(exclusive !== undefined ? { exclusive } : {}),
-      });
-      try {
-        await work({ ...base, persistTo, door: door.url, key, keptToken, stopDoor: door.stop });
-      } finally {
-        await stopDoorTracked(door, tracker);
-      }
+      const door = await startDoorTracked(
+        () => startDoor({ persistTo, ...(exclusive ? { exclusive: true } : {}) }),
+        tracker
+      );
+      await runWithTrackedTeardown(
+        () => work({ ...base, persistTo, door: door.url, key, keptToken, stopDoor: door.stop }),
+        () => stopDoorTracked(door, tracker)
+      );
     },
     { keptToken, windowBeforeLoad, beforeLoad, evidenceDir }
   );
@@ -536,43 +594,44 @@ async function withBase(
       secrets: keptToken ? [keptToken] : [],
     };
     const archive = await createLocalArchive();
-    try {
-      const blobs = new BlobStore(join(root, 'blobs'));
-      const old = await seedOldSystem(url, blobs, keptToken);
-      tracker.secrets.push(old.withdrawnToken);
-      if (beforeLoad) await using(url, beforeLoad);
-      if (windowBeforeLoad) await startJournal({ persistTo: archive.persistTo });
-      await loadArchive(archive.persistTo, url, blobs);
-      const withCopy: Base['withCopy'] = async (use) => {
-        const dir = join(root, `copy-${randomUUID()}`);
-        const copy = await restoreOldSide({ source: url, blobs: blobs.root, dir });
-        try {
-          return await use(copy, dir);
-        } finally {
-          await closeCopyTracked(copy, tracker);
+    await runWithTrackedTeardown(
+      async () => {
+        const blobs = new BlobStore(join(root, 'blobs'));
+        const old = await seedOldSystem(url, blobs, keptToken);
+        tracker.secrets.push(old.withdrawnToken);
+        if (beforeLoad) await using(url, beforeLoad);
+        if (windowBeforeLoad) await startJournal({ persistTo: archive.persistTo });
+        await loadArchive(archive.persistTo, url, blobs);
+        const withCopy: Base['withCopy'] = async (use) => {
+          const dir = join(root, `copy-${randomUUID()}`);
+          const copy = await restoreOldSide({ source: url, blobs: blobs.root, dir });
+          return await runWithTrackedTeardown(
+            () => use(copy, dir),
+            () => closeCopyTracked(copy, tracker)
+          );
+        };
+        await work({ ...old, url, blobs: blobs.root, root, withCopy }, archive.persistTo, tracker);
+      },
+      async () => {
+        const teardown = finalizeWayBackRoot({
+          fixtureId,
+          sourceRoot: root,
+          evidenceDir: resolveEvidenceDir(evidenceDir),
+          doorLogs: tracker.logs,
+          doorClosureReceipt: tracker.closureReceipt ?? null,
+          teardownFailed: tracker.teardownFailed,
+          teardownError: tracker.teardownError,
+          extraSecrets: tracker.secrets,
+        });
+        if (!tracker.teardownFailed && teardown.rootDeleted) {
+          archive.dispose();
         }
-      };
-      await work({ ...old, url, blobs: blobs.root, root, withCopy }, archive.persistTo, tracker);
-    } finally {
-      const teardown = finalizeWayBackRoot({
-        fixtureId,
-        sourceRoot: root,
-        evidenceDir: resolveEvidenceDir(evidenceDir),
-        doorLogs: tracker.logs,
-        doorClosureReceipt: tracker.closureReceipt ?? null,
-        teardownFailed: tracker.teardownFailed,
-        teardownError: tracker.teardownError,
-        extraSecrets: tracker.secrets,
-      });
-      if (!tracker.teardownFailed) {
-        archive.dispose();
+        if (!teardown.rootDeleted && !tracker.teardownFailed && teardown.preservedReason) {
+          throw new Error(
+            `way-back evidence retention failed (root preserved at ${root}): ${teardown.preservedReason}`
+          );
+        }
       }
-      if (!teardown.rootDeleted && !tracker.teardownFailed && teardown.preservedReason) {
-        tracker.teardownError = `way-back evidence retention failed (root preserved at ${root}): ${teardown.preservedReason}`;
-      }
-    }
-    if (!tracker.teardownFailed && tracker.teardownError) {
-      throw new Error(tracker.teardownError);
-    }
+    );
   });
 }

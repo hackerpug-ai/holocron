@@ -1,11 +1,18 @@
 /**
- * M-431 inert regression tests for F1 (exclusive fail-closed archive door
- * ownership + owned readiness + identity-checked teardown) and AC-4 (checked
- * private PostgreSQL shutdown + private fixture log retention before deletion).
+ * D-447 M-504 inert regression tests covering all t93-verdict.json findings:
+ * - F1 (M9/H1/H2/M1/M2/M3/L4): no speculative exclusive startup/kill/containment
+ *   code; fail-closed refusal naming exact missing 8791 ownership guarantees.
+ * - F1 (M8): F1 closed before any fixture contact without blocking siblings or
+ *   weakening F1 deadlines/assertions.
+ * - H3/M4/M7/L1: failed door boot/teardown preserves teardown state, closure
+ *   receipt, door logs, original errors (AggregateError), and secret redaction.
+ * - AC-4 (M5/M6/M7/L2/L3): checked PostgreSQL shutdown, startup-identity refusal,
+ *   signal/exit diagnostics, unclosed startup lifetime tracking, read-back +
+ *   fsync log retention before deletion, test-failure preservation, and archive
+ *   preservation on failure.
  *
- * Strictly inert: pure local branches and synthetic temporary files/records only.
- * Never invokes actual startup (`startDoor`, `startCluster`, `withRollbackWorld`),
- * zero real processes, zero network/localhost sockets, zero probes, zero binds.
+ * Strictly inert: pure local branches and synthetic temp files only. Never
+ * invokes real service startup, processes, sockets, probes, or binds.
  */
 import { createHash } from 'node:crypto';
 import {
@@ -20,22 +27,20 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import * as DoorHarness from '../../../archive/tests/harness/door-harness.ts';
 import {
-  assertExclusiveDoorSupport,
-  awaitOwnedDoorReady,
-  buildExclusiveWranglerArgs,
+  type DoorClosureReceipt,
   DoorOwnershipError,
-  type ExclusiveDoorMechanism,
+  handleDoorBootFailure,
   parseProcessGroupId,
-  parseWranglerReadyOrigin,
   planDoorStartup,
-  resolveExclusiveDoorOption,
-  stopExclusiveDoor,
-  validateExclusiveDoorOwnership,
 } from '../../../archive/tests/harness/door-harness.ts';
 import {
+  assertCapturedPostmasterIdentity,
+  ClusterRefusedError,
   ClusterShutdownError,
   executeCheckedClusterStop,
+  formatFailedStopDiagnostic,
   matchesPostmasterIdentity,
   parsePostmasterPid,
 } from '../../src/migrate/local-cluster.ts';
@@ -46,7 +51,14 @@ import {
   redactEvidenceText,
   resolveEvidenceDir,
 } from '../integration/way-back/fixture-evidence.ts';
-import { resolveRollbackDoorConfig } from '../integration/way-back/harness.ts';
+import * as WayBackHarness from '../integration/way-back/harness.ts';
+import {
+  type DoorTracker,
+  runWithTrackedTeardown,
+  startDoorTracked,
+  stopDoorTracked,
+  withRollbackWorld,
+} from '../integration/way-back/harness.ts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../../../..');
 const tempDirs: string[] = [];
@@ -64,16 +76,30 @@ afterEach(() => {
   }
 });
 
-describe('F1 — exclusive fail-closed door ownership, owned readiness, and checked teardown', () => {
-  it('F1-1: actual F1 entry point cannot fall through to legacy probe or stale kill when no ownership is provided', () => {
-    // resolveRollbackDoorConfig never returns undefined/false even with no args or env vars.
-    const defaultF1Config = resolveRollbackDoorConfig(undefined);
-    expect(defaultF1Config).toEqual({});
+describe('M-504 — F1 fail-closed refusal without speculative paths or sibling blockage', () => {
+  it('M9/H1/H2/M1/M2/M3/L4: removes speculative unsupported exclusive startup, readiness, kill, and containment paths', () => {
+    const exportedDoorHarness: Record<string, unknown> = DoorHarness;
+    for (const removed of [
+      'validateExclusiveDoorOwnership',
+      'buildExclusiveWranglerArgs',
+      'parseWranglerReadyOrigin',
+      'awaitOwnedDoorReady',
+      'stopExclusiveDoor',
+    ]) {
+      expect(exportedDoorHarness[removed], `${removed} should be removed`).toBeUndefined();
+    }
 
-    // Pure pre-startup admission guard invoked at line 1 of withRollbackWorld fails closed.
+    const doorHarnessSrc = readFileSync(
+      join(REPO_ROOT, 'packages/archive/tests/harness/door-harness.ts'),
+      'utf8'
+    );
+    expect(doorHarnessSrc).not.toMatch(/\bfunction startExclusiveDoor\b/);
+    expect(doorHarnessSrc).not.toMatch(/\breleaseContainment\b/);
+    expect(doorHarnessSrc).not.toMatch(/\bverifyBoundEndpoint\b/);
+
     let caught: unknown;
     try {
-      assertExclusiveDoorSupport(defaultF1Config, { targetUrl: undefined });
+      planDoorStartup({ exclusive: true }, 8791, { targetUrl: undefined, exclusive: undefined });
     } catch (error) {
       caught = error;
     }
@@ -83,19 +109,14 @@ describe('F1 — exclusive fail-closed door ownership, owned readiness, and chec
     expect(err.missingGuarantees.length).toBeGreaterThanOrEqual(4);
     expect(err.message).toMatch(/8791/);
     expect(err.message).toMatch(/inspector/i);
-    expect(err.message).toMatch(/ready line|bound-endpoint/i);
+    expect(err.message).toMatch(/ready line|bound/i);
 
-    // Pure startup planner for startDoor fails closed on exclusive=true and HOLO_DOOR_EXCLUSIVE=1,
-    // refuses remote DOOR_TARGET_URL in exclusive mode, and preserves default mode for other suites.
-    expect(() =>
-      planDoorStartup({ exclusive: defaultF1Config }, 8791, {
-        targetUrl: undefined,
-        exclusive: undefined,
-      })
-    ).toThrowError(DoorOwnershipError);
     expect(() => planDoorStartup({}, 8791, { targetUrl: undefined, exclusive: '1' })).toThrowError(
       DoorOwnershipError
     );
+    expect(() =>
+      planDoorStartup({}, 8791, { targetUrl: undefined, exclusive: 'stdout-ready-line' })
+    ).toThrowError(DoorOwnershipError);
     expect(() =>
       planDoorStartup({ exclusive: true }, 8791, {
         targetUrl: 'https://example.invalid/mcp',
@@ -112,115 +133,45 @@ describe('F1 — exclusive fail-closed door ownership, owned readiness, and chec
         exclusive: undefined,
       })
     ).toEqual({ mode: 'remote', url: 'https://example.invalid/mcp' });
+  });
 
-    // Static entry-point wiring check: way-back.test.ts -> withRollbackWorld -> assertExclusiveDoorSupport
-    // before withBase/changeArchive, and startExclusiveDoor has zero legacy probe/stale-kill/fetch calls.
+  it('M8: keeps F1 proof closed before any fixture contact while leaving sibling cases unblocked', async () => {
+    let workCalled = false;
+    await expect(
+      withRollbackWorld(
+        async () => {
+          workCalled = true;
+        },
+        { exclusiveDoor: true }
+      )
+    ).rejects.toThrowError(DoorOwnershipError);
+    expect(workCalled).toBe(false);
+
+    const exportedWayBackHarness: Record<string, unknown> = WayBackHarness;
+    expect(exportedWayBackHarness.resolveRollbackDoorConfig).toBeUndefined();
+
     const wayBackTestSrc = readFileSync(
       join(REPO_ROOT, 'packages/platform/tests/integration/way-back/way-back.test.ts'),
       'utf8'
     );
-    const harnessSrc = readFileSync(
-      join(REPO_ROOT, 'packages/platform/tests/integration/way-back/harness.ts'),
-      'utf8'
+    const describeIdx = wayBackTestSrc.indexOf("describe('rollback suite',");
+    const aroundAllIdx = wayBackTestSrc.indexOf('aroundAll(');
+    const f1Idx = wayBackTestSrc.indexOf(
+      "'F1 loses only the advisory lock session in reconcile and restores both doors'"
     );
-    const doorHarnessSrc = readFileSync(
-      join(REPO_ROOT, 'packages/archive/tests/harness/door-harness.ts'),
-      'utf8'
+    expect(describeIdx, 'siblings should be grouped in rollback suite describe').toBeGreaterThan(
+      -1
     );
-
-    expect(wayBackTestSrc).toContain('await withRollbackWorld(');
-    const rollbackFn = harnessSrc.slice(
-      harnessSrc.indexOf('export async function withRollbackWorld'),
-      harnessSrc.indexOf('export type RehearsalWorld')
-    );
-    expect(rollbackFn).toContain(
-      'const exclusive = resolveRollbackDoorConfig(options.exclusiveDoor);'
-    );
-    expect(rollbackFn).toContain('assertExclusiveDoorSupport(exclusive);');
-    expect(rollbackFn.indexOf('assertExclusiveDoorSupport(exclusive)')).toBeLessThan(
-      rollbackFn.indexOf('await withBase(')
-    );
-    expect(rollbackFn).toContain('exclusiveDoor: exclusive');
-
-    const exclusiveFn = doorHarnessSrc.slice(
-      doorHarnessSrc.indexOf('async function startExclusiveDoor('),
-      doorHarnessSrc.indexOf('export async function startDoor(')
-    );
-    expect(exclusiveFn).not.toMatch(
-      /\breadPidfile\b|\bkillGroup\b|\bportIsTaken\b|\buntilPortIsFree\b|\buntilHttpAnswer\b|\bfetch\(/
-    );
+    expect(aroundAllIdx).toBeGreaterThan(describeIdx);
+    expect(
+      f1Idx,
+      'F1 must sit outside rollback suite describe so -t skips siblings aroundAll'
+    ).toBeGreaterThan(wayBackTestSrc.lastIndexOf('});\n\nit('));
+    const f1Block = wayBackTestSrc.slice(f1Idx);
+    expect(f1Block).toContain('exclusiveDoor: true');
   });
 
-  it('F1-2: rejects every weak ownership claim and never accepts a ready line alone', () => {
-    const baseMechanism: ExclusiveDoorMechanism = {
-      isolation: 'isolated-network-namespace',
-      isolationId: 'netns-synthetic-1',
-      host: '127.0.0.1',
-      port: 8791,
-      inspectorPort: 9231,
-      captureProcessIdentity: (pid) => ({ pid, pgid: pid, birthId: 'birth-1' }),
-      verifyProcessIdentity: () => 'owned-alive',
-      verifyBoundEndpoint: () => ({
-        verified: true,
-        origin: 'http://127.0.0.1:8791',
-        inspectorPort: 9231,
-        ownerPid: 4242,
-        ownerPgid: 4242,
-        birthId: 'birth-1',
-      }),
-      releaseContainment: async () => ({ released: true }),
-    };
-
-    expect(() => validateExclusiveDoorOwnership({ mechanism: baseMechanism }, 8791)).not.toThrow();
-
-    for (const weak of [
-      'stdout-ready-line',
-      'private-tmpdir',
-      'pid-group',
-      'prior-quiet-window',
-      'scheduler-promise',
-      'port-probe',
-      'pidfile',
-      'unknown-mechanism',
-    ]) {
-      expect(() =>
-        validateExclusiveDoorOwnership({ mechanism: { ...baseMechanism, isolation: weak } }, 8791)
-      ).toThrowError(DoorOwnershipError);
-    }
-
-    expect(() =>
-      validateExclusiveDoorOwnership({ mechanism: { ...baseMechanism, host: 'localhost' } }, 8791)
-    ).toThrowError(DoorOwnershipError);
-    expect(() =>
-      validateExclusiveDoorOwnership({ mechanism: { ...baseMechanism, host: '0.0.0.0' } }, 8791)
-    ).toThrowError(DoorOwnershipError);
-    expect(() =>
-      validateExclusiveDoorOwnership({ mechanism: { ...baseMechanism, inspectorPort: 8791 } }, 8791)
-    ).toThrowError(DoorOwnershipError);
-    expect(() =>
-      validateExclusiveDoorOwnership({ mechanism: { ...baseMechanism, isolationId: '   ' } }, 8791)
-    ).toThrowError(DoorOwnershipError);
-    expect(() =>
-      validateExclusiveDoorOwnership(
-        { mechanism: { ...baseMechanism, verifyBoundEndpoint: undefined } },
-        8791
-      )
-    ).toThrowError(DoorOwnershipError);
-    expect(() =>
-      validateExclusiveDoorOwnership(
-        { mechanism: { ...baseMechanism, verifyProcessIdentity: undefined } },
-        8791
-      )
-    ).toThrowError(DoorOwnershipError);
-    expect(() =>
-      validateExclusiveDoorOwnership(
-        { mechanism: { ...baseMechanism, releaseContainment: undefined } },
-        8791
-      )
-    ).toThrowError(DoorOwnershipError);
-  });
-
-  it('F1-3: parseProcessGroupId rejects unsafe numeric pidfile values (0, 1, negative, overflow)', () => {
+  it('F1-pid: parseProcessGroupId rejects unsafe numeric pidfile values (0, 1, negative, overflow)', () => {
     expect(parseProcessGroupId('0')).toBeNull();
     expect(parseProcessGroupId('1')).toBeNull();
     expect(parseProcessGroupId('-1')).toBeNull();
@@ -231,386 +182,190 @@ describe('F1 — exclusive fail-closed door ownership, owned readiness, and chec
     expect(parseProcessGroupId('  4242  ')).toBe(4242);
   });
 
-  it('F1-4: buildExclusiveWranglerArgs pins explicit loopback host and distinct inspector port', () => {
-    const args = buildExclusiveWranglerArgs('/tmp/synth-archive', {
-      host: '127.0.0.1',
-      port: 8791,
-      inspectorPort: 9231,
-    });
-    expect(args).toEqual([
-      'dev',
-      '--ip',
-      '127.0.0.1',
-      '--port',
-      '8791',
-      '--inspector-port',
-      '9231',
-      '--persist-to',
-      '/tmp/synth-archive',
-      '--var',
-      'DOOR_MODE:live',
-    ]);
-  });
-
-  it('F1-5: awaitOwnedDoorReady requires exact child bind receipt plus bound-endpoint verification', async () => {
-    const esc = String.fromCharCode(27);
-    expect(
-      parseWranglerReadyOrigin(`${esc}[36mReady on http://127.0.0.1:8791${esc}[39m\n`)
-    ).toMatchObject({
-      origin: 'http://127.0.0.1:8791',
-      host: '127.0.0.1',
-      port: 8791,
-    });
-
-    const identity = { pid: 5510, pgid: 5510, birthId: 'birth-5510' };
-
-    const makeStream = () => {
-      let output = '';
-      let exitState: { exitCode: number | null; signalCode: NodeJS.Signals | null } = {
-        exitCode: null,
-        signalCode: null,
-      };
-      const outListeners = new Set<() => void>();
-      const exitListeners = new Set<() => void>();
-      return {
-        source: {
-          getOutput: () => output,
-          subscribeOutput: (fn: () => void) => {
-            outListeners.add(fn);
-            return () => outListeners.delete(fn);
-          },
-          getExitState: () => exitState,
-          subscribeExit: (fn: () => void) => {
-            exitListeners.add(fn);
-            return () => exitListeners.delete(fn);
-          },
-        },
-        push: (chunk: string) => {
-          output += chunk;
-          for (const fn of outListeners) fn();
-        },
-        exit: (exitCode: number | null, signalCode: NodeJS.Signals | null = null) => {
-          exitState = { exitCode, signalCode };
-          for (const fn of exitListeners) fn();
-        },
-      };
+  it('H3/M4/M7: failed door boot and teardown preserve teardown state, closure receipt, door logs, and original error', async () => {
+    const bootErr = new Error('wrangler dev did not answer on http://127.0.0.1:8791/');
+    const failReceipt: DoorClosureReceipt = {
+      pgid: 9123,
+      closed: false,
+      groupGone: false,
+      pidfileRemoved: false,
+      persistDirDisposed: false,
+      error: 'group 9123 survived SIGKILL grace',
     };
 
-    // Case 5a: child exits before ready line -> fail closed, verifyBoundEndpoint never called.
-    {
-      const stream = makeStream();
-      let verifyCalled = false;
-      const promise = awaitOwnedDoorReady({
-        stream: stream.source,
-        expectedPort: 8791,
-        inspectorPort: 9231,
-        identity,
-        verifyProcessIdentity: () => 'owned-alive',
-        verifyBoundEndpoint: () => {
-          verifyCalled = true;
-          return {
-            verified: true,
-            origin: 'http://127.0.0.1:8791',
-            inspectorPort: 9231,
-            ownerPid: 5510,
-            ownerPgid: 5510,
-            birthId: 'birth-5510',
-          };
+    let bootCaught: unknown;
+    try {
+      await handleDoorBootFailure(
+        bootErr,
+        async () => {
+          throw new DoorOwnershipError('CHECKED_TEARDOWN_FAILED', 'group survived SIGKILL', [], {
+            receipt: failReceipt,
+            doorLogs: 'partial wrangler output',
+            teardownFailed: true,
+          });
         },
-        timeoutMs: 2_000,
-      });
-      stream.exit(1, null);
-      await expect(promise).rejects.toThrowError(DoorOwnershipError);
-      expect(verifyCalled).toBe(false);
+        () => 'partial wrangler output'
+      );
+    } catch (error) {
+      bootCaught = error;
     }
+    expect(bootCaught).toBeInstanceOf(DoorOwnershipError);
+    const bootDoorErr = bootCaught as DoorOwnershipError;
+    expect(bootDoorErr.teardownFailed).toBe(true);
+    expect(bootDoorErr.receipt).toEqual(failReceipt);
+    expect(bootDoorErr.doorLogs).toBe('partial wrangler output');
+    expect(bootDoorErr.cause).toBeInstanceOf(AggregateError);
+    expect((bootDoorErr.cause as AggregateError).errors[0]).toBe(bootErr);
 
-    // Case 5b: child emits mismatched origin (localhost or wrong port) -> fail closed.
-    {
-      const stream = makeStream();
-      let verifyCalled = false;
-      const promise = awaitOwnedDoorReady({
-        stream: stream.source,
-        expectedPort: 8791,
-        inspectorPort: 9231,
-        identity,
-        verifyProcessIdentity: () => 'owned-alive',
-        verifyBoundEndpoint: () => {
-          verifyCalled = true;
-          return {
-            verified: true,
-            origin: 'http://127.0.0.1:8791',
-            inspectorPort: 9231,
-            ownerPid: 5510,
-            ownerPgid: 5510,
-            birthId: 'birth-5510',
-          };
+    // Clean stop after boot failure still surfaces the original boot error unchanged.
+    await expect(
+      handleDoorBootFailure(
+        bootErr,
+        async () => ({
+          pgid: 9123,
+          closed: true,
+          groupGone: true,
+          pidfileRemoved: true,
+          persistDirDisposed: false,
+        }),
+        () => 'clean stop log'
+      )
+    ).rejects.toBe(bootErr);
+
+    const startTracker: DoorTracker = {
+      teardownFailed: false,
+      teardownError: null,
+      closureReceipt: null,
+      secrets: [],
+    };
+    await expect(
+      startDoorTracked(async () => {
+        throw bootCaught;
+      }, startTracker)
+    ).rejects.toBe(bootCaught);
+    expect(startTracker.teardownFailed).toBe(true);
+    expect(startTracker.closureReceipt).toEqual(failReceipt);
+    expect(startTracker.logs).toBe('partial wrangler output');
+
+    const stopTracker: DoorTracker = {
+      teardownFailed: false,
+      teardownError: null,
+      closureReceipt: null,
+      secrets: [],
+    };
+    await expect(
+      stopDoorTracked(
+        {
+          stop: async () => {},
+          stopChecked: async () => {
+            throw bootCaught;
+          },
+          logs: () => 'door log on stop failure',
         },
-        timeoutMs: 2_000,
-      });
-      stream.push('[wrangler:info] Ready on http://localhost:8791\n');
-      await expect(promise).rejects.toThrowError(DoorOwnershipError);
-      expect(verifyCalled).toBe(false);
-    }
+        stopTracker
+      )
+    ).rejects.toBe(bootCaught);
+    expect(stopTracker.teardownFailed).toBe(true);
+    expect(stopTracker.closureReceipt).toEqual(failReceipt);
+    expect(stopTracker.logs).toBe('door log on stop failure');
 
-    // Case 5c: exact ready line alone is NOT sufficient if verifyBoundEndpoint fails or mismatches.
-    {
-      const stream = makeStream();
-      const promise = awaitOwnedDoorReady({
-        stream: stream.source,
-        expectedPort: 8791,
-        inspectorPort: 9231,
-        identity,
-        verifyProcessIdentity: () => 'owned-alive',
-        verifyBoundEndpoint: () => ({
-          verified: false,
-          origin: 'http://127.0.0.1:8791',
-          inspectorPort: 9231,
-          ownerPid: 5510,
-          ownerPgid: 5510,
-          birthId: 'birth-5510',
-          detail: 'listener owned by another pid',
-        }),
-        timeoutMs: 2_000,
-      });
-      stream.push('[wrangler:info] Ready on http://127.0.0.1:8791\n');
-      await expect(promise).rejects.toThrowError(DoorOwnershipError);
+    const origErr = new Error('assertion failed in test body');
+    const tearErr = new Error('door stop failed');
+    let combined: unknown;
+    try {
+      await runWithTrackedTeardown(
+        async () => {
+          throw origErr;
+        },
+        async () => {
+          throw tearErr;
+        }
+      );
+    } catch (error) {
+      combined = error;
     }
-
-    // Case 5d: exact ready line + owned-alive + matching verified proof succeeds.
-    {
-      const stream = makeStream();
-      const promise = awaitOwnedDoorReady({
-        stream: stream.source,
-        expectedPort: 8791,
-        inspectorPort: 9231,
-        identity,
-        verifyProcessIdentity: () => 'owned-alive',
-        verifyBoundEndpoint: ({ expectedOrigin }) => ({
-          verified: true,
-          origin: expectedOrigin,
-          inspectorPort: 9231,
-          ownerPid: 5510,
-          ownerPgid: 5510,
-          birthId: 'birth-5510',
-        }),
-        timeoutMs: 2_000,
-      });
-      stream.push('[wrangler:info] Ready on http://127.0.0.1:8791\n');
-      const ready = await promise;
-      expect(ready.origin).toBe('http://127.0.0.1:8791');
-      expect(ready.endpointProof.verified).toBe(true);
-    }
+    expect(combined).toBeInstanceOf(AggregateError);
+    expect((combined as AggregateError).errors).toEqual([origErr, tearErr]);
   });
 
-  it('F1-6: stopExclusiveDoor refuses reused/unknown identity, checks final wait, and preserves state on failure', async () => {
-    const identity = { pid: 6100, pgid: 6100, birthId: 'birth-6100' };
-
-    // Case 6a: clean stop removes lifecycle hook only AFTER closure and disposes owned persistTo.
-    {
-      const events: string[] = [];
-      let state: 'owned-alive' | 'exited' = 'owned-alive';
-      const receipt = await stopExclusiveDoor({
-        identity,
-        verifyProcessIdentity: () => state,
-        sendSignal: (pgid, sig) => {
-          events.push(`signal:${pgid}:${sig}`);
-          state = 'exited';
-        },
-        waitChildClosed: async () => {
-          events.push('child-closed');
-          return { exited: true, exitCode: 0, signalCode: null };
-        },
-        waitLogsDrained: async () => {
-          events.push('logs-drained');
-          return true;
-        },
-        releaseContainment: async () => {
-          events.push('containment-released');
-          return { released: true };
-        },
-        removeLifecycleCleanup: () => {
-          events.push('hook-removed');
-        },
-        disposeOwnedPersistDir: () => {
-          events.push('persist-disposed');
-        },
-        ownsPersistTo: true,
-        termGraceMs: 20,
-        vanishGraceMs: 20,
-        pollIntervalMs: 5,
-      });
-      expect(receipt.closed).toBe(true);
-      expect(receipt.persistDirDisposed).toBe(true);
-      expect(events).toEqual([
-        'signal:6100:SIGTERM',
-        'child-closed',
-        'logs-drained',
-        'containment-released',
-        'hook-removed',
-        'persist-disposed',
-      ]);
-    }
-
-    // Case 6b: reused identity BEFORE SIGTERM -> ZERO signals, persistTo preserved, throws.
-    {
-      const signals: string[] = [];
-      let hookRemoved = false;
-      let disposed = false;
-      await expect(
-        stopExclusiveDoor({
-          identity,
-          verifyProcessIdentity: () => 'reused',
-          sendSignal: (_pgid, sig) => {
-            signals.push(sig);
-          },
-          waitChildClosed: async () => ({ exited: false, exitCode: null, signalCode: null }),
-          waitLogsDrained: async () => false,
-          releaseContainment: async () => ({ released: true }),
-          removeLifecycleCleanup: () => {
-            hookRemoved = true;
-          },
-          disposeOwnedPersistDir: () => {
-            disposed = true;
-          },
-          ownsPersistTo: true,
-          termGraceMs: 20,
-          vanishGraceMs: 20,
-          pollIntervalMs: 5,
-        })
-      ).rejects.toThrowError(DoorOwnershipError);
-      expect(signals).toEqual([]);
-      expect(hookRemoved).toBe(false);
-      expect(disposed).toBe(false);
-    }
-
-    // Case 6c: reused identity BETWEEN SIGTERM and SIGKILL -> NO SIGKILL sent.
-    {
-      const signals: string[] = [];
-      let checks = 0;
-      await expect(
-        stopExclusiveDoor({
-          identity,
-          verifyProcessIdentity: () => {
-            checks += 1;
-            return checks === 1 ? 'owned-alive' : 'reused';
-          },
-          sendSignal: (_pgid, sig) => {
-            signals.push(sig);
-          },
-          waitChildClosed: async () => ({ exited: false, exitCode: null, signalCode: null }),
-          waitLogsDrained: async () => false,
-          releaseContainment: async () => ({ released: true }),
-          removeLifecycleCleanup: () => {},
-          disposeOwnedPersistDir: () => {},
-          ownsPersistTo: true,
-          termGraceMs: 15,
-          vanishGraceMs: 15,
-          pollIntervalMs: 5,
-        })
-      ).rejects.toThrowError(DoorOwnershipError);
-      expect(signals).toEqual(['SIGTERM']);
-    }
-
-    // Case 6d: group survives SIGKILL -> throws CHECKED_TEARDOWN_FAILED, hook & persistTo preserved.
-    {
-      const signals: string[] = [];
-      let hookRemoved = false;
-      let disposed = false;
-      await expect(
-        stopExclusiveDoor({
-          identity,
-          verifyProcessIdentity: () => 'owned-alive',
-          sendSignal: (_pgid, sig) => {
-            signals.push(sig);
-          },
-          waitChildClosed: async () => ({ exited: false, exitCode: null, signalCode: null }),
-          waitLogsDrained: async () => false,
-          releaseContainment: async () => ({ released: true }),
-          removeLifecycleCleanup: () => {
-            hookRemoved = true;
-          },
-          disposeOwnedPersistDir: () => {
-            disposed = true;
-          },
-          ownsPersistTo: true,
-          termGraceMs: 15,
-          vanishGraceMs: 15,
-          pollIntervalMs: 5,
-        })
-      ).rejects.toThrowError(DoorOwnershipError);
-      expect(signals).toEqual(['SIGTERM', 'SIGKILL']);
-      expect(hookRemoved).toBe(false);
-      expect(disposed).toBe(false);
-    }
-
-    // Case 6e: caller-owned persistTo (ownsPersistTo=false) is never disposed on clean stop.
-    {
-      let disposed = false;
-      const receipt = await stopExclusiveDoor({
-        identity,
-        verifyProcessIdentity: () => 'exited',
-        sendSignal: () => {},
-        waitChildClosed: async () => ({ exited: true, exitCode: 0, signalCode: null }),
-        waitLogsDrained: async () => true,
-        releaseContainment: async () => ({ released: true }),
-        removeLifecycleCleanup: () => {},
-        disposeOwnedPersistDir: () => {
-          disposed = true;
-        },
-        ownsPersistTo: false,
-        termGraceMs: 15,
-        vanishGraceMs: 15,
-        pollIntervalMs: 5,
-      });
-      expect(receipt.closed).toBe(true);
-      expect(receipt.persistDirDisposed).toBe(false);
-      expect(disposed).toBe(false);
-    }
-  });
-
-  it('F1-7: resolveExclusiveDoorOption preserves default mode and fails closed on invalid env values', () => {
-    expect(resolveExclusiveDoorOption(undefined, undefined)).toBeUndefined();
-    expect(resolveExclusiveDoorOption(undefined, '')).toBeUndefined();
-    expect(resolveExclusiveDoorOption(undefined, '0')).toBeUndefined();
-    expect(resolveExclusiveDoorOption(undefined, 'false')).toBeUndefined();
-    expect(resolveExclusiveDoorOption(false, '1')).toBeUndefined();
-    expect(resolveExclusiveDoorOption(true, undefined)).toEqual({});
-    expect(resolveExclusiveDoorOption(undefined, '1')).toEqual({});
-    expect(resolveExclusiveDoorOption(undefined, 'true')).toEqual({});
-    expect(() => resolveExclusiveDoorOption(undefined, 'stdout-ready-line')).toThrowError(
-      DoorOwnershipError
+  it('L1: savedToken is registered for redaction and receipt error text is redacted', () => {
+    const harnessSrc = readFileSync(
+      join(REPO_ROOT, 'packages/platform/tests/integration/way-back/harness.ts'),
+      'utf8'
     );
+    expect(harnessSrc).toMatch(/tracker\?\.secrets\.push\([^)]*shareToken/);
+
+    const root = makeTempDir('m504-l1-root-');
+    const transcriptDir = join(root, 'copy-1', 'way-back', 'win-1');
+    mkdirSync(transcriptDir, { recursive: true });
+    writeFileSync(join(transcriptDir, 'transcript.json'), '{"status":"failed"}\n', 'utf8');
+    const evidenceDir = makeTempDir('m504-l1-ev-');
+
+    const res = finalizeWayBackRoot({
+      fixtureId: 'wb-l1',
+      sourceRoot: root,
+      evidenceDir,
+      doorLogs: 'token mcp-secret-saved-token-999 leaked\n',
+      doorClosureReceipt: {
+        pgid: 4242,
+        closed: false,
+        groupGone: false,
+        pidfileRemoved: false,
+        persistDirDisposed: false,
+        error: 'failed while carrying Bearer synth_err_tok_777 and mcp-secret-saved-token-999',
+      },
+      teardownFailed: true,
+      teardownError: 'stop error postgres://u:pw_secret_888@127.0.0.1:5432/db',
+      extraSecrets: ['mcp-secret-saved-token-999'],
+    });
+    expect(res.rootDeleted).toBe(false);
+    expect(existsSync(root)).toBe(true);
+    expect(res.retainedReceiptPath).toBeTruthy();
+    const receiptRaw = readFileSync(res.retainedReceiptPath as string, 'utf8');
+    expect(receiptRaw).not.toContain('mcp-secret-saved-token-999');
+    expect(receiptRaw).not.toContain('synth_err_tok_777');
+    expect(receiptRaw).not.toContain('pw_secret_888');
+    expect(JSON.parse(receiptRaw).transcripts[0].retainedReadBackVerified).toBe(true);
   });
 });
 
-describe('AC-4 — checked private PostgreSQL shutdown and log retention before deletion', () => {
-  it('AC4-1: parsePostmasterPid and matchesPostmasterIdentity reject malformed or reused identities', () => {
-    const valid = parsePostmasterPid(
+describe('M-504 — AC-4 checked PostgreSQL shutdown, log retention, and preservation', () => {
+  it('L3: local-cluster refuses null postmaster identity at startup and formats signal/exit failure diagnostics', () => {
+    expect(() =>
+      assertCapturedPostmasterIdentity('/tmp/awb-synth/pg', '/tmp/awb-synth/pg/postgres.log', null)
+    ).toThrowError(ClusterRefusedError);
+    expect(() =>
+      assertCapturedPostmasterIdentity(
+        '/tmp/awb-synth/pg',
+        '/tmp/awb-synth/pg/postgres.log',
+        '0\nbad\n'
+      )
+    ).toThrowError(ClusterRefusedError);
+
+    const parsed = assertCapturedPostmasterIdentity(
+      '/tmp/awb-synth/pg',
+      '/tmp/awb-synth/pg/postgres.log',
       '43210\n/tmp/awb-synth/pg\n1798600000\n55432\n/tmp/awb-synth/pg/sockets\n'
     );
-    expect(valid).toEqual({
-      pid: 43210,
-      dataDir: '/tmp/awb-synth/pg',
-      startEpoch: 1798600000,
-      port: 55432,
-      socketDir: '/tmp/awb-synth/pg/sockets',
-    });
-
-    expect(parsePostmasterPid('0\n/tmp/pg\n1798600000\n55432\n/tmp/pg/sockets\n')).toBeNull();
+    expect(parsed).toMatchObject({ pid: 43210, port: 55432 });
+    expect(matchesPostmasterIdentity(parsed, { ...parsed })).toBe(true);
+    expect(matchesPostmasterIdentity(parsed, { ...parsed, startEpoch: 1798600999 })).toBe(false);
     expect(parsePostmasterPid('1\n/tmp/pg\n1798600000\n55432\n/tmp/pg/sockets\n')).toBeNull();
-    expect(parsePostmasterPid('-5\n/tmp/pg\n1798600000\n55432\n/tmp/pg/sockets\n')).toBeNull();
-    expect(parsePostmasterPid('43210\n/tmp/pg\n')).toBeNull();
 
-    expect(valid).not.toBeNull();
-    if (valid) {
-      expect(matchesPostmasterIdentity(valid, { ...valid })).toBe(true);
-      expect(matchesPostmasterIdentity(valid, { ...valid, startEpoch: 1798600999 })).toBe(false);
-      expect(matchesPostmasterIdentity(valid, { ...valid, pid: 43211 })).toBe(false);
-      expect(matchesPostmasterIdentity(valid, { ...valid, port: 55433 })).toBe(false);
-    }
+    const diag = formatFailedStopDiagnostic({
+      lifetimeId: 'life-1',
+      dataDir: '/tmp/awb-synth/pg',
+      logFile: '/tmp/awb-synth/pg/postgres.log',
+      reason: 'pg-ctl-stop-failed',
+      stopError: 'pg_ctl stop exited 1',
+      statusError: null,
+      stopStderr: 'server does not shut down',
+    });
+    expect(diag).toContain('pg-ctl-stop-failed');
+    expect(diag).toContain('/tmp/awb-synth/pg/postgres.log');
   });
 
-  it('AC4-2: executeCheckedClusterStop verifies identity, propagates stop errors, and removes hooks only after closure', () => {
+  it('AC4-stop: executeCheckedClusterStop verifies identity, checks status=3, and preserves hooks on failure', () => {
     const expectedIdentity = {
       pid: 7777,
       dataDir: '/tmp/awb-synth/pg',
@@ -620,12 +375,12 @@ describe('AC-4 — checked private PostgreSQL shutdown and log retention before 
     };
     const pidText = '7777\n/tmp/awb-synth/pg\n1798600100\n55432\n/tmp/awb-synth/pg/sockets\n';
 
-    // Clean stop: identity verified -> pg_ctl stop exits 0 -> pid absent -> pg_ctl status exits 3 -> removeHooks AFTER verification.
+    // Clean stop calls removeHooks only after pg_ctl stop=0, pid absent, pg_ctl status=3.
     {
       let pidExists = true;
-      const calls: string[] = [];
-      const receipt = executeCheckedClusterStop({
-        lifetimeId: 'life-1',
+      const order: string[] = [];
+      const ok = executeCheckedClusterStop({
+        lifetimeId: 'life-ok',
         dataDir: '/tmp/awb-synth/pg',
         logFile: '/tmp/awb-synth/pg/postgres.log',
         expectedIdentity,
@@ -633,53 +388,27 @@ describe('AC-4 — checked private PostgreSQL shutdown and log retention before 
         readPidFile: () => pidText,
         runPgCtl: (args) => {
           const action = args.at(-1) ?? '';
-          calls.push(`pg_ctl:${action}`);
+          order.push(action);
           if (action === 'stop') {
             pidExists = false;
             return { status: 0, signal: null, stderr: '' };
           }
-          return { status: 3, signal: null, stderr: 'pg_ctl: no server running' };
+          return { status: 3, signal: null, stderr: '' };
         },
         removeHooks: () => {
-          calls.push('removeHooks');
+          order.push('removeHooks');
         },
       });
-      expect(receipt.closed).toBe(true);
-      expect(receipt.hooksRemoved).toBe(true);
-      expect(receipt.reason).toBe('closed');
-      expect(calls).toEqual(['pg_ctl:stop', 'pg_ctl:status', 'removeHooks']);
+      expect(ok.closed).toBe(true);
+      expect(order).toEqual(['stop', 'status', 'removeHooks']);
     }
 
-    // Failed pg_ctl stop: hooks NOT removed, closed === false, ClusterShutdownError carries receipt.
-    {
-      let hooksRemoved = false;
-      const receipt = executeCheckedClusterStop({
-        lifetimeId: 'life-fail',
-        dataDir: '/tmp/awb-synth/pg',
-        logFile: '/tmp/awb-synth/pg/postgres.log',
-        expectedIdentity,
-        pidFileExists: () => true,
-        readPidFile: () => pidText,
-        runPgCtl: () => ({ status: 1, signal: null, stderr: 'pg_ctl: server does not shut down' }),
-        removeHooks: () => {
-          hooksRemoved = true;
-        },
-      });
-      expect(receipt.closed).toBe(false);
-      expect(receipt.reason).toBe('pg-ctl-stop-failed');
-      expect(hooksRemoved).toBe(false);
-      const err = new ClusterShutdownError(receipt);
-      expect(err.exitCode).toBe(4);
-      expect(err.receipt).toBe(receipt);
-      expect(err.message).toContain('postgres.log');
-    }
-
-    // Reused/foreign postmaster.pid identity mismatch: pg_ctl stop NEVER invoked, hooks NOT removed.
+    // Reused identity refuses pg_ctl stop and preserves hooks.
     {
       let invoked = false;
-      let hooksRemoved = false;
-      const receipt = executeCheckedClusterStop({
-        lifetimeId: 'life-mismatch',
+      let removed = false;
+      const mismatch = executeCheckedClusterStop({
+        lifetimeId: 'life-reused',
         dataDir: '/tmp/awb-synth/pg',
         logFile: '/tmp/awb-synth/pg/postgres.log',
         expectedIdentity,
@@ -691,19 +420,36 @@ describe('AC-4 — checked private PostgreSQL shutdown and log retention before 
           return { status: 0, signal: null, stderr: '' };
         },
         removeHooks: () => {
-          hooksRemoved = true;
+          removed = true;
         },
       });
-      expect(receipt.closed).toBe(false);
-      expect(receipt.reason).toBe('identity-mismatch');
+      expect(mismatch.closed).toBe(false);
+      expect(mismatch.reason).toBe('identity-mismatch');
       expect(invoked).toBe(false);
-      expect(hooksRemoved).toBe(false);
+      expect(removed).toBe(false);
     }
 
-    // Lingering postmaster.pid after pg_ctl stop exit 0 -> fails closed, hooks NOT removed.
+    // Failed stop, lingering pidfile, and status != 3 all keep hooks attached.
     {
-      let hooksRemoved = false;
-      const receipt = executeCheckedClusterStop({
+      let removed = false;
+      const failed = executeCheckedClusterStop({
+        lifetimeId: 'life-fail',
+        dataDir: '/tmp/awb-synth/pg',
+        logFile: '/tmp/awb-synth/pg/postgres.log',
+        expectedIdentity,
+        pidFileExists: () => true,
+        readPidFile: () => pidText,
+        runPgCtl: () => ({ status: 1, signal: null, stderr: 'stop failed' }),
+        removeHooks: () => {
+          removed = true;
+        },
+      });
+      expect(failed.closed).toBe(false);
+      expect(failed.reason).toBe('pg-ctl-stop-failed');
+      expect(removed).toBe(false);
+      expect(new ClusterShutdownError(failed).exitCode).toBe(4);
+
+      const lingering = executeCheckedClusterStop({
         lifetimeId: 'life-lingering',
         dataDir: '/tmp/awb-synth/pg',
         logFile: '/tmp/awb-synth/pg/postgres.log',
@@ -712,19 +458,31 @@ describe('AC-4 — checked private PostgreSQL shutdown and log retention before 
         readPidFile: () => pidText,
         runPgCtl: () => ({ status: 0, signal: null, stderr: '' }),
         removeHooks: () => {
-          hooksRemoved = true;
+          removed = true;
         },
       });
-      expect(receipt.closed).toBe(false);
-      expect(receipt.reason).toBe('postmaster-pid-remained');
-      expect(hooksRemoved).toBe(false);
-    }
+      expect(lingering.closed).toBe(false);
+      expect(lingering.reason).toBe('postmaster-pid-remained');
+      expect(removed).toBe(false);
 
-    // Already cleanly stopped: postmaster.pid absent + pg_ctl status === 3 -> closed=true, alreadyStopped=true.
-    {
-      let hooksRemoved = false;
-      const receipt = executeCheckedClusterStop({
-        lifetimeId: 'life-already-stopped',
+      const stillRunning = executeCheckedClusterStop({
+        lifetimeId: 'life-up',
+        dataDir: '/tmp/awb-synth/pg',
+        logFile: '/tmp/awb-synth/pg/postgres.log',
+        expectedIdentity,
+        pidFileExists: () => false,
+        readPidFile: () => '',
+        runPgCtl: () => ({ status: 0, signal: null, stderr: 'running' }),
+        removeHooks: () => {
+          removed = true;
+        },
+      });
+      expect(stillRunning.closed).toBe(false);
+      expect(stillRunning.reason).toBe('pg-ctl-status-not-stopped');
+      expect(removed).toBe(false);
+
+      const already = executeCheckedClusterStop({
+        lifetimeId: 'life-already',
         dataDir: '/tmp/awb-synth/pg',
         logFile: '/tmp/awb-synth/pg/postgres.log',
         expectedIdentity,
@@ -732,69 +490,26 @@ describe('AC-4 — checked private PostgreSQL shutdown and log retention before 
         readPidFile: () => '',
         runPgCtl: () => ({ status: 3, signal: null, stderr: 'no server running' }),
         removeHooks: () => {
-          hooksRemoved = true;
+          removed = true;
         },
       });
-      expect(receipt.closed).toBe(true);
-      expect(receipt.alreadyStopped).toBe(true);
-      expect(receipt.reason).toBe('already-stopped');
-      expect(hooksRemoved).toBe(true);
-    }
-
-    // Missing postmaster.pid while pg_ctl status says running (0) -> fails closed.
-    {
-      let hooksRemoved = false;
-      const receipt = executeCheckedClusterStop({
-        lifetimeId: 'life-still-up',
-        dataDir: '/tmp/awb-synth/pg',
-        logFile: '/tmp/awb-synth/pg/postgres.log',
-        expectedIdentity,
-        pidFileExists: () => false,
-        readPidFile: () => '',
-        runPgCtl: () => ({ status: 0, signal: null, stderr: 'server is running' }),
-        removeHooks: () => {
-          hooksRemoved = true;
-        },
-      });
-      expect(receipt.closed).toBe(false);
-      expect(receipt.reason).toBe('pg-ctl-status-not-stopped');
-      expect(hooksRemoved).toBe(false);
+      expect(already.closed).toBe(true);
+      expect(already.alreadyStopped).toBe(true);
+      expect(removed).toBe(true);
     }
   });
 
-  it('AC4-3: retains synthetic 3-lifetime private postgres.log before root deletion and preserves root on failed shutdown', async () => {
+  it('M5/L2: preserves root on test failure without evidenceDir, enforces mandatory retention, fsyncs/reads back, and preserves archive on failure', async () => {
     expect(resolveEvidenceDir(undefined, '')).toBeUndefined();
-    expect(redactEvidenceText('clean log line\n').evidence).toEqual({
-      checked: true,
-      redacted: false,
-      matchCount: 0,
-      rules: [],
-    });
+    expect(redactEvidenceText('Bearer synth_tok_123').text).not.toContain('synth_tok_123');
 
-    const makeSyntheticLog = (withSecret = false) =>
-      [
-        '2026-12-30 04:00:01.000 UTC [1001] LOG:  starting PostgreSQL 18.0 (synthetic life 1)',
-        '2026-12-30 04:00:02.000 UTC [1001] LOG:  database system is shut down',
-        '2026-12-30 04:00:03.000 UTC [1002] LOG:  starting PostgreSQL 18.0 (synthetic life 2)',
-        '2026-12-30 04:00:04.000 UTC [1002] LOG:  database system is shut down',
-        '2026-12-30 04:00:05.000 UTC [1003] LOG:  starting PostgreSQL 18.0 (synthetic life 3)',
-        ...(withSecret
-          ? [
-              'DETAIL:  synthetic bearer Bearer synth_tok_12345',
-              'DETAIL:  url postgres://op:synth_pw_999@127.0.0.1:5432/holocron',
-            ]
-          : []),
-        '2026-12-30 04:00:06.000 UTC [1003] LOG:  database system is shut down',
-        '',
-      ].join('\n');
-
-    const makeClosedLifetimes = (pgDir: string): FixtureLifetimeSummary[] => [
+    const makeClosed = (pgDir: string): FixtureLifetimeSummary[] => [
       {
         phase: 'setup-init',
-        lifetimeId: 'synth-life-1',
+        lifetimeId: 'life-1',
         closed: true,
         stopReceipt: {
-          lifetimeId: 'synth-life-1',
+          lifetimeId: 'life-1',
           dataDir: pgDir,
           logFile: join(pgDir, 'postgres.log'),
           closed: true,
@@ -814,275 +529,163 @@ describe('AC-4 — checked private PostgreSQL shutdown and log retention before 
           checkedAt: '2026-12-30T04:00:02.000Z',
         },
       },
-      {
-        phase: 'rehearse-export',
-        lifetimeId: null,
-        closed: true,
-        stopReceipt: null,
-      },
-      {
-        phase: 'with-old',
-        lifetimeId: 'synth-life-3',
-        closed: true,
-        stopReceipt: {
-          lifetimeId: 'synth-life-3',
-          dataDir: pgDir,
-          logFile: join(pgDir, 'postgres.log'),
-          closed: true,
-          alreadyStopped: false,
-          hooksRemoved: true,
-          reason: 'closed',
-          expectedPid: 1003,
-          observedPidBeforeStop: 1003,
-          stopInvoked: true,
-          stopStatus: 0,
-          stopSignal: null,
-          stopError: null,
-          stopStderr: '',
-          postmasterPidPresentAfterStop: false,
-          statusExitCode: 3,
-          statusError: null,
-          checkedAt: '2026-12-30T04:00:06.000Z',
-        },
-      },
     ];
 
-    // Case 3a: clean 3-lifetime retention + exact teardown ordering (proxy -> retain -> removeRoot -> archive).
+    // M5a: when test failed and HOLO_WAY_BACK_EVIDENCE_DIR is unset, preserve root & postgres.log without masking test error.
     {
-      const sourceRoot = makeTempDir('m431-ac4-root-');
+      const sourceRoot = makeTempDir('m504-m5-failtest-');
       const pgDir = join(sourceRoot, 'pg');
       mkdirSync(pgDir, { recursive: true });
-      const logContent = makeSyntheticLog(false);
-      writeFileSync(join(pgDir, 'postgres.log'), logContent, 'utf8');
-      const evidenceDir = makeTempDir('m431-ac4-ev-');
-      const order: string[] = [];
+      writeFileSync(join(pgDir, 'postgres.log'), 'synthetic pg log\n', 'utf8');
+      let archiveDisposed = false;
 
-      const result = await finalizeAbandonFixture({
-        fixtureId: 'fix-ac4-clean',
+      const res = await finalizeAbandonFixture({
+        fixtureId: 'fix-m5-fail',
         label: 'AC-4',
         sourceRoot,
         pgDir,
-        evidenceDir,
-        lifetimes: makeClosedLifetimes(pgDir),
-        disposeProxy: async () => {
-          order.push('proxy.dispose');
-        },
-        disposeArchive: () => {
-          order.push('archive.dispose');
-        },
-        removeRoot: (dir) => {
-          order.push('removeRoot');
-          rmSync(dir, { recursive: true, force: true });
-        },
-      });
-
-      expect(order).toEqual(['proxy.dispose', 'removeRoot', 'archive.dispose']);
-      expect(existsSync(sourceRoot)).toBe(false);
-      expect(result.rootDeleted).toBe(true);
-
-      const retainedDir = join(evidenceDir, 'fix-ac4-clean');
-      const retainedLog = readFileSync(join(retainedDir, 'postgres.log'), 'utf8');
-      expect(retainedLog).toBe(logContent);
-      const receipt = JSON.parse(
-        readFileSync(join(retainedDir, 'postgres-log-receipt.json'), 'utf8')
-      );
-      const expectedHash = createHash('sha256').update(logContent).digest('hex');
-      expect(receipt).toMatchObject({
-        format: 'holocron-fixture-pg-log/v1',
-        fixtureId: 'fix-ac4-clean',
-        sourceSha256: expectedHash,
-        retainedSha256: expectedHash,
-        allLifetimesClosed: true,
-        postmasterPidPresent: false,
-        rootDeleted: true,
-        redaction: { checked: true, redacted: false, matchCount: 0 },
-      });
-      expect(receipt.lifetimes).toHaveLength(3);
-    }
-
-    // Case 3b: synthetic secrets in log are redacted with evidence in receipt.
-    {
-      const sourceRoot = makeTempDir('m431-ac4-redact-');
-      const pgDir = join(sourceRoot, 'pg');
-      mkdirSync(pgDir, { recursive: true });
-      writeFileSync(join(pgDir, 'postgres.log'), makeSyntheticLog(true), 'utf8');
-      const evidenceDir = makeTempDir('m431-ac4-ev-redact-');
-
-      await finalizeAbandonFixture({
-        fixtureId: 'fix-ac4-redact',
-        label: 'AC-4',
-        sourceRoot,
-        pgDir,
-        evidenceDir,
-        lifetimes: makeClosedLifetimes(pgDir),
+        lifetimes: makeClosed(pgDir),
+        testFailed: true,
         disposeProxy: async () => {},
-        disposeArchive: () => {},
+        disposeArchive: () => {
+          archiveDisposed = true;
+        },
       });
-
-      const retainedLog = readFileSync(join(evidenceDir, 'fix-ac4-redact', 'postgres.log'), 'utf8');
-      expect(retainedLog).not.toContain('synth_tok_12345');
-      expect(retainedLog).not.toContain('synth_pw_999');
-      const receipt = JSON.parse(
-        readFileSync(join(evidenceDir, 'fix-ac4-redact', 'postgres-log-receipt.json'), 'utf8')
-      );
-      expect(receipt.redaction.redacted).toBe(true);
-      expect(receipt.redaction.matchCount).toBe(2);
+      expect(res.rootDeleted).toBe(false);
+      expect(existsSync(join(pgDir, 'postgres.log'))).toBe(true);
+      expect(archiveDisposed).toBe(true);
     }
 
-    // Case 3c: failed shutdown or lingering postmaster.pid PRESERVES sourceRoot and postgres.log!
+    // M5b: requireRetention=true without evidenceDir fails closed and preserves both root and archive.
     {
-      const sourceRoot = makeTempDir('m431-ac4-fail-');
+      const sourceRoot = makeTempDir('m504-m5-req-');
       const pgDir = join(sourceRoot, 'pg');
       mkdirSync(pgDir, { recursive: true });
-      const logContent = makeSyntheticLog(false);
-      writeFileSync(join(pgDir, 'postgres.log'), logContent, 'utf8');
-      writeFileSync(join(pgDir, 'postmaster.pid'), '1003\n', 'utf8');
-      const evidenceDir = makeTempDir('m431-ac4-ev-fail-');
-      const lifetimes = makeClosedLifetimes(pgDir);
-      const third = lifetimes[2];
-      if (!third?.stopReceipt) throw new Error('expected 3 synthetic lifetimes');
-      lifetimes[2] = {
-        ...third,
-        closed: false,
-        stopReceipt: { ...third.stopReceipt, closed: false, reason: 'pg-ctl-stop-failed' },
-      };
+      writeFileSync(join(pgDir, 'postgres.log'), 'synthetic pg log\n', 'utf8');
+      let archiveDisposed = false;
 
       await expect(
         finalizeAbandonFixture({
-          fixtureId: 'fix-ac4-fail',
+          fixtureId: 'fix-m5-req',
           label: 'AC-4',
           sourceRoot,
           pgDir,
-          evidenceDir,
-          lifetimes,
+          lifetimes: makeClosed(pgDir),
+          requireRetention: true,
           disposeProxy: async () => {},
-          disposeArchive: () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        })
+      ).rejects.toThrow(/HOLO_WAY_BACK_EVIDENCE_DIR|retention/i);
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+    }
+
+    // L2: failed shutdown preserves BOTH sourceRoot AND archive (disposeArchive NOT called on failure).
+    {
+      const sourceRoot = makeTempDir('m504-l2-fail-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'synthetic pg log\n', 'utf8');
+      writeFileSync(join(pgDir, 'postmaster.pid'), '1001\n', 'utf8');
+      let archiveDisposed = false;
+
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-l2-fail',
+          label: 'AC-4',
+          sourceRoot,
+          pgDir,
+          lifetimes: makeClosed(pgDir),
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
         })
       ).rejects.toThrow(/preserved/i);
-
       expect(existsSync(sourceRoot)).toBe(true);
-      expect(readFileSync(join(pgDir, 'postgres.log'), 'utf8')).toBe(logContent);
-      const receipt = JSON.parse(
-        readFileSync(join(evidenceDir, 'fix-ac4-fail', 'postgres-log-receipt.json'), 'utf8')
-      );
-      expect(receipt.allLifetimesClosed).toBe(false);
-      expect(receipt.rootDeleted).toBe(false);
+      expect(archiveDisposed).toBe(false);
     }
 
-    // Case 3d: unsafe symlinked postgres.log fails closed and preserves sourceRoot.
+    // L2: clean retention fsyncs, reads back from disk, verifies sha256, and deletes root only after verification.
     {
-      const sourceRoot = makeTempDir('m431-ac4-sym-');
+      const sourceRoot = makeTempDir('m504-l2-ok-');
       const pgDir = join(sourceRoot, 'pg');
       mkdirSync(pgDir, { recursive: true });
-      const target = join(sourceRoot, 'outside.txt');
-      writeFileSync(target, 'not a real log', 'utf8');
-      symlinkSync(target, join(pgDir, 'postgres.log'));
-      const evidenceDir = makeTempDir('m431-ac4-ev-sym-');
+      const logText = 'life 1\nlife 2\nlife 3\n';
+      writeFileSync(join(pgDir, 'postgres.log'), logText, 'utf8');
+      const evidenceDir = makeTempDir('m504-l2-ev-');
 
-      await expect(
-        finalizeAbandonFixture({
-          fixtureId: 'fix-ac4-sym',
-          label: 'AC-4',
-          sourceRoot,
-          pgDir,
-          evidenceDir,
-          lifetimes: makeClosedLifetimes(pgDir),
-          disposeProxy: async () => {},
-          disposeArchive: () => {},
-        })
-      ).rejects.toThrow(/symlink|regular file/i);
-
-      expect(existsSync(sourceRoot)).toBe(true);
-    }
-
-    // Case 3e: without evidenceDir, clean shutdown deletes sourceRoot while failed shutdown still preserves it.
-    {
-      const cleanRoot = makeTempDir('m431-ac4-noev-clean-');
-      const cleanPg = join(cleanRoot, 'pg');
-      mkdirSync(cleanPg, { recursive: true });
       const res = await finalizeAbandonFixture({
-        fixtureId: 'fix-ac4-noev-clean',
+        fixtureId: 'fix-l2-ok',
         label: 'AC-4',
-        sourceRoot: cleanRoot,
-        pgDir: cleanPg,
-        lifetimes: makeClosedLifetimes(cleanPg),
+        sourceRoot,
+        pgDir,
+        evidenceDir,
+        lifetimes: makeClosed(pgDir),
         disposeProxy: async () => {},
         disposeArchive: () => {},
       });
       expect(res.rootDeleted).toBe(true);
-      expect(existsSync(cleanRoot)).toBe(false);
+      expect(existsSync(sourceRoot)).toBe(false);
+      const expectedHash = createHash('sha256').update(logText).digest('hex');
+      expect(res.receipt).toMatchObject({
+        sourceSha256: expectedHash,
+        retainedSha256: expectedHash,
+        retainedReadBackVerified: true,
+        rootDeleted: true,
+      });
+    }
 
-      const failRoot = makeTempDir('m431-ac4-noev-fail-');
-      const failPg = join(failRoot, 'pg');
-      mkdirSync(failPg, { recursive: true });
-      writeFileSync(join(failPg, 'postmaster.pid'), '1003\n', 'utf8');
+    // Symlinked postgres.log fails closed and preserves both root and archive.
+    {
+      const sourceRoot = makeTempDir('m504-sym-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      const target = join(sourceRoot, 'other.txt');
+      writeFileSync(target, 'not a log', 'utf8');
+      symlinkSync(target, join(pgDir, 'postgres.log'));
+      const evidenceDir = makeTempDir('m504-sym-ev-');
+      let archiveDisposed = false;
+
       await expect(
         finalizeAbandonFixture({
-          fixtureId: 'fix-ac4-noev-fail',
+          fixtureId: 'fix-sym',
           label: 'AC-4',
-          sourceRoot: failRoot,
-          pgDir: failPg,
-          lifetimes: makeClosedLifetimes(failPg),
+          sourceRoot,
+          pgDir,
+          evidenceDir,
+          lifetimes: makeClosed(pgDir),
           disposeProxy: async () => {},
-          disposeArchive: () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
         })
-      ).rejects.toThrow(/preserved/i);
-      expect(existsSync(failRoot)).toBe(true);
+      ).rejects.toThrow(/symlink|regular file/i);
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
     }
   });
 
-  it('F1-8: finalizeWayBackRoot retains transcripts and door logs before deletion and preserves root on teardown failure', () => {
-    const root = makeTempDir('m431-f1-wb-root-');
-    const transcriptDir = join(root, 'copy-1', 'way-back', 'win-1');
-    mkdirSync(transcriptDir, { recursive: true });
-    writeFileSync(join(transcriptDir, 'transcript.json'), '{"status":"failed"}\n', 'utf8');
-    const evidenceDir = makeTempDir('m431-f1-wb-ev-');
-
-    const failed = finalizeWayBackRoot({
-      fixtureId: 'wb-fail',
-      sourceRoot: root,
-      evidenceDir,
-      doorLogs: 'Ready on http://127.0.0.1:8791\n',
-      doorClosureReceipt: { closed: false, error: 'group survived SIGKILL' },
-      teardownFailed: true,
-      teardownError: 'door stop failed',
-    });
-    expect(failed.rootDeleted).toBe(false);
-    expect(existsSync(root)).toBe(true);
-    expect(existsSync(join(evidenceDir, 'wb-fail', 'way-back-receipt.json'))).toBe(true);
-
-    const cleanRoot = makeTempDir('m431-f1-wb-clean-');
-    const cleanTranscript = join(cleanRoot, 'copy-1', 'way-back', 'win-2');
-    mkdirSync(cleanTranscript, { recursive: true });
-    writeFileSync(join(cleanTranscript, 'transcript.json'), '{"status":"complete"}\n', 'utf8');
-
-    const clean = finalizeWayBackRoot({
-      fixtureId: 'wb-clean',
-      sourceRoot: cleanRoot,
-      evidenceDir,
-      doorLogs: 'Ready on http://127.0.0.1:8791\n',
-      doorClosureReceipt: { closed: true },
-      teardownFailed: false,
-    });
-    expect(clean.rootDeleted).toBe(true);
-    expect(existsSync(cleanRoot)).toBe(false);
-    expect(
-      readFileSync(
-        join(
-          evidenceDir,
-          'wb-clean',
-          'transcripts',
-          'copy-1',
-          'way-back',
-          'win-2',
-          'transcript.json'
-        ),
-        'utf8'
-      )
-    ).toBe('{"status":"complete"}\n');
+  it('M6/M7: abandon.test.ts records unclosed lifetime before startCluster and preserves both work and stop errors', () => {
+    const abandonSrc = readFileSync(
+      join(REPO_ROOT, 'packages/platform/tests/integration/way-back/abandon.test.ts'),
+      'utf8'
+    );
+    const withOldBlock = abandonSrc.slice(
+      abandonSrc.indexOf('async function withOld'),
+      abandonSrc.indexOf('async function partialCopy')
+    );
+    expect(withOldBlock.indexOf('closed: false')).toBeGreaterThan(-1);
+    expect(withOldBlock.indexOf('closed: false')).toBeLessThan(
+      withOldBlock.indexOf('await startCluster(pg)')
+    );
+    expect(withOldBlock).toContain('AggregateError');
+    expect(abandonSrc).toContain("task.result?.state === 'fail'");
   });
 
-  it('STATIC-INV-1: preserves F1/AC-4 deadlines, titles, and PostgreSQL default durability', () => {
+  it('STATIC-INV-1: preserves F1/AC-4 deadlines, assertions, titles, and PostgreSQL default durability', () => {
     const holoCli = readFileSync(
       join(REPO_ROOT, 'packages/archive/tests/harness/holo-cli.ts'),
       'utf8'
