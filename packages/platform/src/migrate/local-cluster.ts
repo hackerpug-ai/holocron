@@ -19,6 +19,7 @@
  * with the pgvector extension in the same prefix, or from `PG_BIN`, or from PATH.
  */
 import { spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
@@ -46,6 +47,61 @@ export class ClusterRefusedError extends Error {
   }
 }
 
+/** Parsed fields of a PostgreSQL `postmaster.pid` owned by one cluster lifetime. */
+export interface PostmasterIdentity {
+  readonly pid: number;
+  readonly dataDir: string;
+  readonly startEpoch: number;
+  readonly port: number;
+  readonly socketDir: string;
+}
+
+export type ClusterStopReason =
+  | 'closed'
+  | 'already-stopped'
+  | 'identity-mismatch'
+  | 'missing-identity'
+  | 'pg-ctl-stop-failed'
+  | 'postmaster-pid-remained'
+  | 'pg-ctl-status-not-stopped';
+
+/** Checked shutdown evidence produced by `LocalCluster.stopChecked()` / `stop()`. */
+export interface ClusterStopReceipt {
+  readonly lifetimeId: string;
+  readonly dataDir: string;
+  readonly logFile: string;
+  readonly closed: boolean;
+  readonly alreadyStopped: boolean;
+  readonly hooksRemoved: boolean;
+  readonly reason: ClusterStopReason;
+  readonly expectedPid: number | null;
+  readonly observedPidBeforeStop: number | null;
+  readonly stopInvoked: boolean;
+  readonly stopStatus: number | null;
+  readonly stopSignal: string | null;
+  readonly stopError: string | null;
+  readonly stopStderr: string;
+  readonly postmasterPidPresentAfterStop: boolean;
+  readonly statusExitCode: number | null;
+  readonly statusError: string | null;
+  readonly checkedAt: string;
+}
+
+/** Raised when a private cluster cannot prove clean shutdown; carries the closure receipt. */
+export class ClusterShutdownError extends Error {
+  readonly exitCode = 4;
+  readonly receipt: ClusterStopReceipt;
+
+  constructor(receipt: ClusterStopReceipt) {
+    const detail = receipt.stopError ?? receipt.statusError ?? receipt.stopStderr.trim();
+    super(
+      `local cluster: checked stop failed in ${receipt.dataDir} (${receipt.reason}${detail ? `: ${detail}` : ''}); preserve ${receipt.logFile}`
+    );
+    this.name = 'ClusterShutdownError';
+    this.receipt = receipt;
+  }
+}
+
 /** The cluster one run starts, and the one call that stops it. */
 export type LocalCluster = {
   /** `postgres://postgres@127.0.0.1:<port>/postgres` — this cluster's default database. */
@@ -56,9 +112,217 @@ export type LocalCluster = {
   dataDir: string;
   /** The directory the Unix socket lives in, inside the run directory. */
   socketDir: string;
-  /** Stop the cluster. Idempotent; safe on the success, throw and signal paths. */
+  /** The PostgreSQL server log file inside `dataDir`. */
+  logFile: string;
+  /** Unique identifier for this cluster lifetime. */
+  lifetimeId: string;
+  /** Stop the cluster, throwing `ClusterShutdownError` if clean closure cannot be verified. */
   stop(): Promise<void>;
+  /** Stop the cluster and return the verified closure receipt. */
+  stopChecked(): Promise<ClusterStopReceipt>;
 };
+
+/** Parse PostgreSQL's 5-line `postmaster.pid` identity header; rejects unsafe PIDs (<= 1). */
+export function parsePostmasterPid(content: string): PostmasterIdentity | null {
+  const [rawPid, rawDataDir, rawStartEpoch, rawPort, rawSocketDir] = content
+    .split(/\r?\n/)
+    .map((line) => line.trim());
+  if (
+    !rawPid ||
+    !rawDataDir ||
+    !rawStartEpoch ||
+    !rawPort ||
+    !rawSocketDir ||
+    !/^\d+$/.test(rawPid) ||
+    !/^\d+$/.test(rawStartEpoch) ||
+    !/^\d+$/.test(rawPort)
+  ) {
+    return null;
+  }
+  const pid = Number(rawPid);
+  const startEpoch = Number(rawStartEpoch);
+  const port = Number(rawPort);
+  if (
+    !Number.isSafeInteger(pid) ||
+    pid <= 1 ||
+    !Number.isSafeInteger(startEpoch) ||
+    startEpoch <= 0 ||
+    !Number.isInteger(port) ||
+    port < 1 ||
+    port > 65535
+  ) {
+    return null;
+  }
+  return { pid, dataDir: rawDataDir, startEpoch, port, socketDir: rawSocketDir };
+}
+
+/** True only when two `postmaster.pid` records describe the exact same postmaster generation. */
+export function matchesPostmasterIdentity(
+  expected: PostmasterIdentity,
+  actual: PostmasterIdentity
+): boolean {
+  return (
+    expected.pid === actual.pid &&
+    expected.startEpoch === actual.startEpoch &&
+    expected.port === actual.port &&
+    resolve(expected.dataDir) === resolve(actual.dataDir) &&
+    resolve(expected.socketDir) === resolve(actual.socketDir)
+  );
+}
+
+export interface PgCtlRunResult {
+  readonly status: number | null;
+  readonly signal: string | null;
+  readonly stderr: string;
+  readonly error?: string;
+}
+
+export interface CheckedClusterStopParams {
+  readonly lifetimeId: string;
+  readonly dataDir: string;
+  readonly logFile: string;
+  readonly expectedIdentity: PostmasterIdentity | null;
+  readonly pidFileExists: () => boolean;
+  readonly readPidFile: () => string;
+  readonly runPgCtl: (args: readonly string[]) => PgCtlRunResult;
+  readonly removeHooks: () => void;
+}
+
+function makeStopReceipt(
+  params: CheckedClusterStopParams,
+  fields: Omit<
+    ClusterStopReceipt,
+    'lifetimeId' | 'dataDir' | 'logFile' | 'expectedPid' | 'checkedAt'
+  >
+): ClusterStopReceipt {
+  return {
+    lifetimeId: params.lifetimeId,
+    dataDir: params.dataDir,
+    logFile: params.logFile,
+    expectedPid: params.expectedIdentity?.pid ?? null,
+    checkedAt: new Date().toISOString(),
+    ...fields,
+  };
+}
+
+function statusErrorText(res: PgCtlRunResult): string {
+  return (
+    res.error ??
+    (res.signal !== null
+      ? `pg_ctl status killed by ${res.signal}`
+      : `pg_ctl status returned ${String(res.status)} (expected 3)`)
+  );
+}
+
+/**
+ * Pure/injectable checked shutdown protocol for a private PostgreSQL cluster.
+ * Verifies postmaster generation identity before invoking `pg_ctl stop`,
+ * checks stop status/error/signal, confirms `postmaster.pid` removal and
+ * `pg_ctl status` exit 3 (no server running), and removes process hooks only
+ * after clean closure is proven.
+ */
+export function executeCheckedClusterStop(params: CheckedClusterStopParams): ClusterStopReceipt {
+  if (!params.pidFileExists()) {
+    const statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
+    const confirmed =
+      statusRes.error === undefined && statusRes.signal === null && statusRes.status === 3;
+    if (confirmed) params.removeHooks();
+    return makeStopReceipt(params, {
+      closed: confirmed,
+      alreadyStopped: confirmed,
+      hooksRemoved: confirmed,
+      reason: confirmed ? 'already-stopped' : 'pg-ctl-status-not-stopped',
+      observedPidBeforeStop: null,
+      stopInvoked: false,
+      stopStatus: null,
+      stopSignal: null,
+      stopError: null,
+      stopStderr: confirmed ? '' : statusRes.stderr,
+      postmasterPidPresentAfterStop: confirmed ? false : params.pidFileExists(),
+      statusExitCode: statusRes.status,
+      statusError: confirmed ? null : statusErrorText(statusRes),
+    });
+  }
+
+  let observed: PostmasterIdentity | null = null;
+  try {
+    observed = parsePostmasterPid(params.readPidFile());
+  } catch {
+    observed = null;
+  }
+
+  if (
+    params.expectedIdentity === null ||
+    observed === null ||
+    !matchesPostmasterIdentity(params.expectedIdentity, observed)
+  ) {
+    const missing = params.expectedIdentity === null;
+    return makeStopReceipt(params, {
+      closed: false,
+      alreadyStopped: false,
+      hooksRemoved: false,
+      reason: missing ? 'missing-identity' : 'identity-mismatch',
+      observedPidBeforeStop: observed?.pid ?? null,
+      stopInvoked: false,
+      stopStatus: null,
+      stopSignal: null,
+      stopError: missing
+        ? 'refusing pg_ctl stop without captured postmaster identity'
+        : 'refusing pg_ctl stop: postmaster.pid no longer matches this cluster generation',
+      stopStderr: '',
+      postmasterPidPresentAfterStop: true,
+      statusExitCode: null,
+      statusError: null,
+    });
+  }
+
+  const stopRes = params.runPgCtl(['-D', params.dataDir, '-m', 'fast', '-w', '-t', '60', 'stop']);
+  const stopOk = stopRes.error === undefined && stopRes.signal === null && stopRes.status === 0;
+  const pidPresentAfter = params.pidFileExists();
+
+  if (!stopOk || pidPresentAfter) {
+    return makeStopReceipt(params, {
+      closed: false,
+      alreadyStopped: false,
+      hooksRemoved: false,
+      reason: !stopOk ? 'pg-ctl-stop-failed' : 'postmaster-pid-remained',
+      observedPidBeforeStop: observed.pid,
+      stopInvoked: true,
+      stopStatus: stopRes.status,
+      stopSignal: stopRes.signal,
+      stopError: !stopOk
+        ? (stopRes.error ??
+          (stopRes.signal !== null
+            ? `pg_ctl stop killed by ${stopRes.signal}`
+            : `pg_ctl stop exited ${String(stopRes.status)}`))
+        : 'postmaster.pid remained after pg_ctl stop exited 0',
+      stopStderr: stopRes.stderr,
+      postmasterPidPresentAfterStop: pidPresentAfter,
+      statusExitCode: null,
+      statusError: null,
+    });
+  }
+
+  const statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
+  const confirmed =
+    statusRes.error === undefined && statusRes.signal === null && statusRes.status === 3;
+  if (confirmed) params.removeHooks();
+  return makeStopReceipt(params, {
+    closed: confirmed,
+    alreadyStopped: false,
+    hooksRemoved: confirmed,
+    reason: confirmed ? 'closed' : 'pg-ctl-status-not-stopped',
+    observedPidBeforeStop: observed.pid,
+    stopInvoked: true,
+    stopStatus: stopRes.status,
+    stopSignal: stopRes.signal,
+    stopError: null,
+    stopStderr: stopRes.stderr,
+    postmasterPidPresentAfterStop: confirmed ? false : params.pidFileExists(),
+    statusExitCode: statusRes.status,
+    statusError: confirmed ? null : statusErrorText(statusRes),
+  });
+}
 
 /** Resolve one Postgres tool: `PG_BIN`, then Homebrew's 18 prefix, then PATH. */
 export function pgTool(name: string): string {
@@ -200,29 +464,64 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
   }
   waitUntilReady(port);
 
-  let stopped = false;
+  const lifetimeId = randomUUID();
+  const pidFile = join(dataDir, 'postmaster.pid');
+  const expectedIdentity = existsSync(pidFile)
+    ? parsePostmasterPid(readFileSync(pidFile, 'utf8'))
+    : null;
 
-  /** The synchronous half of stop(): every terminal path can call it. */
-  const stopNow = (): void => {
-    if (stopped) return;
-    stopped = true;
-    removeHooks();
-    if (existsSync(join(dataDir, 'postmaster.pid'))) {
-      spawnSync(pgTool('pg_ctl'), ['-D', dataDir, '-m', 'fast', '-w', '-t', '60', 'stop'], {
-        encoding: 'utf8',
-        timeout: PG_TOOL_TIMEOUT_MS,
-      });
-    }
+  let closedReceipt: ClusterStopReceipt | null = null;
+
+  const runPgCtlRaw = (args: readonly string[]): PgCtlRunResult => {
+    const result = spawnSync(pgTool('pg_ctl'), args, {
+      encoding: 'utf8',
+      timeout: PG_TOOL_TIMEOUT_MS,
+    });
+    return {
+      status: result.status,
+      signal: result.signal,
+      stderr: result.stderr ?? '',
+      ...(result.error ? { error: result.error.message } : {}),
+    };
   };
 
-  /** A signal keeps its default meaning once this cluster is stopped. */
+  /** The synchronous half of checked stop(): verifies identity and closure before dropping hooks. */
+  const stopNow = (throwOnFailure: boolean): ClusterStopReceipt => {
+    if (closedReceipt !== null) return closedReceipt;
+    const receipt = executeCheckedClusterStop({
+      lifetimeId,
+      dataDir,
+      logFile,
+      expectedIdentity,
+      pidFileExists: () => existsSync(pidFile),
+      readPidFile: () => readFileSync(pidFile, 'utf8'),
+      runPgCtl: runPgCtlRaw,
+      removeHooks,
+    });
+    if (receipt.closed) {
+      closedReceipt = receipt;
+      return receipt;
+    }
+    if (throwOnFailure) {
+      throw new ClusterShutdownError(receipt);
+    }
+    return receipt;
+  };
+
+  /** A signal keeps its default meaning once checked stop has run. */
   const onSignal = (signal: 'SIGINT' | 'SIGTERM'): void => {
-    stopNow();
+    stopNow(false);
+    removeHooks();
     process.kill(process.pid, signal);
   };
   const onSigint = (): void => onSignal('SIGINT');
   const onSigterm = (): void => onSignal('SIGTERM');
-  const onExit = (): void => stopNow();
+  const onExit = (): void => {
+    const receipt = stopNow(false);
+    if (!receipt.closed && (process.exitCode === undefined || process.exitCode === 0)) {
+      process.exitCode = 1;
+    }
+  };
 
   /** Detach every hook stop() installed. */
   function removeHooks(): void {
@@ -240,8 +539,11 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
     port,
     dataDir,
     socketDir,
+    logFile,
+    lifetimeId,
     stop: async () => {
-      stopNow();
+      stopNow(true);
     },
+    stopChecked: async () => stopNow(true),
   };
 }

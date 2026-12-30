@@ -1,11 +1,18 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { D1Database, R2Bucket } from '@cloudflare/workers-types';
 import { getPlatformProxy } from 'wrangler';
 import { z } from 'zod';
-import { createLocalArchive, startDoor } from '../../../../archive/tests/harness/door-harness.ts';
+import {
+  assertExclusiveDoorSupport,
+  createLocalArchive,
+  type DoorClosureReceipt,
+  type ExclusiveDoorConfig,
+  resolveExclusiveDoorOption,
+  startDoor,
+} from '../../../../archive/tests/harness/door-harness.ts';
 import { holo } from '../../../../archive/tests/harness/holo-cli.ts';
 import { BlobStore } from '../../../src/blob/store.ts';
 import { sha256Hex } from '../../../src/blob/utils.ts';
@@ -29,6 +36,7 @@ import {
   restoreOldSide,
   setServingSide,
 } from '../../../src/migrate/way-back/old-side.ts';
+import { finalizeWayBackRoot, resolveEvidenceDir } from './fixture-evidence.ts';
 import { withDatabase } from './old-system/database.ts';
 
 const archiveConfig = resolve(import.meta.dirname, '../../../../archive/wrangler.jsonc');
@@ -170,12 +178,59 @@ async function loadArchive(persistTo: string, url: string, blobs: BlobStore) {
 
 const Answer = z.object({ documentId: z.string(), shareToken: z.string().nullish() });
 
+type DoorTracker = {
+  logs?: string;
+  closureReceipt?: DoorClosureReceipt | null;
+  teardownFailed: boolean;
+  teardownError?: string | null;
+  secrets: string[];
+};
+
+export type WayBackWorldOptions = {
+  exclusiveDoor?: ExclusiveDoorConfig | boolean;
+  evidenceDir?: string;
+};
+
+async function stopDoorTracked(
+  door: Awaited<ReturnType<typeof startDoor>>,
+  tracker?: DoorTracker
+): Promise<void> {
+  try {
+    if (door.stopChecked) {
+      const receipt = await door.stopChecked();
+      if (tracker) tracker.closureReceipt = receipt;
+    } else {
+      await door.stop();
+    }
+  } catch (error) {
+    if (tracker) {
+      tracker.teardownFailed = true;
+      tracker.teardownError = error instanceof Error ? error.message : String(error);
+    }
+    throw error;
+  } finally {
+    if (tracker) tracker.logs = door.logs();
+  }
+}
+
+async function closeCopyTracked(copy: OldSide, tracker: DoorTracker): Promise<void> {
+  try {
+    await copy.close();
+    await dropDatabase(copy.databaseUrl);
+  } catch (error) {
+    tracker.teardownFailed = true;
+    tracker.teardownError = error instanceof Error ? error.message : String(error);
+    throw error;
+  }
+}
+
 /** Every change goes through the archive's real door, or through `holo clients revoke`. */
 async function changeArchive(
   persistTo: string,
   old: Awaited<ReturnType<typeof seedOldSystem>>,
   root: string,
-  visit?: (window: ArchiveWindow) => Promise<void>
+  visit?: (window: ArchiveWindow) => Promise<void>,
+  doorOptions?: { exclusiveDoor?: ExclusiveDoorConfig | boolean; tracker?: DoorTracker }
 ) {
   const target = { persistTo };
   const clients = (...args: string[]) => {
@@ -192,9 +247,14 @@ async function changeArchive(
   const key = issue('editor');
   const revokedKey = issue('laptop');
   const laterKey = issue('tablet');
+  doorOptions?.tracker?.secrets.push(key, revokedKey, laterKey);
   const { windowId } = await startJournal(target);
   if (!windowId) throw new Error('No journal window');
-  const door = await startDoor(target);
+  const exclusive = resolveExclusiveDoorOption(doorOptions?.exclusiveDoor);
+  const door = await startDoor({
+    ...target,
+    ...(exclusive !== undefined ? { exclusive } : {}),
+  });
   const call = async (name: string, args: Record<string, unknown>) => {
     const res = await fetch(door.url, {
       method: 'POST',
@@ -298,7 +358,7 @@ async function changeArchive(
       keys: { revokedKey, laterKey },
     };
   } finally {
-    await door.stop();
+    await stopDoorTracked(door, doorOptions?.tracker);
   }
 }
 
@@ -334,29 +394,74 @@ type Base = Awaited<ReturnType<typeof seedOldSystem>> & {
 type World = Base & NonNullable<Awaited<ReturnType<typeof changeArchive>>>;
 export type RollbackWorld = Base & ArchiveWindow;
 
-export async function withWorld(work: (world: World) => Promise<void>) {
-  await withBase(async (base, persistTo) => {
-    const changes = await changeArchive(persistTo, base, base.root);
-    if (!changes) throw new Error('No collections');
-    await work({ ...base, ...changes });
-  });
+export async function withWorld(
+  work: (world: World) => Promise<void>,
+  options: WayBackWorldOptions = {}
+) {
+  await withBase(
+    async (base, persistTo, tracker) => {
+      const changes = await changeArchive(persistTo, base, base.root, undefined, {
+        exclusiveDoor: options.exclusiveDoor,
+        tracker,
+      });
+      if (!changes) throw new Error('No collections');
+      await work({ ...base, ...changes });
+    },
+    { evidenceDir: options.evidenceDir }
+  );
+}
+
+export type RollbackWorldOptions = {
+  /**
+   * Exclusive door ownership config for `withRollbackWorld` (F1 entry point).
+   * Always enforced fail-closed; omitting it defaults to `{}` and refuses
+   * startup rather than falling through to legacy probe or stale-group kill.
+   */
+  exclusiveDoor?: ExclusiveDoorConfig;
+  evidenceDir?: string;
+};
+
+/**
+ * Resolves the F1 rollback world's exclusive door config.
+ * Never returns `undefined` or `false`, ensuring `withRollbackWorld` cannot
+ * fall through to legacy port availability probes or stale-group kills.
+ */
+export function resolveRollbackDoorConfig(
+  exclusiveDoor?: ExclusiveDoorConfig
+): ExclusiveDoorConfig {
+  return exclusiveDoor ?? {};
 }
 
 /** Keep the local door running. Every fresh copy names this open archive window. */
-export async function withRollbackWorld(work: (world: RollbackWorld) => Promise<void>) {
-  await withBase(async (base, persistTo) => {
-    await changeArchive(persistTo, base, base.root, async (window) => {
-      await work({
-        ...base,
-        ...window,
-        withCopy: (use) =>
-          base.withCopy(async (copy, dir) => {
-            await setServingSide(copy, 'archive', window.windowId);
-            return use(copy, dir);
-          }),
-      });
-    });
-  });
+export async function withRollbackWorld(
+  work: (world: RollbackWorld) => Promise<void>,
+  options: RollbackWorldOptions = {}
+) {
+  const exclusive = resolveRollbackDoorConfig(options.exclusiveDoor);
+  // Fail closed at the F1 entry point before any DB, archive, probe, or spawn work.
+  assertExclusiveDoorSupport(exclusive);
+  await withBase(
+    async (base, persistTo, tracker) => {
+      await changeArchive(
+        persistTo,
+        base,
+        base.root,
+        async (window) => {
+          await work({
+            ...base,
+            ...window,
+            withCopy: (use) =>
+              base.withCopy(async (copy, dir) => {
+                await setServingSide(copy, 'archive', window.windowId);
+                return use(copy, dir);
+              }),
+          });
+        },
+        { exclusiveDoor: exclusive, tracker }
+      );
+    },
+    { evidenceDir: options.evidenceDir }
+  );
 }
 
 export type RehearsalWorld = Base & {
@@ -373,50 +478,68 @@ export async function withRehearsalWorld(
   {
     windowBeforeLoad = false,
     beforeLoad,
+    exclusiveDoor,
+    evidenceDir,
   }: {
     windowBeforeLoad?: boolean;
     beforeLoad?: (sql: Sql) => Promise<void>;
+    exclusiveDoor?: ExclusiveDoorConfig | boolean;
+    evidenceDir?: string;
   } = {}
 ) {
   const keptToken = `mcp-${randomUUID()}`;
   await withBase(
-    async (base, persistTo) => {
+    async (base, persistTo, tracker) => {
       const operator = holo(
         ['clients', 'issue', 'operator', '--scopes', 'archive:read,archive:write', '--local'],
         { persistTo }
       );
       const key = /^secret: (.+)$/m.exec(operator.stdout)?.[1];
       if (operator.status || !key) throw new Error('Cannot issue pause probe key');
-      const door = await startDoor({ persistTo });
+      tracker.secrets.push(key);
+      const exclusive = resolveExclusiveDoorOption(exclusiveDoor);
+      const door = await startDoor({
+        persistTo,
+        ...(exclusive !== undefined ? { exclusive } : {}),
+      });
       try {
         await work({ ...base, persistTo, door: door.url, key, keptToken, stopDoor: door.stop });
       } finally {
-        await door.stop();
+        await stopDoorTracked(door, tracker);
       }
     },
-    { keptToken, windowBeforeLoad, beforeLoad }
+    { keptToken, windowBeforeLoad, beforeLoad, evidenceDir }
   );
 }
 
 async function withBase(
-  work: (base: Base, persistTo: string) => Promise<void>,
+  work: (base: Base, persistTo: string, tracker: DoorTracker) => Promise<void>,
   {
     keptToken,
     windowBeforeLoad,
     beforeLoad,
+    evidenceDir,
   }: {
     keptToken?: string;
     windowBeforeLoad?: boolean;
     beforeLoad?: (sql: Sql) => Promise<void>;
+    evidenceDir?: string;
   } = {}
 ) {
   if (process.env.DOOR_TARGET_URL) throw new Error('Only local archives are allowed');
   await withDatabase(async ({ url }) => {
     const root = mkdtempSync(join(tmpdir(), 'awb001-'));
+    const fixtureId = randomUUID();
+    const tracker: DoorTracker = {
+      teardownFailed: false,
+      teardownError: null,
+      secrets: keptToken ? [keptToken] : [],
+    };
     const archive = await createLocalArchive();
     try {
       const blobs = new BlobStore(join(root, 'blobs'));
       const old = await seedOldSystem(url, blobs, keptToken);
+      tracker.secrets.push(old.withdrawnToken);
       if (beforeLoad) await using(url, beforeLoad);
       if (windowBeforeLoad) await startJournal({ persistTo: archive.persistTo });
       await loadArchive(archive.persistTo, url, blobs);
@@ -426,14 +549,30 @@ async function withBase(
         try {
           return await use(copy, dir);
         } finally {
-          await copy.close();
-          await dropDatabase(copy.databaseUrl);
+          await closeCopyTracked(copy, tracker);
         }
       };
-      await work({ ...old, url, blobs: blobs.root, root, withCopy }, archive.persistTo);
+      await work({ ...old, url, blobs: blobs.root, root, withCopy }, archive.persistTo, tracker);
     } finally {
-      archive.dispose();
-      rmSync(root, { recursive: true, force: true });
+      const teardown = finalizeWayBackRoot({
+        fixtureId,
+        sourceRoot: root,
+        evidenceDir: resolveEvidenceDir(evidenceDir),
+        doorLogs: tracker.logs,
+        doorClosureReceipt: tracker.closureReceipt ?? null,
+        teardownFailed: tracker.teardownFailed,
+        teardownError: tracker.teardownError,
+        extraSecrets: tracker.secrets,
+      });
+      if (!tracker.teardownFailed) {
+        archive.dispose();
+      }
+      if (!teardown.rootDeleted && !tracker.teardownFailed && teardown.preservedReason) {
+        tracker.teardownError = `way-back evidence retention failed (root preserved at ${root}): ${teardown.preservedReason}`;
+      }
+    }
+    if (!tracker.teardownFailed && tracker.teardownError) {
+      throw new Error(tracker.teardownError);
     }
   });
 }

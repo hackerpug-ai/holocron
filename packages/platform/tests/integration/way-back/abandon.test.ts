@@ -6,7 +6,6 @@ import {
   mkdtempSync,
   readFileSync,
   renameSync,
-  rmSync,
   statSync,
   unlinkSync,
   writeFileSync,
@@ -30,14 +29,45 @@ import {
   startJournal,
 } from '../../../src/migrate/archive-journal.ts';
 import { EXPORT_STAGE } from '../../../src/migrate/export.ts';
-import { startCluster } from '../../../src/migrate/local-cluster.ts';
+import { ClusterShutdownError, startCluster } from '../../../src/migrate/local-cluster.ts';
 import { rehearse } from '../../../src/migrate/rehearse.ts';
 import { snapshotPaths, writeSnapshotManifest } from '../../../src/migrate/snapshot-layout.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
+import {
+  type FixtureLifetimeSummary,
+  finalizeAbandonFixture,
+  resolveEvidenceDir,
+} from './fixture-evidence.ts';
 
 requirePlatformIt('AWB-002');
 const root = resolve(import.meta.dirname, '../../../../..');
 const timeout = 180_000;
+const trackedLifetimes = new Map<string, FixtureLifetimeSummary[]>();
+
+async function stopAndRecord(
+  cluster: Awaited<ReturnType<typeof startCluster>>,
+  pg: string,
+  init: boolean
+): Promise<void> {
+  const list = trackedLifetimes.get(pg);
+  try {
+    const receipt = await cluster.stopChecked();
+    list?.push({
+      phase: init ? 'setup-init' : 'with-old',
+      lifetimeId: cluster.lifetimeId,
+      closed: receipt.closed,
+      stopReceipt: receipt,
+    });
+  } catch (error) {
+    list?.push({
+      phase: init ? 'setup-init' : 'with-old',
+      lifetimeId: cluster.lifetimeId,
+      closed: false,
+      stopReceipt: error instanceof ClusterShutdownError ? error.receipt : null,
+    });
+    throw error;
+  }
+}
 
 async function withOld<T>(pg: string, work: (sql: Sql, url: string) => Promise<T>, init = false) {
   const cluster = await startCluster(pg);
@@ -60,7 +90,7 @@ async function withOld<T>(pg: string, work: (sql: Sql, url: string) => Promise<T
       await sql.end();
     }
   } finally {
-    await cluster.stop();
+    await stopAndRecord(cluster, pg, init);
   }
 }
 
@@ -68,10 +98,29 @@ async function partialCopy() {
   if (process.env.DOOR_TARGET_URL) throw new Error('AWB-002 requires a local door');
   const archive = await createLocalArchive();
   const { persistTo } = archive;
-  onTestFinished(archive.dispose);
   // Keep the Postgres socket path short even on macOS.
   const paths = snapshotPaths(mkdtempSync('/tmp/awb-'));
-  onTestFinished(() => rmSync(paths.root, { recursive: true, force: true }));
+  const fixtureId = randomUUID();
+  const lifetimes: FixtureLifetimeSummary[] = [];
+  trackedLifetimes.set(paths.pg, lifetimes);
+  let proxy: Awaited<ReturnType<typeof getPlatformProxy<{ DB: D1Database }>>> | undefined;
+  onTestFinished(async () => {
+    trackedLifetimes.delete(paths.pg);
+    await finalizeAbandonFixture({
+      fixtureId,
+      label: 'abandon',
+      sourceRoot: paths.root,
+      pgDir: paths.pg,
+      evidenceDir: resolveEvidenceDir(),
+      lifetimes,
+      disposeProxy: async () => {
+        await proxy?.dispose();
+      },
+      disposeArchive: () => {
+        archive.dispose();
+      },
+    });
+  });
   const bytes = Buffer.from('original figure');
   const blob = await new BlobStore(paths.blobs).put(bytes);
   const documentId = randomUUID(),
@@ -101,16 +150,22 @@ async function partialCopy() {
     largest_bytes: { documents_content: 12, passages_text: 0 },
     file_objects: { count: 1, bytes: bytes.length },
   });
-  const proxy = await getPlatformProxy<{ DB: D1Database }>({
+  proxy = await getPlatformProxy<{ DB: D1Database }>({
     configPath: join(root, 'packages/archive/wrangler.jsonc'),
     remoteBindings: false,
     persist: { path: join(persistTo, 'v3') },
   });
-  onTestFinished(() => proxy.dispose());
   const db = proxy.env.DB;
   const options = { snapshotDir: paths.root, env: 'local', dataset: 'fixture' as const };
   const documents = () => db.prepare('SELECT id,title,content FROM documents ORDER BY id').all();
   // Stop an actual rehearsal in its second stage, after one committed document.
+  const rehearseLifetime: FixtureLifetimeSummary = {
+    phase: 'rehearse-export',
+    lifetimeId: null,
+    closed: false,
+    stopReceipt: null,
+  };
+  lifetimes.push(rehearseLifetime);
   await expect(
     rehearse({
       ...options,
@@ -135,6 +190,10 @@ async function partialCopy() {
       ],
     })
   ).rejects.toThrow('Interrupted after one document');
+  lifetimes[lifetimes.indexOf(rehearseLifetime)] = {
+    ...rehearseLifetime,
+    closed: !existsSync(join(paths.pg, 'postmaster.pid')),
+  };
   expect((await documents()).results).toEqual([
     { id: documentId, title: 'Copied', content: 'Original 文' },
   ]);
