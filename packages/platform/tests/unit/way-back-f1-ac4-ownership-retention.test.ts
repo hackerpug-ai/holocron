@@ -27,10 +27,13 @@
  */
 import { createHash } from 'node:crypto';
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -50,6 +53,7 @@ import {
   removeOwnedPidfile,
 } from '../../../archive/tests/harness/door-harness.ts';
 import * as MigrateExport from '../../src/migrate/export.ts';
+import * as LocalClusterMod from '../../src/migrate/local-cluster.ts';
 import {
   assertCapturedPostmasterIdentity,
   ClusterRefusedError,
@@ -59,6 +63,7 @@ import {
   formatFailedStopDiagnostic,
   matchesPostmasterIdentity,
   parsePostmasterPid,
+  probeProcessPidLiveness,
   verifyStartedClusterOrCleanup,
 } from '../../src/migrate/local-cluster.ts';
 import { rehearse } from '../../src/migrate/rehearse.ts';
@@ -2974,6 +2979,928 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
     expect(abandonSrc).toContain('createSourceClusterLifetimeTracker');
     expect(abandonSrc).toContain('onClusterLifecycle');
     expect(abandonSrc).not.toContain("'inferred-unproven'");
+  });
+
+  it('d684-1 delayed PID disappearance: probes liveness directly, polls boundedly within existing limits, preserves status checks, and fails closed on unknown/change', () => {
+    // 1. Direct inert unit checks of probeProcessPidLiveness (no real OS processes polled).
+    expect(probeProcessPidLiveness(0)).toBe('unknown');
+    expect(probeProcessPidLiveness(-5)).toBe('unknown');
+    expect(probeProcessPidLiveness(1)).toBe('unknown');
+    expect(probeProcessPidLiveness(Number.NaN)).toBe('unknown');
+    expect(probeProcessPidLiveness(123.45)).toBe('unknown');
+    expect(probeProcessPidLiveness(4242, () => {})).toBe('alive');
+    expect(
+      probeProcessPidLiveness(4242, () => {
+        const err = new Error('no such process') as NodeJS.ErrnoException;
+        err.code = 'ESRCH';
+        throw err;
+      })
+    ).toBe('gone');
+    expect(
+      probeProcessPidLiveness(4242, () => {
+        const err = new Error('operation not permitted') as NodeJS.ErrnoException;
+        err.code = 'EPERM';
+        throw err;
+      })
+    ).toBe('alive');
+    expect(
+      probeProcessPidLiveness(4242, () => {
+        const err = new Error('invalid argument') as NodeJS.ErrnoException;
+        err.code = 'EINVAL';
+        throw err;
+      })
+    ).toBe('unknown');
+    expect(
+      probeProcessPidLiveness(4242, () => {
+        throw 'non-errno-failure';
+      })
+    ).toBe('unknown');
+
+    const baseDir = makeTempDir('d684-1-pid-');
+    const pgDir = join(baseDir, 'pg');
+    const sockDir = join(pgDir, 'sockets');
+    mkdirSync(sockDir, { recursive: true });
+    const logFile = join(pgDir, 'postgres.log');
+    const expectedIdentity = {
+      pid: 7777,
+      dataDir: pgDir,
+      startEpoch: 1798600100,
+      port: 55432,
+      socketDir: sockDir,
+    };
+    const pidText = `7777\n${pgDir}\n1798600100\n55432\n${sockDir}\n`;
+
+    // 2. Normal stop path: stop=0, status=3, PID initially 'alive' then disappears ('gone')
+    // within bounded poll -> re-checks status=3 + pidfile absence, then closes and removes hooks.
+    {
+      let nowMs = 1_000;
+      const sleeps: number[] = [];
+      let pidExists = true;
+      let probeCalls = 0;
+      const actions: string[] = [];
+      const receipt = executeCheckedClusterStop({
+        lifetimeId: 'd684-delayed-ok',
+        dataDir: pgDir,
+        logFile,
+        expectedIdentity,
+        pidFileExists: () => pidExists,
+        readPidFile: () => pidText,
+        runPgCtl: (args) => {
+          const action = args.at(-1) ?? '';
+          actions.push(action);
+          if (action === 'stop') {
+            pidExists = false;
+            return { status: 0, signal: null, stderr: '' };
+          }
+          return { status: 3, signal: null, stderr: 'no server running' };
+        },
+        probePid: () => {
+          probeCalls += 1;
+          return probeCalls < 3 ? 'alive' : 'gone';
+        },
+        now: () => nowMs,
+        sleep: (ms: number) => {
+          sleeps.push(ms);
+          nowMs += ms;
+        },
+        removeHooks: () => {
+          actions.push('removeHooks');
+        },
+      } as never);
+      expect(receipt.closed).toBe(true);
+      expect(receipt.reason).toBe('closed');
+      expect(receipt.hooksRemoved).toBe(true);
+      expect(probeCalls).toBe(3);
+      expect(sleeps.length).toBe(2);
+      expect(actions).toEqual(['stop', 'status', 'status', 'removeHooks']);
+    }
+
+    // 3. Normal stop path: stop=0, status=3, PID stays 'alive' past bounded wait -> fails closed.
+    {
+      let nowMs = 0;
+      const sleeps: number[] = [];
+      let pidExists = true;
+      let hooksRemoved = false;
+      const receipt = executeCheckedClusterStop({
+        lifetimeId: 'd684-stuck-alive',
+        dataDir: pgDir,
+        logFile,
+        expectedIdentity,
+        pidFileExists: () => pidExists,
+        readPidFile: () => pidText,
+        runPgCtl: (args) => {
+          const action = args.at(-1) ?? '';
+          if (action === 'stop') {
+            pidExists = false;
+            return { status: 0, signal: null, stderr: '' };
+          }
+          return { status: 3, signal: null, stderr: '' };
+        },
+        probePid: () => 'alive',
+        now: () => nowMs,
+        sleep: (ms: number) => {
+          sleeps.push(ms);
+          nowMs += ms;
+        },
+        pidExitMaxWaitMs: 100,
+        pidExitPollIntervalMs: 25,
+        removeHooks: () => {
+          hooksRemoved = true;
+        },
+      } as never);
+      expect(receipt.closed).toBe(false);
+      expect(receipt.reason).toBe('postmaster-process-not-gone');
+      expect(receipt.hooksRemoved).toBe(false);
+      expect(hooksRemoved).toBe(false);
+      expect(nowMs).toBeGreaterThanOrEqual(100);
+      expect(sleeps.length).toBeGreaterThanOrEqual(1);
+    }
+
+    // 4. Normal stop path: probePid returns 'unknown' -> fails closed IMMEDIATELY (no extra polling).
+    {
+      let nowMs = 0;
+      const sleeps: number[] = [];
+      let pidExists = true;
+      let probeCalls = 0;
+      let hooksRemoved = false;
+      const receipt = executeCheckedClusterStop({
+        lifetimeId: 'd684-unknown',
+        dataDir: pgDir,
+        logFile,
+        expectedIdentity,
+        pidFileExists: () => pidExists,
+        readPidFile: () => pidText,
+        runPgCtl: (args) => {
+          if (args.at(-1) === 'stop') {
+            pidExists = false;
+            return { status: 0, signal: null, stderr: '' };
+          }
+          return { status: 3, signal: null, stderr: '' };
+        },
+        probePid: () => {
+          probeCalls += 1;
+          return 'unknown';
+        },
+        now: () => nowMs,
+        sleep: (ms: number) => {
+          sleeps.push(ms);
+          nowMs += ms;
+        },
+        removeHooks: () => {
+          hooksRemoved = true;
+        },
+      } as never);
+      expect(receipt.closed).toBe(false);
+      expect(receipt.reason).toBe('postmaster-process-not-gone');
+      expect(receipt.hooksRemoved).toBe(false);
+      expect(hooksRemoved).toBe(false);
+      expect(probeCalls).toBe(1);
+      expect(sleeps).toEqual([]);
+    }
+
+    // 5. Normal stop path: postmaster.pid reappears (new identity) during delayed wait -> fails closed!
+    {
+      let nowMs = 0;
+      let pidExists = true;
+      let probeCalls = 0;
+      let hooksRemoved = false;
+      const receipt = executeCheckedClusterStop({
+        lifetimeId: 'd684-pid-reappeared',
+        dataDir: pgDir,
+        logFile,
+        expectedIdentity,
+        pidFileExists: () => pidExists,
+        readPidFile: () =>
+          probeCalls === 0 ? pidText : `8888\n${pgDir}\n1798609999\n55432\n${sockDir}\n`,
+        runPgCtl: (args) => {
+          if (args.at(-1) === 'stop') {
+            pidExists = false;
+            return { status: 0, signal: null, stderr: '' };
+          }
+          return { status: 3, signal: null, stderr: '' };
+        },
+        probePid: () => {
+          probeCalls += 1;
+          if (probeCalls === 1) {
+            pidExists = true;
+            return 'alive';
+          }
+          return 'gone';
+        },
+        now: () => nowMs,
+        sleep: (ms: number) => {
+          nowMs += ms;
+        },
+        removeHooks: () => {
+          hooksRemoved = true;
+        },
+      } as never);
+      expect(receipt.closed).toBe(false);
+      expect(receipt.hooksRemoved).toBe(false);
+      expect(hooksRemoved).toBe(false);
+      expect(receipt.postmasterPidPresentAfterStop).toBe(true);
+      expect(['identity-mismatch', 'postmaster-pid-remained']).toContain(receipt.reason);
+    }
+
+    // 6. Normal stop path: delayed PID disappears, but re-check pg_ctl status returns 0 -> fails closed!
+    {
+      let nowMs = 0;
+      let pidExists = true;
+      let probeCalls = 0;
+      let statusCalls = 0;
+      let hooksRemoved = false;
+      const receipt = executeCheckedClusterStop({
+        lifetimeId: 'd684-status-flipped',
+        dataDir: pgDir,
+        logFile,
+        expectedIdentity,
+        pidFileExists: () => pidExists,
+        readPidFile: () => pidText,
+        runPgCtl: (args) => {
+          if (args.at(-1) === 'stop') {
+            pidExists = false;
+            return { status: 0, signal: null, stderr: '' };
+          }
+          statusCalls += 1;
+          return statusCalls === 1
+            ? { status: 3, signal: null, stderr: 'no server running' }
+            : { status: 0, signal: null, stderr: 'server is running' };
+        },
+        probePid: () => {
+          probeCalls += 1;
+          return probeCalls === 1 ? 'alive' : 'gone';
+        },
+        now: () => nowMs,
+        sleep: (ms: number) => {
+          nowMs += ms;
+        },
+        removeHooks: () => {
+          hooksRemoved = true;
+        },
+      } as never);
+      expect(receipt.closed).toBe(false);
+      expect(receipt.reason).toBe('pg-ctl-status-not-stopped');
+      expect(receipt.statusExitCode).toBe(0);
+      expect(receipt.hooksRemoved).toBe(false);
+      expect(hooksRemoved).toBe(false);
+    }
+
+    // 7. Already-stopped branch: delayed PID disappearance within limit closes cleanly after re-check;
+    // 'unknown' fails closed immediately.
+    {
+      let nowMs = 0;
+      let probeCalls = 0;
+      let statusCalls = 0;
+      let hooksRemoved = false;
+      const ok = executeCheckedClusterStop({
+        lifetimeId: 'd684-already-delayed',
+        dataDir: pgDir,
+        logFile,
+        expectedIdentity,
+        pidFileExists: () => false,
+        readPidFile: () => '',
+        runPgCtl: () => {
+          statusCalls += 1;
+          return { status: 3, signal: null, stderr: 'no server running' };
+        },
+        probePid: () => {
+          probeCalls += 1;
+          return probeCalls < 2 ? 'alive' : 'gone';
+        },
+        now: () => nowMs,
+        sleep: (ms: number) => {
+          nowMs += ms;
+        },
+        removeHooks: () => {
+          hooksRemoved = true;
+        },
+      } as never);
+      expect(ok.closed).toBe(true);
+      expect(ok.alreadyStopped).toBe(true);
+      expect(ok.reason).toBe('already-stopped');
+      expect(hooksRemoved).toBe(true);
+      expect(statusCalls).toBe(2);
+
+      let sleeps = 0;
+      let unkHooks = false;
+      const unk = executeCheckedClusterStop({
+        lifetimeId: 'd684-already-unknown',
+        dataDir: pgDir,
+        logFile,
+        expectedIdentity,
+        pidFileExists: () => false,
+        readPidFile: () => '',
+        runPgCtl: () => ({ status: 3, signal: null, stderr: 'no server running' }),
+        probePid: () => 'unknown',
+        now: () => nowMs,
+        sleep: () => {
+          sleeps += 1;
+        },
+        removeHooks: () => {
+          unkHooks = true;
+        },
+      } as never);
+      expect(unk.closed).toBe(false);
+      expect(unk.reason).toBe('missing-pidfile-process-not-gone');
+      expect(unkHooks).toBe(false);
+      expect(sleeps).toBe(0);
+    }
+
+    // 8. Startup cleanup (verifyStartedClusterOrCleanup): delayed PID disappearance after verified
+    // stop=0 + status=3 certifies stoppedCleanly=true; uncertain ownership STILL sends NO stop signal.
+    {
+      let nowMs = 0;
+      let pidPresent = true;
+      let probeCalls = 0;
+      let caught: unknown;
+      try {
+        verifyStartedClusterOrCleanup({
+          dataDir: pgDir,
+          logFile,
+          expectedPort: 55432,
+          expectedSocketDir: sockDir,
+          waitUntilReady: () => {
+            throw new ClusterRefusedError('postmaster did not answer');
+          },
+          pidFileExists: () => pidPresent,
+          readPidFile: () => pidText,
+          runPgCtl: (args) => {
+            if (args.at(-1) === 'stop') {
+              pidPresent = false;
+              return { status: 0, signal: null, stderr: '' };
+            }
+            return { status: 3, signal: null, stderr: '' };
+          },
+          probePid: () => {
+            probeCalls += 1;
+            return probeCalls < 3 ? 'alive' : 'gone';
+          },
+          now: () => nowMs,
+          sleep: (ms: number) => {
+            nowMs += ms;
+          },
+        } as never);
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(ClusterRefusedError);
+      expect((caught as ClusterRefusedError).startupCleanup?.stoppedCleanly).toBe(true);
+      expect(probeCalls).toBe(3);
+    }
+
+    // Verify bounded poll constants stay well inside existing 60s/120s limits.
+    const lcMod: Record<string, unknown> = LocalClusterMod;
+    expect(typeof lcMod.PID_EXIT_MAX_WAIT_MS).toBe('number');
+    expect(lcMod.PID_EXIT_MAX_WAIT_MS as number).toBeGreaterThan(0);
+    expect(lcMod.PID_EXIT_MAX_WAIT_MS as number).toBeLessThanOrEqual(5_000);
+  });
+
+  it('d684-2 canonical owned data/socket identity: handles /tmp and ancestor aliases, refuses port/identity mismatch, leaf symlinks, and path replacement', () => {
+    const base = makeTempDir('d684-2-canon-');
+    const realRoot = join(base, 'real-root');
+    const realPg = join(realRoot, 'pg');
+    const realSock = join(realPg, 'sockets');
+    mkdirSync(realSock, { recursive: true });
+    const aliasRoot = join(base, 'alias-root');
+    symlinkSync(realRoot, aliasRoot);
+    const aliasPg = join(aliasRoot, 'pg');
+    const aliasSock = join(aliasPg, 'sockets');
+    const logFile = join(aliasPg, 'postgres.log');
+
+    // 1. Ancestor alias (like /tmp -> /private/tmp on macOS): caller passes alias path while
+    // PostgreSQL writes canonical path into postmaster.pid -> MUST match cleanly!
+    const canonicalPg = realpathSync(realPg);
+    const canonicalSock = realpathSync(realSock);
+    const pidWithCanonical = `43210\n${canonicalPg}\n1798600000\n55432\n${canonicalSock}\n`;
+    const captured = assertCapturedPostmasterIdentity(aliasPg, logFile, pidWithCanonical, {
+      port: 55432,
+      socketDir: aliasSock,
+    });
+    expect(captured.pid).toBe(43210);
+    expect(captured.port).toBe(55432);
+    expect(captured.dataDir).toBe(canonicalPg);
+    expect(captured.socketDir).toBe(canonicalSock);
+
+    // Also explicitly test /tmp vs /private/tmp when /tmp is a symlink (macOS).
+    const realTmp = realpathSync('/tmp');
+    if (realTmp !== '/tmp') {
+      const macAliasPg = '/tmp/d684-mac-alias-nonexistent/pg';
+      const macRealPg = join(realTmp, 'd684-mac-alias-nonexistent/pg');
+      const macAliasSock = join(macAliasPg, 'sockets');
+      const macRealSock = join(macRealPg, 'sockets');
+      const macCaptured = assertCapturedPostmasterIdentity(
+        macAliasPg,
+        join(macAliasPg, 'postgres.log'),
+        `43211\n${macRealPg}\n1798600001\n55433\n${macRealSock}\n`,
+        { port: 55433, socketDir: macAliasSock }
+      );
+      expect(macCaptured.dataDir).toBe(macRealPg);
+      expect(macCaptured.socketDir).toBe(macRealSock);
+      expect(
+        matchesPostmasterIdentity(macCaptured, {
+          pid: 43211,
+          dataDir: macAliasPg,
+          startEpoch: 1798600001,
+          port: 55433,
+          socketDir: macAliasSock,
+        })
+      ).toBe(true);
+    }
+
+    // matchesPostmasterIdentity matches canonical vs alias paths, and rejects mismatches.
+    expect(
+      matchesPostmasterIdentity(captured, {
+        pid: 43210,
+        dataDir: aliasPg,
+        startEpoch: 1798600000,
+        port: 55432,
+        socketDir: aliasSock,
+      })
+    ).toBe(true);
+
+    // 2. Port mismatch, socketDir mismatch, and dataDir mismatch MUST be refused and NEVER signal stop!
+    expect(() =>
+      assertCapturedPostmasterIdentity(aliasPg, logFile, pidWithCanonical, {
+        port: 55499,
+        socketDir: aliasSock,
+      })
+    ).toThrowError(ClusterRefusedError);
+    expect(() =>
+      assertCapturedPostmasterIdentity(
+        aliasPg,
+        logFile,
+        `43210\n${canonicalPg}\n1798600000\n55432\n${join(base, 'other-sockets')}\n`,
+        { port: 55432, socketDir: aliasSock }
+      )
+    ).toThrowError(ClusterRefusedError);
+    expect(() =>
+      assertCapturedPostmasterIdentity(
+        aliasPg,
+        logFile,
+        `43210\n${join(base, 'other-pg')}\n1798600000\n55432\n${canonicalSock}\n`,
+        { port: 55432, socketDir: aliasSock }
+      )
+    ).toThrowError(ClusterRefusedError);
+
+    // Startup cleanup with port mismatch in postmaster.pid -> sends NO stop signal!
+    {
+      const actions: string[] = [];
+      let caught: unknown;
+      try {
+        verifyStartedClusterOrCleanup({
+          dataDir: aliasPg,
+          logFile,
+          expectedPort: 55499,
+          expectedSocketDir: aliasSock,
+          waitUntilReady: () => {},
+          pidFileExists: () => true,
+          readPidFile: () => pidWithCanonical,
+          runPgCtl: (args) => {
+            actions.push(args.at(-1) ?? '');
+            return { status: 0, signal: null, stderr: '' };
+          },
+        });
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(ClusterRefusedError);
+      expect(actions).not.toContain('stop');
+      expect((caught as ClusterRefusedError).startupCleanup?.stopAttempted).toBe(false);
+    }
+
+    // 3. Leaf symlink at dataDir or socketDir MUST be refused (not treated as an alias)!
+    const leafLinkPg = join(base, 'leaf-link-pg');
+    symlinkSync(realPg, leafLinkPg);
+    const leafLinkSock = join(base, 'leaf-link-sock');
+    symlinkSync(realSock, leafLinkSock);
+    expect(() =>
+      assertCapturedPostmasterIdentity(
+        aliasPg,
+        logFile,
+        `43210\n${leafLinkPg}\n1798600000\n55432\n${canonicalSock}\n`,
+        { port: 55432, socketDir: aliasSock }
+      )
+    ).toThrowError(ClusterRefusedError);
+    expect(() =>
+      assertCapturedPostmasterIdentity(
+        aliasPg,
+        logFile,
+        `43210\n${canonicalPg}\n1798600000\n55432\n${leafLinkSock}\n`,
+        { port: 55432, socketDir: aliasSock }
+      )
+    ).toThrowError(ClusterRefusedError);
+    expect(
+      matchesPostmasterIdentity(captured, {
+        ...captured,
+        dataDir: leafLinkPg,
+      })
+    ).toBe(false);
+
+    // 4. Fixture receipt validator + source cluster tracker accept canonical vs alias paths,
+    // and reject leaf symlinks!
+    const evMod: Record<string, unknown> = FixtureEvidence;
+    const validateReceipt = evMod.validateCheckedClusterStopReceipt as (
+      receipt: unknown,
+      expected?: { lifetimeId?: string | null; dataDir?: string }
+    ) => { valid: boolean; reason?: string };
+    const receiptWithCanonical: ClusterStopReceipt = {
+      lifetimeId: 'life-alias-ok',
+      dataDir: canonicalPg,
+      logFile: join(canonicalPg, 'postgres.log'),
+      closed: true,
+      alreadyStopped: false,
+      hooksRemoved: true,
+      reason: 'closed',
+      expectedPid: 43210,
+      observedPidBeforeStop: 43210,
+      stopInvoked: true,
+      stopStatus: 0,
+      stopSignal: null,
+      stopError: null,
+      stopStderr: '',
+      postmasterPidPresentAfterStop: false,
+      statusExitCode: 3,
+      statusError: null,
+      checkedAt: '2026-12-30T06:40:00.000Z',
+    };
+    expect(
+      validateReceipt(receiptWithCanonical, {
+        lifetimeId: 'life-alias-ok',
+        dataDir: aliasPg,
+      }).valid
+    ).toBe(true);
+    expect(
+      validateReceipt(
+        { ...receiptWithCanonical, dataDir: leafLinkPg },
+        { lifetimeId: 'life-alias-ok', dataDir: aliasPg }
+      ).valid
+    ).toBe(false);
+
+    // 5. Path replacement (directory inode swap, symlink swap, and symlinked postmaster.pid):
+    // MUST be detected and refuse pg_ctl stop across both normal and missing-pidfile branches!
+    const lcMod: Record<string, unknown> = LocalClusterMod;
+    const captureOwnedDirIdentity = lcMod.captureOwnedDirIdentity as
+      | ((dir: string) => { canonicalPath: string; dev: number; ino: number })
+      | undefined;
+    const verifyOwnedClusterPaths = lcMod.verifyOwnedClusterPaths as
+      | ((params: {
+          dataDir: string;
+          expectedDataDir: { canonicalPath: string; dev: number; ino: number };
+          socketDir: string;
+          expectedSocketDir: { canonicalPath: string; dev: number; ino: number };
+        }) => { ok: true } | { ok: false; reason: string })
+      | undefined;
+    const readOwnedRegularFile = lcMod.readOwnedRegularFile as
+      | ((filePath: string) => string)
+      | undefined;
+    expect(typeof captureOwnedDirIdentity).toBe('function');
+    expect(typeof verifyOwnedClusterPaths).toBe('function');
+    expect(typeof readOwnedRegularFile).toBe('function');
+
+    const ownedData = captureOwnedDirIdentity!(aliasPg);
+    const ownedSock = captureOwnedDirIdentity!(aliasSock);
+    expect(ownedData.canonicalPath).toBe(canonicalPg);
+    expect(ownedSock.canonicalPath).toBe(canonicalSock);
+    expect(
+      verifyOwnedClusterPaths!({
+        dataDir: aliasPg,
+        expectedDataDir: ownedData,
+        socketDir: aliasSock,
+        expectedSocketDir: ownedSock,
+      })
+    ).toEqual({ ok: true });
+
+    // Leaf symlink refused by captureOwnedDirIdentity
+    expect(() => captureOwnedDirIdentity!(leafLinkPg)).toThrowError(ClusterRefusedError);
+
+    // Symlinked postmaster.pid refused by readOwnedRegularFile
+    const decoyPid = join(base, 'decoy.pid');
+    writeFileSync(decoyPid, pidWithCanonical, 'utf8');
+    const symPid = join(realPg, 'postmaster.pid');
+    symlinkSync(decoyPid, symPid);
+    expect(() => readOwnedRegularFile!(symPid)).toThrowError(ClusterRefusedError);
+
+    // Swap realPg for a brand-new directory at the same path (inode replacement) ->
+    // verifyOwnedClusterPaths fails AND executeCheckedClusterStop refuses pg_ctl stop
+    // even when postmaster.pid is absent in the replacement directory!
+    const movedAway = join(base, 'moved-pg');
+    renameSync(realPg, movedAway);
+    mkdirSync(realSock, { recursive: true });
+    const swapCheck = verifyOwnedClusterPaths!({
+      dataDir: aliasPg,
+      expectedDataDir: ownedData,
+      socketDir: aliasSock,
+      expectedSocketDir: ownedSock,
+    });
+    expect(swapCheck.ok).toBe(false);
+
+    let stopCalledOnSwap = false;
+    let hooksRemovedOnSwap = false;
+    const swapStopReceipt = executeCheckedClusterStop({
+      lifetimeId: 'd684-path-replaced',
+      dataDir: canonicalPg,
+      logFile: join(canonicalPg, 'postgres.log'),
+      expectedIdentity: captured,
+      verifyOwnedPaths: () =>
+        verifyOwnedClusterPaths!({
+          dataDir: canonicalPg,
+          expectedDataDir: ownedData,
+          socketDir: canonicalSock,
+          expectedSocketDir: ownedSock,
+        }),
+      pidFileExists: () => false,
+      readPidFile: () => '',
+      runPgCtl: () => {
+        stopCalledOnSwap = true;
+        return { status: 3, signal: null, stderr: '' };
+      },
+      probePid: () => 'gone',
+      removeHooks: () => {
+        hooksRemovedOnSwap = true;
+      },
+    } as never);
+    expect(swapStopReceipt.closed).toBe(false);
+    expect(swapStopReceipt.reason).toBe('identity-mismatch');
+    expect(swapStopReceipt.stopInvoked).toBe(false);
+    expect(stopCalledOnSwap).toBe(false);
+    expect(hooksRemovedOnSwap).toBe(false);
+  });
+
+  it('d684-3 hook budget exhaustion with late abort signal: preserves honest provisional/final evidence, root, archive, and keeps all errors', async () => {
+    // 1. Slow door stop exhausts original 10_000ms hook budget while isAborted() STILL returns false
+    // (abort signal late or absent) -> MUST keep provisional evidence written pre-stop, MUST NOT delete
+    // sourceRoot or dispose archive, MUST write honest unproven receipt, and MUST reject!
+    {
+      const sourceRoot = makeTempDir('d684-3-budget-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log before budget-exhausted stop\n', 'utf8');
+      const evidenceDir = makeTempDir('d684-3-budget-ev-');
+      let nowMs = 0;
+      let archiveDisposed = false;
+      const doorState = createAbandonDoorState();
+      doorState.doors.push({
+        stop: async () => {},
+        stopChecked: async () => {
+          // Simulate stop exceeding the original 10_000ms default hook timeout while signal stays unaborted.
+          nowMs += 10_500;
+          return {
+            pgid: 6101,
+            closed: true,
+            groupGone: true,
+            pidfileRemoved: true,
+            persistDirDisposed: false,
+          };
+        },
+        logs: () => 'door log with Bearer synth_d684_late_tok\n',
+      });
+
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d684-budget-late-signal',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          evidenceDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          door: doorState,
+          testOutcome: 'passed',
+          isAborted: () => false,
+          now: () => nowMs,
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/hook budget|timed out|aborted/i);
+
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      const destDir = join(evidenceDir, 'fix-d684-budget-late-signal');
+      expect(existsSync(join(destDir, 'postgres.log'))).toBe(true);
+      expect(existsSync(join(destDir, 'door.log'))).toBe(true);
+      expect(readFileSync(join(destDir, 'door.log'), 'utf8')).not.toContain('synth_d684_late_tok');
+      const receipt = JSON.parse(readFileSync(join(destDir, 'postgres-log-receipt.json'), 'utf8'));
+      expect(receipt.closureStatus).toBe('unproven');
+      expect(receipt.rootDeleted).toBe(false);
+      expect(receipt.rootDeletionStatus).toBe('preserved');
+      expect(receipt.preservedReason).toMatch(/hook budget/i);
+    }
+
+    // 2. Late exhaustion right before deletion (stop finishes inside budget, clock crosses budget
+    // before root removal while isAborted() is still false) -> STILL preserves root and archive!
+    {
+      const sourceRoot = makeTempDir('d684-3-predel-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(
+        join(pgDir, 'postgres.log'),
+        'pg log before pre-delete budget crossing\n',
+        'utf8'
+      );
+      const evidenceDir = makeTempDir('d684-3-predel-ev-');
+      let calls = 0;
+      // Call 1 (start): 0; Call 2 (after stop): 9_500 (< 10_000); Call 3+ (before delete): 10_200 (>= 10_000)
+      const clock = () => {
+        calls += 1;
+        if (calls === 1) return 0;
+        if (calls === 2) return 9_500;
+        return 10_200;
+      };
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d684-predel-exhaust',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          evidenceDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          testOutcome: 'passed',
+          isAborted: () => false,
+          now: clock,
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/hook budget/i);
+
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      const receipt = JSON.parse(
+        readFileSync(
+          join(evidenceDir, 'fix-d684-predel-exhaust', 'postgres-log-receipt.json'),
+          'utf8'
+        )
+      );
+      expect(receipt.closureStatus).toBe('unproven');
+      expect(receipt.rootDeleted).toBe(false);
+      expect(receipt.rootDeletionStatus).toBe('preserved');
+    }
+
+    // 3. Signal ALREADY aborted at hook entry (e.g. test-body timeout) -> preserves root & archive
+    // without falsely claiming only the teardown hook timed out during stop.
+    {
+      const sourceRoot = makeTempDir('d684-3-preabort-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log after test body timeout\n', 'utf8');
+      const evidenceDir = makeTempDir('d684-3-preabort-ev-');
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d684-preaborted',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          evidenceDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          testOutcome: 'failed',
+          isAborted: () => true,
+          now: () => 100,
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/already aborted/i);
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+    }
+
+    // 4. Keep all errors & guarantee receipt survival:
+    // (a) Unreadable postgres.log (EACCES) STILL writes postgres-log-receipt.json and keeps provisional error;
+    // (b) Malformed stopReceipt missing stopStderr does NOT crash redaction before writing receipt;
+    // (c) Budget exhausted WITHOUT evidenceDir preserves sourceRoot (including redacted door.log) + archive.
+    {
+      const sourceRoot = makeTempDir('d684-3-eacces-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      const pgLog = join(pgDir, 'postgres.log');
+      writeFileSync(pgLog, 'secret unreadable log\n', 'utf8');
+      const evidenceDir = makeTempDir('d684-3-eacces-ev-');
+      let archiveDisposed = false;
+      chmodSync(pgLog, 0o000);
+      try {
+        await expect(
+          finalizeAbandonFixture({
+            fixtureId: 'fix-d684-eacces',
+            label: 'abandon',
+            sourceRoot,
+            pgDir,
+            evidenceDir,
+            lifetimes: makeClosedLifetimes(pgDir),
+            testOutcome: 'passed',
+            disposeProxy: async () => {},
+            disposeArchive: () => {
+              archiveDisposed = true;
+            },
+          })
+        ).rejects.toThrow(/provisional.*retention|EACCES|permission denied/i);
+      } finally {
+        chmodSync(pgLog, 0o600);
+      }
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      const receiptPath = join(evidenceDir, 'fix-d684-eacces', 'postgres-log-receipt.json');
+      expect(existsSync(receiptPath)).toBe(true);
+      const receipt = JSON.parse(readFileSync(receiptPath, 'utf8'));
+      expect(receipt.closureStatus).toBe('unproven');
+      expect(receipt.pgLogError).toBeTruthy();
+      expect(receipt.rootDeleted).toBe(false);
+    }
+
+    {
+      const sourceRoot = makeTempDir('d684-3-brokenrcpt-root-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log with broken receipt\n', 'utf8');
+      const evidenceDir = makeTempDir('d684-3-brokenrcpt-ev-');
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d684-brokenrcpt',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          evidenceDir,
+          lifetimes: [
+            {
+              phase: 'with-old',
+              lifetimeId: 'life-broken',
+              closed: false,
+              closureVerification: 'unclosed',
+              stopReceipt: {
+                lifetimeId: 'life-broken',
+                dataDir: pgDir,
+                logFile: join(pgDir, 'postgres.log'),
+                closed: false,
+              } as unknown as ClusterStopReceipt,
+            },
+          ],
+          testOutcome: 'passed',
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        })
+      ).rejects.toThrow(/unclosed/i);
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      const receiptPath = join(evidenceDir, 'fix-d684-brokenrcpt', 'postgres-log-receipt.json');
+      expect(existsSync(receiptPath)).toBe(true);
+      expect(JSON.parse(readFileSync(receiptPath, 'utf8')).closureStatus).toBe('unproven');
+    }
+
+    {
+      const sourceRoot = makeTempDir('d684-3-noev-budget-');
+      const pgDir = join(sourceRoot, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log without evidenceDir\n', 'utf8');
+      let nowMs = 0;
+      let archiveDisposed = false;
+      const doorState = createAbandonDoorState();
+      doorState.doors.push({
+        stop: async () => {},
+        stopChecked: async () => {
+          nowMs += 11_000;
+          return {
+            pgid: 6102,
+            closed: true,
+            groupGone: true,
+            pidfileRemoved: true,
+            persistDirDisposed: false,
+          };
+        },
+        logs: () => 'noev door log Bearer synth_noev_tok\n',
+      });
+
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-d684-noev-budget',
+          label: 'abandon',
+          sourceRoot,
+          pgDir,
+          lifetimes: makeClosedLifetimes(pgDir),
+          door: doorState,
+          testOutcome: 'passed',
+          isAborted: () => false,
+          now: () => nowMs,
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        } as never)
+      ).rejects.toThrow(/hook budget/i);
+      expect(existsSync(sourceRoot)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+      expect(existsSync(join(sourceRoot, 'door.log'))).toBe(true);
+      expect(readFileSync(join(sourceRoot, 'door.log'), 'utf8')).not.toContain('synth_noev_tok');
+    }
+
+    const evMod: Record<string, unknown> = FixtureEvidence;
+    expect(evMod.DEFAULT_ABANDON_HOOK_BUDGET_MS).toBe(10_000);
   });
 
   it('STATIC-INV-1: preserves F1/AC-4 deadlines, assertions, titles, and PostgreSQL default durability', () => {

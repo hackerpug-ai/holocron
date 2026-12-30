@@ -29,6 +29,7 @@ import {
   ClusterRefusedError,
   ClusterShutdownError,
   type ClusterStopReceipt,
+  canonicalizeClusterPath,
   type StartupCleanupResult,
 } from '../../../src/migrate/local-cluster.ts';
 import type { SourceClusterLifecycleListener } from '../../../src/migrate/source.ts';
@@ -288,9 +289,32 @@ export async function createAbandonProxyTracked<T extends AbandonProxyHandle>(
   return proxy;
 }
 
+function compareCanonicalDataDirs(
+  actual: string,
+  expected: string
+): { readonly matches: true } | { readonly matches: false; readonly reason: string } {
+  try {
+    const canonActual = canonicalizeClusterPath(actual, { rejectLeafSymlink: true });
+    const canonExpected = canonicalizeClusterPath(expected, { rejectLeafSymlink: true });
+    if (canonActual !== canonExpected) {
+      return {
+        matches: false,
+        reason: `wrong-data-dir: expected ${canonExpected}, got ${canonActual}`,
+      };
+    }
+    return { matches: true };
+  } catch (error) {
+    return {
+      matches: false,
+      reason: `invalid-data-dir: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+}
+
 /**
  * Strictly validates that `receipt` is a genuine, successful, checked
- * `ClusterStopReceipt` matching the expected lifetime id and data directory.
+ * `ClusterStopReceipt` matching the expected lifetime id and canonical data
+ * directory (handling `/tmp` aliases while rejecting leaf symlinks).
  * Fails closed on missing, malformed, wrong-lifetime, wrong-dataDir, or
  * unsuccessful receipts; never infers closure from PID file absence.
  */
@@ -320,14 +344,17 @@ export function validateCheckedClusterStopReceipt(
   if (typeof r.dataDir !== 'string' || r.dataDir.trim() === '') {
     return { valid: false, reason: 'invalid-receipt: missing dataDir' };
   }
-  if (expected.dataDir !== undefined && resolve(r.dataDir) !== resolve(expected.dataDir)) {
-    return {
-      valid: false,
-      reason: `wrong-data-dir: expected ${resolve(expected.dataDir)}, got ${resolve(r.dataDir)}`,
-    };
+  if (expected.dataDir !== undefined) {
+    const dirCheck = compareCanonicalDataDirs(r.dataDir, expected.dataDir);
+    if (!dirCheck.matches) {
+      return { valid: false, reason: dirCheck.reason };
+    }
   }
   if (typeof r.logFile !== 'string' || r.logFile.trim() === '') {
     return { valid: false, reason: 'invalid-receipt: missing logFile' };
+  }
+  if (typeof r.stopStderr !== 'string') {
+    return { valid: false, reason: 'invalid-receipt: missing stopStderr' };
   }
   if (r.closed !== true) {
     return { valid: false, reason: `unsuccessful-stop: closed=${String(r.closed)}` };
@@ -454,13 +481,13 @@ export function createSourceClusterLifetimeTracker(params: {
     }
 
     if (event.type === 'started') {
-      const dirMismatch = resolve(event.dataDir) !== resolve(params.expectedDataDir);
+      const dirCheck = compareCanonicalDataDirs(event.dataDir, params.expectedDataDir);
       params.lifetimes[idx] = {
         ...current,
         lifetimeId: event.lifetimeId,
-        ...(dirMismatch
+        ...(!dirCheck.matches
           ? {
-              startupError: `wrong-data-dir on start: expected ${resolve(params.expectedDataDir)}, got ${resolve(event.dataDir)}`,
+              startupError: `start ${dirCheck.reason}`,
             }
           : {}),
       };
@@ -473,7 +500,11 @@ export function createSourceClusterLifetimeTracker(params: {
         lifetimeId: expectedLifetime,
         dataDir: params.expectedDataDir,
       });
-      if (check.valid) {
+      const startDirError =
+        typeof current.startupError === 'string' && current.startupError.startsWith('start ')
+          ? current.startupError
+          : null;
+      if (check.valid && startDirError === null) {
         params.lifetimes[idx] = {
           ...current,
           lifetimeId: expectedLifetime,
@@ -491,7 +522,9 @@ export function createSourceClusterLifetimeTracker(params: {
           closureVerification: 'unclosed',
           stopReceipt:
             typeof event.receipt === 'object' && event.receipt !== null ? event.receipt : null,
-          startupError: `invalid cluster stop receipt (${check.reason})`,
+          startupError:
+            startDirError ??
+            `invalid cluster stop receipt (${check.valid ? 'unverified start directory' : check.reason})`,
         };
       }
       activeIndex = -1;
@@ -696,15 +729,18 @@ function redactOptionalText(
 }
 
 function redactClusterReceipt(
-  receipt: ClusterStopReceipt | null,
+  receipt: ClusterStopReceipt | null | undefined,
   extraSecrets?: readonly string[]
 ): ClusterStopReceipt | null {
-  if (receipt === null) return null;
+  if (!receipt || typeof receipt !== 'object') return null;
   return {
     ...receipt,
     stopError: redactOptionalText(receipt.stopError, extraSecrets),
     statusError: redactOptionalText(receipt.statusError, extraSecrets),
-    stopStderr: redactEvidenceText(receipt.stopStderr, extraSecrets).text,
+    stopStderr:
+      typeof receipt.stopStderr === 'string'
+        ? redactEvidenceText(receipt.stopStderr, extraSecrets).text
+        : '',
   };
 }
 
@@ -712,12 +748,15 @@ function redactStartupCleanup(
   cleanup: StartupCleanupResult | null | undefined,
   extraSecrets?: readonly string[]
 ): StartupCleanupResult | null {
-  if (!cleanup) return null;
+  if (!cleanup || typeof cleanup !== 'object') return null;
   return {
     ...cleanup,
     stopError: redactOptionalText(cleanup.stopError, extraSecrets),
     statusError: redactOptionalText(cleanup.statusError, extraSecrets),
-    stopStderr: redactEvidenceText(cleanup.stopStderr, extraSecrets).text,
+    stopStderr:
+      typeof cleanup.stopStderr === 'string'
+        ? redactEvidenceText(cleanup.stopStderr, extraSecrets).text
+        : '',
   };
 }
 
@@ -734,6 +773,9 @@ function redactDoorReceipt(
 }
 
 const DEFAULT_DISPOSAL_STEP_TIMEOUT_MS = 2_000;
+
+/** Vitest 4.1.0's original default `onTestFinished` hook timeout (never overridden). */
+export const DEFAULT_ABANDON_HOOK_BUDGET_MS = 10_000;
 
 async function withStepTimeout<T>(
   label: string,
@@ -920,17 +962,22 @@ export function retainPrivatePostgresLog(
 
   let doorLogSha256: string | null = null;
   let doorLogRedaction: RedactionEvidence | null = null;
+  let doorLogError: string | null = null;
   if (params.doorLogs !== undefined) {
-    const { text: redactedDoor, evidence } = redactEvidenceText(
-      params.doorLogs,
-      params.extraSecrets
-    );
-    const persistedDoor = writeAtomicDurable(
-      join(destDir, 'door.log'),
-      Buffer.from(redactedDoor, 'utf8')
-    );
-    doorLogSha256 = sha256Hex(persistedDoor);
-    doorLogRedaction = evidence;
+    try {
+      const { text: redactedDoor, evidence } = redactEvidenceText(
+        params.doorLogs,
+        params.extraSecrets
+      );
+      const persistedDoor = writeAtomicDurable(
+        join(destDir, 'door.log'),
+        Buffer.from(redactedDoor, 'utf8')
+      );
+      doorLogSha256 = sha256Hex(persistedDoor);
+      doorLogRedaction = evidence;
+    } catch (error) {
+      doorLogError = `door.log retention failed: ${error instanceof Error ? error.message : String(error)}`;
+    }
   }
 
   const sourceLogPath = join(params.pgDir, 'postgres.log');
@@ -949,17 +996,24 @@ export function retainPrivatePostgresLog(
   } else if (logStat.isSymbolicLink() || !logStat.isFile()) {
     pgLogError = `refusing to retain non-regular or symlink PostgreSQL log at ${sourceLogPath}`;
   } else {
-    const rawBytes = readFileSync(sourceLogPath);
-    const redacted = redactEvidenceText(rawBytes.toString('utf8'), params.extraSecrets);
-    const targetBytes = redacted.evidence.redacted ? Buffer.from(redacted.text, 'utf8') : rawBytes;
-    retainedLogPath = join(destDir, 'postgres.log');
-    const persistedBytes = writeAtomicDurable(retainedLogPath, targetBytes);
-    sourceSha256 = sha256Hex(rawBytes);
-    sourceByteLength = rawBytes.byteLength;
-    retainedSha256 = sha256Hex(persistedBytes);
-    retainedByteLength = persistedBytes.byteLength;
-    retainedReadBackVerified = true;
-    redaction = redacted.evidence;
+    try {
+      const rawBytes = readFileSync(sourceLogPath);
+      const redacted = redactEvidenceText(rawBytes.toString('utf8'), params.extraSecrets);
+      const targetBytes = redacted.evidence.redacted
+        ? Buffer.from(redacted.text, 'utf8')
+        : rawBytes;
+      const targetPath = join(destDir, 'postgres.log');
+      const persistedBytes = writeAtomicDurable(targetPath, targetBytes);
+      retainedLogPath = targetPath;
+      sourceSha256 = sha256Hex(rawBytes);
+      sourceByteLength = rawBytes.byteLength;
+      retainedSha256 = sha256Hex(persistedBytes);
+      retainedByteLength = persistedBytes.byteLength;
+      retainedReadBackVerified = true;
+      redaction = redacted.evidence;
+    } catch (error) {
+      pgLogError = `failed to retain private fixture PostgreSQL log at ${sourceLogPath}: ${error instanceof Error ? error.message : String(error)}`;
+    }
   }
 
   const sanitizedLifetimes = params.lifetimes.map((item) => ({
@@ -977,7 +1031,8 @@ export function retainPrivatePostgresLog(
     params.testOutcome ??
     (params.testFailed === true ? 'failed' : params.testFailed === false ? 'passed' : 'unknown');
 
-  const combinedReason = [params.preservedReason, pgLogError].filter(Boolean).join('; ') || null;
+  const ioErrors = [pgLogError, doorLogError].filter((msg): msg is string => msg !== null);
+  const combinedReason = [params.preservedReason, ...ioErrors].filter(Boolean).join('; ') || null;
   const receipt: RetainedPostgresLogReceipt = {
     format: 'holocron-fixture-pg-log/v1',
     fixtureId: params.fixtureId,
@@ -1025,8 +1080,8 @@ export function retainPrivatePostgresLog(
     join(destDir, 'postgres-log-receipt.json'),
     `${JSON.stringify(receipt, null, 2)}\n`
   );
-  if (pgLogError !== null) {
-    throw new Error(pgLogError);
+  if (ioErrors.length > 0) {
+    throw new Error(ioErrors.join('; '));
   }
   return receipt;
 }
@@ -1041,6 +1096,8 @@ export interface FinalizeAbandonFixtureParams {
   readonly testOutcome?: TestOutcome;
   readonly getTestOutcome?: () => TestOutcome;
   readonly isAborted?: () => boolean;
+  readonly hookBudgetMs?: number;
+  readonly now?: () => number;
   readonly testFailed?: boolean;
   readonly lifetimes: readonly FixtureLifetimeSummary[];
   readonly door?: AbandonDoorState;
@@ -1110,10 +1167,27 @@ function describeUnclosedLifetime(item: FixtureLifetimeSummary, expectedDataDir:
 export async function finalizeAbandonFixture(
   params: FinalizeAbandonFixtureParams
 ): Promise<AbandonFixtureTeardownResult> {
+  const now = params.now ?? (() => Date.now());
+  const hookBudgetMs = params.hookBudgetMs ?? DEFAULT_ABANDON_HOOK_BUDGET_MS;
+  const startedAtMs = now();
+  const abortedAtStart = Boolean(params.isAborted?.());
   const errors: string[] = [];
   const allSecrets = [...(params.extraSecrets ?? []), ...(params.door?.secrets ?? [])];
   const stepTimeoutMs = params.stepTimeoutMs ?? DEFAULT_DISPOSAL_STEP_TIMEOUT_MS;
   let doorErrorRecorded = false;
+
+  const writeRootDoorLog = (logsText: string): void => {
+    const rootStat = lstatSync(params.sourceRoot, { throwIfNoEntry: false });
+    if (!rootStat || rootStat.isSymbolicLink() || !rootStat.isDirectory()) return;
+    try {
+      const redacted = redactEvidenceText(logsText, allSecrets).text;
+      writeAtomicDurable(join(params.sourceRoot, 'door.log'), Buffer.from(redacted, 'utf8'));
+    } catch (error) {
+      errors.push(
+        `sourceRoot door.log write failed: ${error instanceof Error ? error.message : String(error)}`
+      );
+    }
+  };
 
   if (params.door) {
     params.door.finalized = true;
@@ -1140,22 +1214,23 @@ export async function finalizeAbandonFixture(
     params.testOutcome ??
     (params.testFailed === true ? 'failed' : 'passed');
 
-  // Step 2 (t97 M1): Write provisional logs and an honest unproven closure receipt
+  // Step 2 (t97 M1 + D684): Write provisional logs and an honest unproven closure receipt
   // BEFORE running potentially slow client/door/proxy stop steps, so even a stop
   // that outlasts Vitest's default hook timeout or never settles leaves evidence on disk.
-  if (params.evidenceDir !== undefined) {
-    const provisionalDoorParts: string[] = [];
-    if (params.door?.logs) provisionalDoorParts.push(params.door.logs);
-    for (const door of params.door?.doors ?? []) {
-      try {
-        const snapshot = door.logs();
-        if (snapshot) provisionalDoorParts.push(snapshot);
-      } catch {
-        // Best-effort pre-stop door log snapshot.
-      }
+  const provisionalDoorParts: string[] = [];
+  if (params.door?.logs) provisionalDoorParts.push(params.door.logs);
+  for (const door of params.door?.doors ?? []) {
+    try {
+      const snapshot = door.logs();
+      if (snapshot) provisionalDoorParts.push(snapshot);
+    } catch {
+      // Best-effort pre-stop door log snapshot.
     }
-    const provisionalDoorLogs =
-      provisionalDoorParts.length > 0 ? provisionalDoorParts.join('\n') : undefined;
+  }
+  const provisionalDoorLogs =
+    provisionalDoorParts.length > 0 ? provisionalDoorParts.join('\n') : undefined;
+
+  if (params.evidenceDir !== undefined) {
     const hasPendingOrOpenDoor =
       (params.door?.doors.length ?? 0) > 0 ||
       (params.door?.pendingBoots ?? 0) > 0 ||
@@ -1202,10 +1277,15 @@ export async function finalizeAbandonFixture(
         preservedReason: provisionalReasons.join('; '),
         extraSecrets: allSecrets,
       });
-    } catch {
-      // Provisional snapshot errors are surfaced during final retention below;
-      // do not skip stopping active doors/clients/proxy.
+    } catch (error) {
+      // Keep provisional error in `errors` (never silently dropped) while still
+      // proceeding to stop active doors/clients/proxy below.
+      errors.push(
+        `provisional evidence retention failed: ${error instanceof Error ? error.message : String(error)}`
+      );
     }
+  } else if (provisionalDoorLogs !== undefined) {
+    writeRootDoorLog(provisionalDoorLogs);
   }
 
   if (params.door) {
@@ -1262,8 +1342,21 @@ export async function finalizeAbandonFixture(
     errors.push(`proxy.dispose failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  if (params.isAborted?.()) {
-    errors.push('teardown hook aborted or timed out during stop; preserving root and archive');
+  const elapsedAfterStopMs = Math.max(0, now() - startedAtMs);
+  let hookBudgetExhausted = elapsedAfterStopMs >= hookBudgetMs;
+  if (hookBudgetExhausted) {
+    errors.push(
+      `teardown exceeded original hook budget (${elapsedAfterStopMs}ms >= ${hookBudgetMs}ms); preserving evidence, root, and archive`
+    );
+  }
+
+  const abortedAfterStop = Boolean(params.isAborted?.());
+  if (abortedAfterStop) {
+    errors.push(
+      abortedAtStart
+        ? 'test or hook signal was already aborted before teardown finished; preserving root and archive'
+        : 'teardown hook aborted or timed out during stop; preserving root and archive'
+    );
   }
 
   const unclosed = params.lifetimes.filter((item) => isLifetimeUnprovenOrOpen(item, params.pgDir));
@@ -1326,6 +1419,52 @@ export async function finalizeAbandonFixture(
     errors.length === 0 &&
     (resolvedOutcome === 'failed' || resolvedOutcome === 'unknown') &&
     params.evidenceDir === undefined;
+
+  if (
+    params.evidenceDir === undefined &&
+    (errors.length > 0 || preserveForOutcomeWithoutDir) &&
+    params.door?.logs
+  ) {
+    writeRootDoorLog(params.door.logs);
+  }
+
+  // Re-check original hook budget and abort signal right before any deletion, so
+  // even a budget crossing during final retention (with a late/absent signal)
+  // preserves honest unproven evidence, sourceRoot, and archive.
+  if (errors.length === 0 && !preserveForOutcomeWithoutDir) {
+    const elapsedBeforeDeleteMs = Math.max(0, now() - startedAtMs);
+    if (!hookBudgetExhausted && elapsedBeforeDeleteMs >= hookBudgetMs) {
+      hookBudgetExhausted = true;
+      errors.push(
+        `teardown exceeded original hook budget before deletion (${elapsedBeforeDeleteMs}ms >= ${hookBudgetMs}ms); preserving evidence, root, and archive`
+      );
+    }
+    if (!abortedAfterStop && Boolean(params.isAborted?.())) {
+      errors.push(
+        'teardown hook aborted or timed out before deletion; preserving root and archive'
+      );
+    }
+    if (errors.length > 0 && receipt !== null && params.evidenceDir !== undefined) {
+      try {
+        const updated: RetainedPostgresLogReceipt = {
+          ...receipt,
+          closureStatus: 'unproven',
+          rootDeleted: false,
+          rootDeletionStatus: 'preserved',
+          preservedReason: redactOptionalText(errors.join('; '), allSecrets),
+        };
+        writeAtomicDurable(
+          join(resolve(params.evidenceDir), params.fixtureId, 'postgres-log-receipt.json'),
+          `${JSON.stringify(updated, null, 2)}\n`
+        );
+        receipt = updated;
+      } catch (rewriteError) {
+        errors.push(
+          `receipt rewrite after hook budget exhaustion failed: ${rewriteError instanceof Error ? rewriteError.message : String(rewriteError)}`
+        );
+      }
+    }
+  }
 
   let rootDeleted = false;
   if (errors.length === 0 && !preserveForOutcomeWithoutDir) {

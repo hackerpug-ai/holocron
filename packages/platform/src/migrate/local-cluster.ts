@@ -20,9 +20,9 @@
  */
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 /** The only major version this module will start. */
 export const REQUIRED_PG_MAJOR = '18';
@@ -35,6 +35,171 @@ const PG_TOOL_TIMEOUT_MS = 120_000;
 
 /** How long the server may take to answer on its port. */
 const READY_TIMEOUT_MS = 60_000;
+
+/**
+ * Bounded polling step and ceiling for postmaster PID disappearance (`ESRCH`)
+ * after `pg_ctl stop` + `pg_ctl status=3`. Fits well inside existing 60s/120s
+ * cluster limits and Vitest's 10s default teardown hook budget.
+ */
+export const PID_EXIT_POLL_INTERVAL_MS = 25;
+export const PID_EXIT_MAX_WAIT_MS = 1_500;
+
+/** Captured canonical path and filesystem identity for an owned cluster directory. */
+export interface OwnedPathIdentity {
+  readonly canonicalPath: string;
+  readonly dev: number;
+  readonly ino: number;
+}
+
+export type OwnedPathCheckResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly reason: string };
+
+/**
+ * Canonicalizes a cluster path by resolving existing ancestor symlinks (such as
+ * macOS `/tmp` -> `/private/tmp`) while preserving non-existent tail segments.
+ * When `rejectLeafSymlink` is true, refuses any target whose leaf entry is
+ * itself a symlink.
+ */
+export function canonicalizeClusterPath(
+  targetPath: string,
+  options: {
+    readonly rejectLeafSymlink?: boolean;
+    readonly lstat?: typeof lstatSync;
+    readonly realpath?: typeof realpathSync;
+  } = {}
+): string {
+  const abs = resolve(targetPath);
+  const doLstat = options.lstat ?? lstatSync;
+  const doRealpath = options.realpath ?? realpathSync;
+
+  if (options.rejectLeafSymlink) {
+    try {
+      const leafStat = doLstat(abs);
+      if (leafStat.isSymbolicLink()) {
+        throw new ClusterRefusedError(`local cluster: refusing symlink path ${abs}`);
+      }
+    } catch (error) {
+      if (error instanceof ClusterRefusedError) throw error;
+      const code = (error as NodeJS.ErrnoException | undefined)?.code;
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') {
+        throw error;
+      }
+    }
+  }
+
+  let current = abs;
+  const suffix: string[] = [];
+  while (true) {
+    try {
+      const canonicalPrefix = doRealpath(current);
+      return suffix.length === 0 ? canonicalPrefix : join(canonicalPrefix, ...suffix);
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException | undefined)?.code;
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') {
+        throw error;
+      }
+      const parent = dirname(current);
+      if (parent === current) {
+        return abs;
+      }
+      suffix.unshift(basename(current));
+      current = parent;
+    }
+  }
+}
+
+/** Captures canonical path and `(dev, ino)` for an owned real directory, refusing symlinks. */
+export function captureOwnedDirIdentity(dir: string): OwnedPathIdentity {
+  const abs = resolve(dir);
+  let st: ReturnType<typeof lstatSync>;
+  try {
+    st = lstatSync(abs);
+  } catch (error) {
+    throw new ClusterRefusedError(
+      `local cluster: cannot inspect owned directory ${abs} (${error instanceof Error ? error.message : String(error)})`,
+      { cause: error }
+    );
+  }
+  if (st.isSymbolicLink()) {
+    throw new ClusterRefusedError(`local cluster: refusing symlink directory at ${abs}`);
+  }
+  if (!st.isDirectory()) {
+    throw new ClusterRefusedError(`local cluster: refusing non-directory path at ${abs}`);
+  }
+  const canonicalPath = realpathSync(abs);
+  const canonStat = lstatSync(canonicalPath);
+  if (
+    canonStat.isSymbolicLink() ||
+    !canonStat.isDirectory() ||
+    canonStat.dev !== st.dev ||
+    canonStat.ino !== st.ino
+  ) {
+    throw new ClusterRefusedError(
+      `local cluster: owned directory ${abs} changed identity during canonicalization`
+    );
+  }
+  return { canonicalPath, dev: st.dev, ino: st.ino };
+}
+
+/** Verifies an owned directory has not been replaced by a symlink or a different inode. */
+export function verifyOwnedDirIdentity(
+  expected: OwnedPathIdentity,
+  currentPath: string,
+  label = 'directory'
+): OwnedPathCheckResult {
+  const abs = resolve(currentPath);
+  try {
+    const st = lstatSync(abs);
+    if (st.isSymbolicLink()) {
+      return { ok: false, reason: `owned ${label} ${abs} was replaced by a symlink` };
+    }
+    if (!st.isDirectory()) {
+      return { ok: false, reason: `owned ${label} ${abs} is no longer a directory` };
+    }
+    const canonicalPath = realpathSync(abs);
+    if (canonicalPath !== expected.canonicalPath) {
+      return {
+        ok: false,
+        reason: `owned ${label} canonical path changed: expected ${expected.canonicalPath}, got ${canonicalPath}`,
+      };
+    }
+    if (st.dev !== expected.dev || st.ino !== expected.ino) {
+      return {
+        ok: false,
+        reason: `owned ${label} ${abs} was replaced (inode changed from ${expected.dev}:${expected.ino} to ${st.dev}:${st.ino})`,
+      };
+    }
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: `owned ${label} ${abs} could not be verified: ${error instanceof Error ? error.message : String(error)}`,
+    };
+  }
+}
+
+/** Verifies both owned `dataDir` and `socketDir` remain unchanged. */
+export function verifyOwnedClusterPaths(params: {
+  readonly dataDir: string;
+  readonly expectedDataDir: OwnedPathIdentity;
+  readonly socketDir: string;
+  readonly expectedSocketDir: OwnedPathIdentity;
+}): OwnedPathCheckResult {
+  const dataCheck = verifyOwnedDirIdentity(params.expectedDataDir, params.dataDir, 'dataDir');
+  if (!dataCheck.ok) return dataCheck;
+  return verifyOwnedDirIdentity(params.expectedSocketDir, params.socketDir, 'socketDir');
+}
+
+/** Reads an owned regular file (e.g., `postmaster.pid`), refusing symlinks and non-regular files. */
+export function readOwnedRegularFile(filePath: string): string {
+  const abs = resolve(filePath);
+  const st = lstatSync(abs);
+  if (st.isSymbolicLink() || !st.isFile()) {
+    throw new ClusterRefusedError(`local cluster: refusing non-regular or symlink file at ${abs}`);
+  }
+  return readFileSync(abs, 'utf8');
+}
 
 /** Bounded cleanup outcome when startup readiness or postmaster identity capture fails. */
 export interface StartupCleanupResult {
@@ -202,7 +367,12 @@ export function assertCapturedPostmasterIdentity(
   dataDir: string,
   logFile: string,
   content: string | null,
-  expected: { readonly port?: number; readonly socketDir?: string } = {}
+  expected: {
+    readonly port?: number;
+    readonly socketDir?: string;
+    readonly dataDirIdentity?: OwnedPathIdentity;
+    readonly socketDirIdentity?: OwnedPathIdentity;
+  } = {}
 ): PostmasterIdentity {
   const parsed = content !== null ? parsePostmasterPid(content) : null;
   if (parsed === null) {
@@ -210,16 +380,66 @@ export function assertCapturedPostmasterIdentity(
       `local cluster: could not capture valid postmaster.pid identity in ${dataDir} after startup; see ${logFile}`
     );
   }
+
+  let canonicalExpectedDataDir: string;
+  let canonicalParsedDataDir: string;
+  let canonicalParsedSocketDir: string;
+  let canonicalExpectedSocketDir: string | undefined;
+  try {
+    canonicalExpectedDataDir = canonicalizeClusterPath(dataDir, { rejectLeafSymlink: true });
+    canonicalParsedDataDir = canonicalizeClusterPath(parsed.dataDir, { rejectLeafSymlink: true });
+    canonicalParsedSocketDir = canonicalizeClusterPath(parsed.socketDir, {
+      rejectLeafSymlink: true,
+    });
+    canonicalExpectedSocketDir =
+      expected.socketDir !== undefined
+        ? canonicalizeClusterPath(expected.socketDir, { rejectLeafSymlink: true })
+        : undefined;
+  } catch (error) {
+    throw new ClusterRefusedError(
+      `local cluster: postmaster.pid in ${dataDir} failed canonical path verification (${error instanceof Error ? error.message : String(error)}); see ${logFile}`,
+      { cause: error }
+    );
+  }
+
   if (
-    resolve(parsed.dataDir) !== resolve(dataDir) ||
+    canonicalParsedDataDir !== canonicalExpectedDataDir ||
     (expected.port !== undefined && parsed.port !== expected.port) ||
-    (expected.socketDir !== undefined && resolve(parsed.socketDir) !== resolve(expected.socketDir))
+    (canonicalExpectedSocketDir !== undefined &&
+      canonicalParsedSocketDir !== canonicalExpectedSocketDir)
   ) {
     throw new ClusterRefusedError(
       `local cluster: postmaster.pid in ${dataDir} does not match started cluster parameters; see ${logFile}`
     );
   }
-  return parsed;
+
+  if (expected.dataDirIdentity !== undefined) {
+    const d1 = verifyOwnedDirIdentity(expected.dataDirIdentity, dataDir, 'dataDir');
+    const d2 = verifyOwnedDirIdentity(expected.dataDirIdentity, parsed.dataDir, 'dataDir');
+    if (!d1.ok || !d2.ok) {
+      throw new ClusterRefusedError(
+        `local cluster: owned dataDir identity check failed (${!d1.ok ? d1.reason : !d2.ok ? d2.reason : ''}); see ${logFile}`
+      );
+    }
+  }
+  if (expected.socketDirIdentity !== undefined) {
+    const s1 = verifyOwnedDirIdentity(expected.socketDirIdentity, parsed.socketDir, 'socketDir');
+    const s2 =
+      expected.socketDir !== undefined
+        ? verifyOwnedDirIdentity(expected.socketDirIdentity, expected.socketDir, 'socketDir')
+        : ({ ok: true } as const);
+    if (!s1.ok || !s2.ok) {
+      throw new ClusterRefusedError(
+        `local cluster: owned socketDir identity check failed (${!s1.ok ? s1.reason : !s2.ok ? s2.reason : ''}); see ${logFile}`
+      );
+    }
+  }
+
+  return {
+    ...parsed,
+    dataDir: canonicalParsedDataDir,
+    socketDir: canonicalParsedSocketDir,
+  };
 }
 
 /** Diagnostic emitted to stderr when checked stop fails on a signal or process exit hook. */
@@ -233,44 +453,193 @@ export function formatFailedStopDiagnostic(
   return `local cluster: checked stop failed on exit/signal for ${receipt.lifetimeId} in ${receipt.dataDir} (${receipt.reason}${detail ? `: ${detail}` : ''}); preserve ${receipt.logFile}\n`;
 }
 
+export interface PidDisappearanceCheckResult {
+  readonly liveness: 'alive' | 'gone' | 'unknown';
+  readonly attempts: number;
+  readonly waitedMs: number;
+  readonly pidFileReappeared: boolean;
+  readonly pathReplaced: boolean;
+  readonly pathReplaceReason: string | null;
+}
+
+/**
+ * Bounded poll waiting for a stopped postmaster PID to return `ESRCH` (`'gone'`).
+ * Never sends any stop signal; aborts immediately on `'unknown'`, `postmaster.pid`
+ * reappearance, or owned path replacement.
+ */
+export function waitForPidDisappearance(params: {
+  readonly pid: number;
+  readonly probePid: (pid: number) => 'alive' | 'gone' | 'unknown';
+  readonly pidFileExists: () => boolean;
+  readonly verifyOwnedPaths?: () => OwnedPathCheckResult;
+  readonly now?: () => number;
+  readonly sleep?: (ms: number) => void;
+  readonly maxWaitMs?: number;
+  readonly pollIntervalMs?: number;
+}): PidDisappearanceCheckResult {
+  const now = params.now ?? (() => Date.now());
+  const sleep = params.sleep ?? sleepSync;
+  const boundedMaxWaitMs = Math.max(
+    0,
+    Math.min(params.maxWaitMs ?? PID_EXIT_MAX_WAIT_MS, PID_EXIT_MAX_WAIT_MS)
+  );
+  const pollIntervalMs = Math.max(1, params.pollIntervalMs ?? PID_EXIT_POLL_INTERVAL_MS);
+  const startMs = now();
+  const deadlineMs = startMs + boundedMaxWaitMs;
+  const maxIterations = Math.ceil(boundedMaxWaitMs / pollIntervalMs) + 2;
+  let attempts = 0;
+
+  while (attempts < maxIterations) {
+    const pathCheck = params.verifyOwnedPaths?.();
+    if (pathCheck && !pathCheck.ok) {
+      return {
+        liveness: 'unknown',
+        attempts,
+        waitedMs: Math.max(0, now() - startMs),
+        pidFileReappeared: false,
+        pathReplaced: true,
+        pathReplaceReason: pathCheck.reason,
+      };
+    }
+    if (params.pidFileExists()) {
+      return {
+        liveness: 'alive',
+        attempts,
+        waitedMs: Math.max(0, now() - startMs),
+        pidFileReappeared: true,
+        pathReplaced: false,
+        pathReplaceReason: null,
+      };
+    }
+
+    attempts += 1;
+    const liveness = params.probePid(params.pid);
+    if (liveness === 'gone') {
+      const postPathCheck = params.verifyOwnedPaths?.();
+      if (postPathCheck && !postPathCheck.ok) {
+        return {
+          liveness: 'unknown',
+          attempts,
+          waitedMs: Math.max(0, now() - startMs),
+          pidFileReappeared: false,
+          pathReplaced: true,
+          pathReplaceReason: postPathCheck.reason,
+        };
+      }
+      if (params.pidFileExists()) {
+        return {
+          liveness: 'alive',
+          attempts,
+          waitedMs: Math.max(0, now() - startMs),
+          pidFileReappeared: true,
+          pathReplaced: false,
+          pathReplaceReason: null,
+        };
+      }
+      return {
+        liveness: 'gone',
+        attempts,
+        waitedMs: Math.max(0, now() - startMs),
+        pidFileReappeared: false,
+        pathReplaced: false,
+        pathReplaceReason: null,
+      };
+    }
+
+    if (liveness === 'unknown') {
+      return {
+        liveness: 'unknown',
+        attempts,
+        waitedMs: Math.max(0, now() - startMs),
+        pidFileReappeared: false,
+        pathReplaced: false,
+        pathReplaceReason: null,
+      };
+    }
+
+    const remainingMs = deadlineMs - now();
+    if (remainingMs <= 0 || attempts >= maxIterations) {
+      return {
+        liveness: 'alive',
+        attempts,
+        waitedMs: Math.max(0, now() - startMs),
+        pidFileReappeared: false,
+        pathReplaced: false,
+        pathReplaceReason: null,
+      };
+    }
+
+    sleep(Math.min(pollIntervalMs, remainingMs));
+  }
+
+  return {
+    liveness: 'alive',
+    attempts,
+    waitedMs: Math.max(0, now() - startMs),
+    pidFileReappeared: false,
+    pathReplaced: false,
+    pathReplaceReason: null,
+  };
+}
+
 export interface VerifyStartedClusterParams {
   readonly dataDir: string;
   readonly logFile: string;
   readonly expectedPort?: number;
   readonly expectedSocketDir?: string;
+  readonly expectedDataDirIdentity?: OwnedPathIdentity;
+  readonly expectedSocketDirIdentity?: OwnedPathIdentity;
+  readonly verifyOwnedPaths?: () => OwnedPathCheckResult;
   readonly waitUntilReady: () => void;
   readonly pidFileExists: () => boolean;
   readonly readPidFile: () => string;
   readonly runPgCtl: (args: readonly string[]) => PgCtlRunResult;
   readonly probePid?: (pid: number) => 'alive' | 'gone' | 'unknown';
+  readonly now?: () => number;
+  readonly sleep?: (ms: number) => void;
+  readonly pidExitMaxWaitMs?: number;
+  readonly pidExitPollIntervalMs?: number;
 }
 
 /**
  * Verifies readiness and captures postmaster identity after `pg_ctl start`
  * succeeds for this call's own `dataDir`.
  * - If `postmaster.pid` is missing, unreadable, invalid, or does not match
- *   this cluster's `dataDir`/port/socketDir, ownership is uncertain: sends NO
- *   stop signal and reports `stopAttempted=false, stoppedCleanly=false`.
+ *   this cluster's `dataDir`/port/socketDir (or owned paths were replaced),
+ *   ownership is uncertain: sends NO stop signal and reports
+ *   `stopAttempted=false, stoppedCleanly=false`.
  * - If `postmaster.pid` IS verified for this cluster (e.g. `waitUntilReady`
  *   failed), runs a bounded `pg_ctl stop` on `dataDir`, checks `pg_ctl status`,
- *   pidfile absence, and independent PID `ESRCH`. A failed `pg_ctl stop`
+ *   pidfile absence, and bounded PID `ESRCH`. A failed `pg_ctl stop`
  *   (`stopStatus !== 0`) or unproven PID exit NEVER certifies `stoppedCleanly`.
  */
 export function verifyStartedClusterOrCleanup(
   params: VerifyStartedClusterParams
 ): PostmasterIdentity {
-  const expected = { port: params.expectedPort, socketDir: params.expectedSocketDir };
+  const expected = {
+    port: params.expectedPort,
+    socketDir: params.expectedSocketDir,
+    dataDirIdentity: params.expectedDataDirIdentity,
+    socketDirIdentity: params.expectedSocketDirIdentity,
+  };
   const probePid = params.probePid ?? probeProcessPidLiveness;
 
   try {
     params.waitUntilReady();
+    const pathCheck = params.verifyOwnedPaths?.();
+    if (pathCheck && !pathCheck.ok) {
+      throw new ClusterRefusedError(
+        `local cluster: owned path verification failed after startup (${pathCheck.reason}); see ${params.logFile}`
+      );
+    }
     const raw = params.pidFileExists() ? params.readPidFile() : null;
     return assertCapturedPostmasterIdentity(params.dataDir, params.logFile, raw, expected);
   } catch (startupError) {
     const reasonMsg = startupError instanceof Error ? startupError.message : String(startupError);
 
     let verifiedIdentity: PostmasterIdentity | null = null;
-    if (params.pidFileExists()) {
+    const preStopPathCheck = params.verifyOwnedPaths?.();
+    if ((!preStopPathCheck || preStopPathCheck.ok) && params.pidFileExists()) {
       try {
         verifiedIdentity = assertCapturedPostmasterIdentity(
           params.dataDir,
@@ -302,13 +671,49 @@ export function verifyStartedClusterOrCleanup(
     }
 
     const stopRes = params.runPgCtl(['-D', params.dataDir, '-m', 'fast', '-w', '-t', '60', 'stop']);
-    const statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
-    const pidPresent = params.pidFileExists();
-    const pidLiveness = probePid(verifiedIdentity.pid);
+    let statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
+    let pidPresent = params.pidFileExists();
     const stopOk = stopRes.error === undefined && stopRes.signal === null && stopRes.status === 0;
-    const statusIs3 =
+    let statusIs3 =
       statusRes.error === undefined && statusRes.signal === null && statusRes.status === 3;
-    const stoppedCleanly = stopOk && statusIs3 && !pidPresent && pidLiveness === 'gone';
+
+    let pidLiveness: 'alive' | 'gone' | 'unknown';
+    let pathReplaced = false;
+    let pathReplaceReason: string | null = null;
+    if (stopOk && statusIs3 && !pidPresent) {
+      const waitRes = waitForPidDisappearance({
+        pid: verifiedIdentity.pid,
+        probePid,
+        pidFileExists: params.pidFileExists,
+        verifyOwnedPaths: params.verifyOwnedPaths,
+        now: params.now,
+        sleep: params.sleep,
+        maxWaitMs: params.pidExitMaxWaitMs,
+        pollIntervalMs: params.pidExitPollIntervalMs,
+      });
+      pidLiveness = waitRes.liveness;
+      pathReplaced = waitRes.pathReplaced;
+      pathReplaceReason = waitRes.pathReplaceReason;
+      if (waitRes.pidFileReappeared) {
+        pidPresent = true;
+      }
+      if (!pathReplaced && !pidPresent && pidLiveness === 'gone' && waitRes.attempts > 1) {
+        statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
+        statusIs3 =
+          statusRes.error === undefined && statusRes.signal === null && statusRes.status === 3;
+        pidPresent = params.pidFileExists();
+        const postCheck = params.verifyOwnedPaths?.();
+        if (postCheck && !postCheck.ok) {
+          pathReplaced = true;
+          pathReplaceReason = postCheck.reason;
+        }
+      }
+    } else {
+      pidLiveness = probePid(verifiedIdentity.pid);
+    }
+
+    const stoppedCleanly =
+      stopOk && statusIs3 && !pidPresent && !pathReplaced && pidLiveness === 'gone';
 
     const cleanup: StartupCleanupResult = {
       stopAttempted: true,
@@ -317,14 +722,18 @@ export function verifyStartedClusterOrCleanup(
       stopError: stopRes.error ?? (stopOk ? null : `pg_ctl stop exited ${String(stopRes.status)}`),
       stopStderr: stopRes.stderr,
       statusExitCode: statusRes.status,
-      statusError: statusIs3 ? null : statusErrorText(statusRes),
+      statusError: pathReplaced
+        ? (pathReplaceReason ?? 'owned path replaced during cleanup')
+        : statusIs3
+          ? null
+          : statusErrorText(statusRes),
       postmasterPidPresentAfterStop: pidPresent,
       stoppedCleanly,
     };
 
     const cleanupMsg = stoppedCleanly
       ? 'bounded cleanup pg_ctl stop succeeded (stopStatus=0, pg_ctl status=3, postmaster.pid absent, pid ESRCH)'
-      : `WARNING: PostgreSQL server may still be running in ${params.dataDir} — bounded cleanup stop unproven (stopStatus=${String(stopRes.status)}, statusExitCode=${String(statusRes.status)}, postmasterPidPresent=${String(pidPresent)}, pidLiveness=${pidLiveness}); preserve ${params.logFile}`;
+      : `WARNING: PostgreSQL server may still be running in ${params.dataDir} — bounded cleanup stop unproven (stopStatus=${String(stopRes.status)}, statusExitCode=${String(statusRes.status)}, postmasterPidPresent=${String(pidPresent)}, pidLiveness=${pidLiveness}${pathReplaced ? `, pathReplaced=${pathReplaceReason ?? 'true'}` : ''}); preserve ${params.logFile}`;
 
     throw new ClusterRefusedError(`${reasonMsg}; ${cleanupMsg}`, {
       cause: startupError,
@@ -338,13 +747,23 @@ export function matchesPostmasterIdentity(
   expected: PostmasterIdentity,
   actual: PostmasterIdentity
 ): boolean {
-  return (
-    expected.pid === actual.pid &&
-    expected.startEpoch === actual.startEpoch &&
-    expected.port === actual.port &&
-    resolve(expected.dataDir) === resolve(actual.dataDir) &&
-    resolve(expected.socketDir) === resolve(actual.socketDir)
-  );
+  if (
+    expected.pid !== actual.pid ||
+    expected.startEpoch !== actual.startEpoch ||
+    expected.port !== actual.port
+  ) {
+    return false;
+  }
+  try {
+    return (
+      canonicalizeClusterPath(expected.dataDir, { rejectLeafSymlink: true }) ===
+        canonicalizeClusterPath(actual.dataDir, { rejectLeafSymlink: true }) &&
+      canonicalizeClusterPath(expected.socketDir, { rejectLeafSymlink: true }) ===
+        canonicalizeClusterPath(actual.socketDir, { rejectLeafSymlink: true })
+    );
+  } catch {
+    return false;
+  }
 }
 
 export interface PgCtlRunResult {
@@ -359,10 +778,15 @@ export interface CheckedClusterStopParams {
   readonly dataDir: string;
   readonly logFile: string;
   readonly expectedIdentity: PostmasterIdentity | null;
+  readonly verifyOwnedPaths?: () => OwnedPathCheckResult;
   readonly pidFileExists: () => boolean;
   readonly readPidFile: () => string;
   readonly runPgCtl: (args: readonly string[]) => PgCtlRunResult;
   readonly probePid?: (pid: number) => 'alive' | 'gone' | 'unknown';
+  readonly now?: () => number;
+  readonly sleep?: (ms: number) => void;
+  readonly pidExitMaxWaitMs?: number;
+  readonly pidExitPollIntervalMs?: number;
   readonly removeHooks: () => void;
 }
 
@@ -394,13 +818,38 @@ function statusErrorText(res: PgCtlRunResult): string {
 
 /**
  * Pure/injectable checked shutdown protocol for a private PostgreSQL cluster.
- * Verifies postmaster generation identity before invoking `pg_ctl stop`,
- * checks stop status/error/signal, confirms `postmaster.pid` removal and
- * `pg_ctl status` exit 3 (no server running), and removes process hooks only
- * after clean closure is proven.
+ * Verifies owned paths and postmaster generation identity before invoking
+ * `pg_ctl stop`, checks stop status/error/signal, confirms `postmaster.pid`
+ * removal, `pg_ctl status` exit 3 (no server running), and bounded PID `ESRCH`,
+ * and removes process hooks only after clean closure is proven.
  */
 export function executeCheckedClusterStop(params: CheckedClusterStopParams): ClusterStopReceipt {
   const probePid = params.probePid ?? probeProcessPidLiveness;
+
+  const initialPathCheck = params.verifyOwnedPaths?.();
+  if (initialPathCheck && !initialPathCheck.ok) {
+    let pidPresent = false;
+    try {
+      pidPresent = params.pidFileExists();
+    } catch {
+      pidPresent = false;
+    }
+    return makeStopReceipt(params, {
+      closed: false,
+      alreadyStopped: false,
+      hooksRemoved: false,
+      reason: 'identity-mismatch',
+      observedPidBeforeStop: null,
+      stopInvoked: false,
+      stopStatus: null,
+      stopSignal: null,
+      stopError: `refusing pg_ctl stop: ${initialPathCheck.reason}`,
+      stopStderr: '',
+      postmasterPidPresentAfterStop: pidPresent,
+      statusExitCode: null,
+      statusError: null,
+    });
+  }
 
   if (!params.pidFileExists()) {
     if (params.expectedIdentity === null) {
@@ -420,21 +869,138 @@ export function executeCheckedClusterStop(params: CheckedClusterStopParams): Clu
         statusError: null,
       });
     }
-    const statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
-    const statusIs3 =
+    let statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
+    let statusIs3 =
       statusRes.error === undefined && statusRes.signal === null && statusRes.status === 3;
-    const pidLiveness = probePid(params.expectedIdentity.pid);
-    const confirmed = statusIs3 && pidLiveness === 'gone';
+    if (!statusIs3) {
+      return makeStopReceipt(params, {
+        closed: false,
+        alreadyStopped: false,
+        hooksRemoved: false,
+        reason: 'pg-ctl-status-not-stopped',
+        observedPidBeforeStop: null,
+        stopInvoked: false,
+        stopStatus: null,
+        stopSignal: null,
+        stopError: null,
+        stopStderr: statusRes.stderr,
+        postmasterPidPresentAfterStop: params.pidFileExists(),
+        statusExitCode: statusRes.status,
+        statusError: statusErrorText(statusRes),
+      });
+    }
+
+    const waitRes = waitForPidDisappearance({
+      pid: params.expectedIdentity.pid,
+      probePid,
+      pidFileExists: params.pidFileExists,
+      verifyOwnedPaths: params.verifyOwnedPaths,
+      now: params.now,
+      sleep: params.sleep,
+      maxWaitMs: params.pidExitMaxWaitMs,
+      pollIntervalMs: params.pidExitPollIntervalMs,
+    });
+
+    if (waitRes.pathReplaced) {
+      return makeStopReceipt(params, {
+        closed: false,
+        alreadyStopped: false,
+        hooksRemoved: false,
+        reason: 'identity-mismatch',
+        observedPidBeforeStop: null,
+        stopInvoked: false,
+        stopStatus: null,
+        stopSignal: null,
+        stopError: null,
+        stopStderr: statusRes.stderr,
+        postmasterPidPresentAfterStop: params.pidFileExists(),
+        statusExitCode: statusRes.status,
+        statusError: waitRes.pathReplaceReason ?? 'owned path replaced while verifying stop',
+      });
+    }
+    if (waitRes.pidFileReappeared) {
+      return makeStopReceipt(params, {
+        closed: false,
+        alreadyStopped: false,
+        hooksRemoved: false,
+        reason: 'postmaster-pid-remained',
+        observedPidBeforeStop: null,
+        stopInvoked: false,
+        stopStatus: null,
+        stopSignal: null,
+        stopError: null,
+        stopStderr: statusRes.stderr,
+        postmasterPidPresentAfterStop: true,
+        statusExitCode: statusRes.status,
+        statusError: 'postmaster.pid reappeared while verifying expected pid exit',
+      });
+    }
+
+    if (waitRes.liveness === 'gone' && waitRes.attempts > 1) {
+      statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
+      statusIs3 =
+        statusRes.error === undefined && statusRes.signal === null && statusRes.status === 3;
+      const postPathCheck = params.verifyOwnedPaths?.();
+      if (postPathCheck && !postPathCheck.ok) {
+        return makeStopReceipt(params, {
+          closed: false,
+          alreadyStopped: false,
+          hooksRemoved: false,
+          reason: 'identity-mismatch',
+          observedPidBeforeStop: null,
+          stopInvoked: false,
+          stopStatus: null,
+          stopSignal: null,
+          stopError: null,
+          stopStderr: statusRes.stderr,
+          postmasterPidPresentAfterStop: params.pidFileExists(),
+          statusExitCode: statusRes.status,
+          statusError: postPathCheck.reason,
+        });
+      }
+      if (params.pidFileExists()) {
+        return makeStopReceipt(params, {
+          closed: false,
+          alreadyStopped: false,
+          hooksRemoved: false,
+          reason: 'postmaster-pid-remained',
+          observedPidBeforeStop: null,
+          stopInvoked: false,
+          stopStatus: null,
+          stopSignal: null,
+          stopError: null,
+          stopStderr: statusRes.stderr,
+          postmasterPidPresentAfterStop: true,
+          statusExitCode: statusRes.status,
+          statusError: 'postmaster.pid reappeared after delayed pid exit',
+        });
+      }
+      if (!statusIs3) {
+        return makeStopReceipt(params, {
+          closed: false,
+          alreadyStopped: false,
+          hooksRemoved: false,
+          reason: 'pg-ctl-status-not-stopped',
+          observedPidBeforeStop: null,
+          stopInvoked: false,
+          stopStatus: null,
+          stopSignal: null,
+          stopError: null,
+          stopStderr: statusRes.stderr,
+          postmasterPidPresentAfterStop: params.pidFileExists(),
+          statusExitCode: statusRes.status,
+          statusError: statusErrorText(statusRes),
+        });
+      }
+    }
+
+    const confirmed = statusIs3 && waitRes.liveness === 'gone';
     if (confirmed) params.removeHooks();
     return makeStopReceipt(params, {
       closed: confirmed,
       alreadyStopped: confirmed,
       hooksRemoved: confirmed,
-      reason: confirmed
-        ? 'already-stopped'
-        : statusIs3
-          ? 'missing-pidfile-process-not-gone'
-          : 'pg-ctl-status-not-stopped',
+      reason: confirmed ? 'already-stopped' : 'missing-pidfile-process-not-gone',
       observedPidBeforeStop: null,
       stopInvoked: false,
       stopStatus: null,
@@ -445,9 +1011,7 @@ export function executeCheckedClusterStop(params: CheckedClusterStopParams): Clu
       statusExitCode: statusRes.status,
       statusError: confirmed
         ? null
-        : statusIs3
-          ? `postmaster.pid absent and pg_ctl status=3, but expected pid ${params.expectedIdentity.pid} liveness is ${pidLiveness} (not ESRCH)`
-          : statusErrorText(statusRes),
+        : `postmaster.pid absent and pg_ctl status=3, but expected pid ${params.expectedIdentity.pid} liveness is ${waitRes.liveness} after ${waitRes.attempts} probe(s) (${waitRes.waitedMs}ms, not ESRCH)`,
     });
   }
 
@@ -510,21 +1074,150 @@ export function executeCheckedClusterStop(params: CheckedClusterStopParams): Clu
     });
   }
 
-  const statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
-  const statusIs3 =
+  let statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
+  let statusIs3 =
     statusRes.error === undefined && statusRes.signal === null && statusRes.status === 3;
-  const pidLiveness = probePid(observed.pid);
-  const confirmed = statusIs3 && pidLiveness === 'gone';
+  if (!statusIs3) {
+    return makeStopReceipt(params, {
+      closed: false,
+      alreadyStopped: false,
+      hooksRemoved: false,
+      reason: 'pg-ctl-status-not-stopped',
+      observedPidBeforeStop: observed.pid,
+      stopInvoked: true,
+      stopStatus: stopRes.status,
+      stopSignal: stopRes.signal,
+      stopError: null,
+      stopStderr: stopRes.stderr,
+      postmasterPidPresentAfterStop: params.pidFileExists(),
+      statusExitCode: statusRes.status,
+      statusError: statusErrorText(statusRes),
+    });
+  }
+
+  const waitRes = waitForPidDisappearance({
+    pid: observed.pid,
+    probePid,
+    pidFileExists: params.pidFileExists,
+    verifyOwnedPaths: params.verifyOwnedPaths,
+    now: params.now,
+    sleep: params.sleep,
+    maxWaitMs: params.pidExitMaxWaitMs,
+    pollIntervalMs: params.pidExitPollIntervalMs,
+  });
+
+  if (waitRes.pathReplaced) {
+    return makeStopReceipt(params, {
+      closed: false,
+      alreadyStopped: false,
+      hooksRemoved: false,
+      reason: 'identity-mismatch',
+      observedPidBeforeStop: observed.pid,
+      stopInvoked: true,
+      stopStatus: stopRes.status,
+      stopSignal: stopRes.signal,
+      stopError: null,
+      stopStderr: stopRes.stderr,
+      postmasterPidPresentAfterStop: params.pidFileExists(),
+      statusExitCode: statusRes.status,
+      statusError: waitRes.pathReplaceReason ?? 'owned path replaced while verifying stop',
+    });
+  }
+
+  if (waitRes.pidFileReappeared) {
+    let reappearedIdentity: PostmasterIdentity | null = null;
+    try {
+      reappearedIdentity = parsePostmasterPid(params.readPidFile());
+    } catch {
+      reappearedIdentity = null;
+    }
+    const changedIdentity =
+      reappearedIdentity === null ||
+      !matchesPostmasterIdentity(params.expectedIdentity, reappearedIdentity);
+    return makeStopReceipt(params, {
+      closed: false,
+      alreadyStopped: false,
+      hooksRemoved: false,
+      reason: changedIdentity ? 'identity-mismatch' : 'postmaster-pid-remained',
+      observedPidBeforeStop: observed.pid,
+      stopInvoked: true,
+      stopStatus: stopRes.status,
+      stopSignal: stopRes.signal,
+      stopError: null,
+      stopStderr: stopRes.stderr,
+      postmasterPidPresentAfterStop: true,
+      statusExitCode: statusRes.status,
+      statusError: changedIdentity
+        ? 'postmaster.pid reappeared with changed or unreadable identity while waiting for postmaster pid exit'
+        : 'postmaster.pid reappeared while waiting for postmaster pid exit',
+    });
+  }
+
+  if (waitRes.liveness === 'gone' && waitRes.attempts > 1) {
+    statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
+    statusIs3 =
+      statusRes.error === undefined && statusRes.signal === null && statusRes.status === 3;
+    const postPathCheck = params.verifyOwnedPaths?.();
+    if (postPathCheck && !postPathCheck.ok) {
+      return makeStopReceipt(params, {
+        closed: false,
+        alreadyStopped: false,
+        hooksRemoved: false,
+        reason: 'identity-mismatch',
+        observedPidBeforeStop: observed.pid,
+        stopInvoked: true,
+        stopStatus: stopRes.status,
+        stopSignal: stopRes.signal,
+        stopError: null,
+        stopStderr: stopRes.stderr,
+        postmasterPidPresentAfterStop: params.pidFileExists(),
+        statusExitCode: statusRes.status,
+        statusError: postPathCheck.reason,
+      });
+    }
+    if (params.pidFileExists()) {
+      return makeStopReceipt(params, {
+        closed: false,
+        alreadyStopped: false,
+        hooksRemoved: false,
+        reason: 'postmaster-pid-remained',
+        observedPidBeforeStop: observed.pid,
+        stopInvoked: true,
+        stopStatus: stopRes.status,
+        stopSignal: stopRes.signal,
+        stopError: null,
+        stopStderr: stopRes.stderr,
+        postmasterPidPresentAfterStop: true,
+        statusExitCode: statusRes.status,
+        statusError: 'postmaster.pid reappeared after delayed postmaster pid exit',
+      });
+    }
+    if (!statusIs3) {
+      return makeStopReceipt(params, {
+        closed: false,
+        alreadyStopped: false,
+        hooksRemoved: false,
+        reason: 'pg-ctl-status-not-stopped',
+        observedPidBeforeStop: observed.pid,
+        stopInvoked: true,
+        stopStatus: stopRes.status,
+        stopSignal: stopRes.signal,
+        stopError: null,
+        stopStderr: stopRes.stderr,
+        postmasterPidPresentAfterStop: params.pidFileExists(),
+        statusExitCode: statusRes.status,
+        statusError: statusErrorText(statusRes),
+      });
+    }
+  }
+
+  const confirmed = statusIs3 && waitRes.liveness === 'gone';
   if (confirmed) params.removeHooks();
   return makeStopReceipt(params, {
     closed: confirmed,
     alreadyStopped: false,
     hooksRemoved: confirmed,
-    reason: confirmed
-      ? 'closed'
-      : statusIs3
-        ? 'postmaster-process-not-gone'
-        : 'pg-ctl-status-not-stopped',
+    reason: confirmed ? 'closed' : 'postmaster-process-not-gone',
     observedPidBeforeStop: observed.pid,
     stopInvoked: true,
     stopStatus: stopRes.status,
@@ -535,9 +1228,7 @@ export function executeCheckedClusterStop(params: CheckedClusterStopParams): Clu
     statusExitCode: statusRes.status,
     statusError: confirmed
       ? null
-      : statusIs3
-        ? `pg_ctl stop exited 0 and status=3, but postmaster pid ${observed.pid} liveness is ${pidLiveness} (not ESRCH)`
-        : statusErrorText(statusRes),
+      : `pg_ctl stop exited 0 and status=3, but postmaster pid ${observed.pid} liveness is ${waitRes.liveness} after ${waitRes.attempts} probe(s) (${waitRes.waitedMs}ms, not ESRCH)`,
   });
 }
 
@@ -630,8 +1321,13 @@ function waitUntilReady(port: number): void {
  * postmaster behind.
  */
 export async function startCluster(dir: string): Promise<LocalCluster> {
-  const dataDir = resolve(dir);
-  mkdirSync(dataDir, { recursive: true });
+  const requestedDir = resolve(dir);
+  if (lstatSync(requestedDir, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw new ClusterRefusedError(`local cluster: refusing symlink dataDir at ${requestedDir}`);
+  }
+  mkdirSync(requestedDir, { recursive: true });
+  const ownedDataDir = captureOwnedDirIdentity(requestedDir);
+  const dataDir = ownedDataDir.canonicalPath;
 
   if (existsSync(join(dataDir, 'PG_VERSION'))) {
     readClusterVersion(dataDir);
@@ -657,8 +1353,15 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
     );
   }
 
-  const socketDir = join(dataDir, 'sockets');
-  mkdirSync(socketDir, { recursive: true });
+  const requestedSocketDir = join(dataDir, 'sockets');
+  if (lstatSync(requestedSocketDir, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw new ClusterRefusedError(
+      `local cluster: refusing symlink socketDir at ${requestedSocketDir}`
+    );
+  }
+  mkdirSync(requestedSocketDir, { recursive: true });
+  const ownedSocketDir = captureOwnedDirIdentity(requestedSocketDir);
+  const socketDir = ownedSocketDir.canonicalPath;
   const port = await freeLoopbackPort();
   const logFile = join(dataDir, 'postgres.log');
 
@@ -676,7 +1379,7 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
   ]);
   if (started.status !== 0) {
     throw new ClusterRefusedError(
-      `local cluster: pg_ctl start failed in ${dataDir} (${started.stderr.trim().split('\n')[0] ?? 'no output'}); see ${logFile}`
+      `local cluster: pg_ctl start failed in ${dataDir} (${started.stderr.trim().split('\n')[0] ?? 'no output'}); WARNING: PostgreSQL server may still be running in ${dataDir}; preserve ${logFile}`
     );
   }
   const runPgCtlRaw = (args: readonly string[]): PgCtlRunResult => {
@@ -694,14 +1397,24 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
 
   const lifetimeId = randomUUID();
   const pidFile = join(dataDir, 'postmaster.pid');
+  const checkOwnedPaths = (): OwnedPathCheckResult =>
+    verifyOwnedClusterPaths({
+      dataDir,
+      expectedDataDir: ownedDataDir,
+      socketDir,
+      expectedSocketDir: ownedSocketDir,
+    });
   const expectedIdentity = verifyStartedClusterOrCleanup({
     dataDir,
     logFile,
     expectedPort: port,
     expectedSocketDir: socketDir,
+    expectedDataDirIdentity: ownedDataDir,
+    expectedSocketDirIdentity: ownedSocketDir,
+    verifyOwnedPaths: checkOwnedPaths,
     waitUntilReady: () => waitUntilReady(port),
     pidFileExists: () => existsSync(pidFile),
-    readPidFile: () => readFileSync(pidFile, 'utf8'),
+    readPidFile: () => readOwnedRegularFile(pidFile),
     runPgCtl: runPgCtlRaw,
   });
 
@@ -715,8 +1428,9 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
       dataDir,
       logFile,
       expectedIdentity,
+      verifyOwnedPaths: checkOwnedPaths,
       pidFileExists: () => existsSync(pidFile),
-      readPidFile: () => readFileSync(pidFile, 'utf8'),
+      readPidFile: () => readOwnedRegularFile(pidFile),
       runPgCtl: runPgCtlRaw,
       removeHooks,
     });
