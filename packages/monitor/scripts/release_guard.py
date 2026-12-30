@@ -1,9 +1,13 @@
-"""Read-only Monitor release validation primitives.
+"""Offline Monitor source and local SQLite ledger validation primitives.
 
 These primitives are intentionally unconnected to the existing release workflow.
 A production read and independently trusted owner authorization are required
-for any future scoped release entry point. Local ledger validation establishes
-only a match against a local SQLite file.
+for any future scoped release entry point, along with a clean full source tree
+and a single Wrangler configuration. Local validation establishes only a match
+against the pinned Monitor config, migrations and a local SQLite file.
+
+Run the offline suite manually from the repository root until integration:
+    python3 -B -m unittest discover -s packages/monitor/tests -p test_release_guard.py -v
 """
 
 import json
@@ -52,8 +56,11 @@ def validate_target(raw):
 
 
 def git(repo, *args):
-    # Local object reads only; a missing object in a partial clone is a refusal.
-    env = dict(os.environ, GIT_NO_LAZY_FETCH='1', GIT_OPTIONAL_LOCKS='0', GIT_TERMINAL_PROMPT='0')
+    # Use the supplied repository and original objects, even in a hook context.
+    # A missing object in a partial clone must be a local refusal.
+    env = {name: value for name, value in os.environ.items() if not name.startswith('GIT_')}
+    env.update(GIT_NO_REPLACE_OBJECTS='1', GIT_NO_LAZY_FETCH='1', GIT_OPTIONAL_LOCKS='0',
+               GIT_TERMINAL_PROMPT='0', GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
     return subprocess.run(['git', '-C', str(repo), *args], env=env, check=True,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5).stdout
 
@@ -66,7 +73,7 @@ def migration_names(names):
 
 
 def pinned_migrations(repo: Path, sha: str) -> tuple[str, ...]:
-    """Validate the exact checkout, target and complete migration directory."""
+    """Check HEAD and the pinned Monitor config and migration directory only."""
     try:
         if not isinstance(sha, str) or not re.fullmatch(r'[0-9a-f]{40}', sha):
             raise Refused('expected a full commit SHA')
@@ -116,7 +123,11 @@ def validate_ledger(expected, recorded):
 
 
 def validate_local_ledger(database: Path, expected: tuple[str, ...]):
-    """Read a local SQLite ledger with ordinary locking and a bounded SELECT."""
+    """Read a local SQLite ledger with ordinary locking and a bounded SELECT.
+
+    SQLite may create WAL/shared-memory sidecars even in read-only mode. Keep
+    normal locking so committed rows still in the WAL participate in the read.
+    """
     expected = migration_names(expected)
     try:
         uri = database.resolve(strict=True).as_uri() + '?mode=ro'
