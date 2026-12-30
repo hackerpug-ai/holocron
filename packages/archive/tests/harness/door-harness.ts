@@ -383,26 +383,102 @@ function readPidfile(pidfile: string): number | null {
   return parseProcessGroupId(readFileSync(pidfile, 'utf8'));
 }
 
-/** Removes the pidfile only when it still records `group`, so a newer door keeps its own. */
-function forgetPidfile(pidfile: string, group: number): void {
-  if (readPidfile(pidfile) !== group) return;
+/**
+ * Removes `pidfile` only when it still records `group`, and returns whether the
+ * pidfile is actually observed absent afterward (or `false` if another group
+ * owns it or unlink fails leaving the file in place).
+ */
+export function removeOwnedPidfile(
+  pidfile: string,
+  group: number,
+  ops: {
+    readonly exists?: (p: string) => boolean;
+    readonly read?: (p: string) => string;
+    readonly unlink?: (p: string) => void;
+  } = {}
+): boolean {
+  const exists = ops.exists ?? existsSync;
+  const read = ops.read ?? ((p: string) => readFileSync(p, 'utf8'));
+  const unlink = ops.unlink ?? unlinkSync;
+  if (!exists(pidfile)) return true;
+  let recorded: number | null = null;
   try {
-    unlinkSync(pidfile);
-  } catch {
-    // Already removed by a concurrent stop.
-  }
-}
-
-/** True while any process of the group `group` is still alive. */
-function groupIsAlive(group: number): boolean {
-  if (!Number.isSafeInteger(group) || group <= 1) return false;
-  try {
-    // Signal 0 probes the group without delivering anything.
-    process.kill(-group, 0);
-    return true;
+    recorded = parseProcessGroupId(read(pidfile));
   } catch {
     return false;
   }
+  if (recorded !== group) return false;
+  try {
+    unlink(pidfile);
+  } catch {
+    // Check actual filesystem state below rather than assuming removal.
+  }
+  return !exists(pidfile);
+}
+
+/** Removes the pidfile only when it still records `group`, returning observed absence. */
+function forgetPidfile(pidfile: string, group: number): boolean {
+  return removeOwnedPidfile(pidfile, group);
+}
+
+/**
+ * Probes process-group liveness via signal 0. Only `ESRCH` proves the process
+ * group is gone; `EPERM` means a process group still exists (permission denied),
+ * and any other unexpected error returns `'unknown'` rather than `'gone'`.
+ */
+export function probeGroupLiveness(
+  group: number,
+  killFn: (pid: number, signal: 0) => void = (pid, sig) => process.kill(pid, sig)
+): 'alive' | 'gone' | 'unknown' {
+  if (!Number.isSafeInteger(group) || group <= 1) return 'unknown';
+  try {
+    killFn(-group, 0);
+    return 'alive';
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException | undefined)?.code;
+    if (code === 'ESRCH') return 'gone';
+    if (code === 'EPERM') return 'alive';
+    return 'unknown';
+  }
+}
+
+/** True unless signal-0 probing proves the process group is gone (`ESRCH`). */
+function groupIsAlive(group: number): boolean {
+  if (!Number.isSafeInteger(group) || group <= 1) return false;
+  return probeGroupLiveness(group) !== 'gone';
+}
+
+/**
+ * Builds the process-exit cleanup handler for a local door. After a failed
+ * checked stop (`markTeardownFailed()`), exit cleanup still attempts SIGKILL
+ * against the group but preserves the pidfile and any harness-owned state dir.
+ */
+export function createDoorExitCleanup(params: {
+  readonly group: number;
+  readonly isAlive: (group: number) => boolean;
+  readonly killGroupSigkill: (group: number) => void;
+  readonly removePidfile: () => boolean;
+  readonly disposeOwned?: () => void;
+}): { readonly cleanup: () => void; readonly markTeardownFailed: () => void } {
+  let preserveStateOnExit = false;
+  return {
+    markTeardownFailed: () => {
+      preserveStateOnExit = true;
+    },
+    cleanup: () => {
+      if (params.group > 1 && params.isAlive(params.group)) {
+        try {
+          params.killGroupSigkill(params.group);
+        } catch {
+          // Already gone or unable to signal.
+        }
+      }
+      if (!preserveStateOnExit) {
+        params.removePidfile();
+        params.disposeOwned?.();
+      }
+    },
+  };
 }
 
 /** SIGTERMs the group, then SIGKILLs it, and returns true only once it is gone. */
@@ -636,25 +712,24 @@ export async function startDoor(options: StartDoorOptions = {}): Promise<Door> {
   // recoverable by the next startDoor().
   writeFileSync(pidfile, String(group), 'utf8');
 
-  const cleanup: Cleanup = () => {
-    if (group > 1 && groupIsAlive(group)) {
-      try {
-        process.kill(-group, 'SIGKILL');
-      } catch {
-        // Already gone.
-      }
-    }
-    forgetPidfile(pidfile, group);
-    if (owned !== undefined) owned.dispose();
-  };
+  const exitCleanup = createDoorExitCleanup({
+    group,
+    isAlive: groupIsAlive,
+    killGroupSigkill: (targetGroup) => {
+      process.kill(-targetGroup, 'SIGKILL');
+    },
+    removePidfile: () => forgetPidfile(pidfile, group),
+    disposeOwned: owned !== undefined ? () => owned.dispose() : undefined,
+  });
   hookLifecycle();
-  liveCleanups.add(cleanup);
+  liveCleanups.add(exitCleanup.cleanup);
 
   let closedReceipt: DoorClosureReceipt | null = null;
   const stopChecked = async (): Promise<DoorClosureReceipt> => {
     if (closedReceipt !== null) return closedReceipt;
     const gone = await killGroup(group);
     if (!gone) {
+      exitCleanup.markTeardownFailed();
       const receipt: DoorClosureReceipt = {
         pgid: group,
         closed: false,
@@ -670,8 +745,8 @@ export async function startDoor(options: StartDoorOptions = {}): Promise<Door> {
         { receipt, doorLogs: output, teardownFailed: true }
       );
     }
-    liveCleanups.delete(cleanup);
-    forgetPidfile(pidfile, group);
+    liveCleanups.delete(exitCleanup.cleanup);
+    const pidfileRemoved = forgetPidfile(pidfile, group);
     let persistDirDisposed = false;
     if (owned !== undefined) {
       owned.dispose();
@@ -681,7 +756,7 @@ export async function startDoor(options: StartDoorOptions = {}): Promise<Door> {
       pgid: group,
       closed: true,
       groupGone: true,
-      pidfileRemoved: true,
+      pidfileRemoved,
       persistDirDisposed,
     };
     return closedReceipt;

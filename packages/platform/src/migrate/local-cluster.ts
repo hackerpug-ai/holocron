@@ -36,14 +36,32 @@ const PG_TOOL_TIMEOUT_MS = 120_000;
 /** How long the server may take to answer on its port. */
 const READY_TIMEOUT_MS = 60_000;
 
+/** Bounded cleanup outcome when startup readiness or postmaster identity capture fails. */
+export interface StartupCleanupResult {
+  readonly stopAttempted: boolean;
+  readonly stopStatus: number | null;
+  readonly stopSignal: string | null;
+  readonly stopError: string | null;
+  readonly stopStderr: string;
+  readonly statusExitCode: number | null;
+  readonly statusError: string | null;
+  readonly postmasterPidPresentAfterStop: boolean;
+  readonly stoppedCleanly: boolean;
+}
+
 /** A request the migration group refuses, with the exit code the group maps. */
 export class ClusterRefusedError extends Error {
   /** The group's exit code for this refusal: 2 = refused or malformed request. */
   readonly exitCode = 2;
+  readonly startupCleanup?: StartupCleanupResult;
 
-  constructor(message: string) {
-    super(message);
+  constructor(
+    message: string,
+    options: { readonly cause?: unknown; readonly startupCleanup?: StartupCleanupResult } = {}
+  ) {
+    super(message, options.cause !== undefined ? { cause: options.cause } : undefined);
     this.name = 'ClusterRefusedError';
+    this.startupCleanup = options.startupCleanup;
   }
 }
 
@@ -180,6 +198,63 @@ export function formatFailedStopDiagnostic(
 ): string {
   const detail = receipt.stopError ?? receipt.statusError ?? receipt.stopStderr.trim();
   return `local cluster: checked stop failed on exit/signal for ${receipt.lifetimeId} in ${receipt.dataDir} (${receipt.reason}${detail ? `: ${detail}` : ''}); preserve ${receipt.logFile}\n`;
+}
+
+export interface VerifyStartedClusterParams {
+  readonly dataDir: string;
+  readonly logFile: string;
+  readonly waitUntilReady: () => void;
+  readonly pidFileExists: () => boolean;
+  readonly readPidFile: () => string;
+  readonly runPgCtl: (args: readonly string[]) => PgCtlRunResult;
+}
+
+/**
+ * Verifies readiness and captures postmaster identity after `pg_ctl start`
+ * succeeds for this call's own `dataDir`. If readiness fails, `postmaster.pid`
+ * cannot be read, or identity parsing fails, attempts a bounded `pg_ctl stop`
+ * of that same `dataDir`, checks `pg_ctl status` (expecting 3) and pidfile
+ * absence, and reports the exact cleanup outcome in `ClusterRefusedError`.
+ */
+export function verifyStartedClusterOrCleanup(
+  params: VerifyStartedClusterParams
+): PostmasterIdentity {
+  try {
+    params.waitUntilReady();
+    const raw = params.pidFileExists() ? params.readPidFile() : null;
+    return assertCapturedPostmasterIdentity(params.dataDir, params.logFile, raw);
+  } catch (startupError) {
+    const stopRes = params.runPgCtl(['-D', params.dataDir, '-m', 'fast', '-w', '-t', '60', 'stop']);
+    const statusRes = params.runPgCtl(['-D', params.dataDir, 'status']);
+    const pidPresent = params.pidFileExists();
+    const stoppedCleanly =
+      statusRes.error === undefined &&
+      statusRes.signal === null &&
+      statusRes.status === 3 &&
+      !pidPresent;
+
+    const cleanup: StartupCleanupResult = {
+      stopAttempted: true,
+      stopStatus: stopRes.status,
+      stopSignal: stopRes.signal,
+      stopError: stopRes.error ?? null,
+      stopStderr: stopRes.stderr,
+      statusExitCode: statusRes.status,
+      statusError: stoppedCleanly ? null : statusErrorText(statusRes),
+      postmasterPidPresentAfterStop: pidPresent,
+      stoppedCleanly,
+    };
+
+    const reasonMsg = startupError instanceof Error ? startupError.message : String(startupError);
+    const cleanupMsg = stoppedCleanly
+      ? 'bounded cleanup pg_ctl stop succeeded (pg_ctl status=3, postmaster.pid absent)'
+      : `WARNING: PostgreSQL server may still be running in ${params.dataDir} — bounded cleanup stop did not prove shutdown (stopStatus=${String(stopRes.status)}, statusExitCode=${String(statusRes.status)}, postmasterPidPresent=${String(pidPresent)}); preserve ${params.logFile}`;
+
+    throw new ClusterRefusedError(`${reasonMsg}; ${cleanupMsg}`, {
+      cause: startupError,
+      startupCleanup: cleanup,
+    });
+  }
 }
 
 /** True only when two `postmaster.pid` records describe the exact same postmaster generation. */
@@ -488,18 +563,6 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
       `local cluster: pg_ctl start failed in ${dataDir} (${started.stderr.trim().split('\n')[0] ?? 'no output'}); see ${logFile}`
     );
   }
-  waitUntilReady(port);
-
-  const lifetimeId = randomUUID();
-  const pidFile = join(dataDir, 'postmaster.pid');
-  const expectedIdentity = assertCapturedPostmasterIdentity(
-    dataDir,
-    logFile,
-    existsSync(pidFile) ? readFileSync(pidFile, 'utf8') : null
-  );
-
-  let closedReceipt: ClusterStopReceipt | null = null;
-
   const runPgCtlRaw = (args: readonly string[]): PgCtlRunResult => {
     const result = spawnSync(pgTool('pg_ctl'), args, {
       encoding: 'utf8',
@@ -512,6 +575,19 @@ export async function startCluster(dir: string): Promise<LocalCluster> {
       ...(result.error ? { error: result.error.message } : {}),
     };
   };
+
+  const lifetimeId = randomUUID();
+  const pidFile = join(dataDir, 'postmaster.pid');
+  const expectedIdentity = verifyStartedClusterOrCleanup({
+    dataDir,
+    logFile,
+    waitUntilReady: () => waitUntilReady(port),
+    pidFileExists: () => existsSync(pidFile),
+    readPidFile: () => readFileSync(pidFile, 'utf8'),
+    runPgCtl: runPgCtlRaw,
+  });
+
+  let closedReceipt: ClusterStopReceipt | null = null;
 
   /** The synchronous half of checked stop(): verifies identity and closure before dropping hooks. */
   const stopNow = (throwOnFailure: boolean): ClusterStopReceipt => {

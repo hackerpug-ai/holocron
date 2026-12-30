@@ -922,14 +922,31 @@ describe('rollback suite', () => {
   );
 });
 
-it(
-  'F1 loses only the advisory lock session in reconcile and restores both doors',
-  async () => {
+// Dedicated F1 suite preserves original timeout boundaries (1_800_000 ms setup/teardown
+// in aroundAll vs 300_000 ms F1 case body) while failing closed before any fixture
+// contact. Filtered F1 proof runs must use the exact full case title below (not `-t F1`),
+// because `rollback suite` contains 26 declarations (27 runtime cases), two of which
+// start with `F1` on the legacy path.
+describe('exclusive rollback F1', () => {
+  aroundAll(async (runSuite) => {
     await withRollbackWorld(
       async (made) => {
         world = made;
-        await world.withCopy(async (copy, dir) => {
-          await copy.sql`CREATE FUNCTION lose_lock() RETURNS trigger LANGUAGE plpgsql AS $$
+        await runSuite();
+      },
+      { exclusiveDoor: true }
+    );
+  }, 1_800_000);
+
+  beforeEach(async () => {
+    await resumeArchive({ persistTo: world.persistTo });
+  });
+
+  it(
+    'F1 loses only the advisory lock session in reconcile and restores both doors',
+    async () => {
+      await world.withCopy(async (copy, dir) => {
+        await copy.sql`CREATE FUNCTION lose_lock() RETURNS trigger LANGUAGE plpgsql AS $$
       DECLARE holder int;
       BEGIN
         SELECT pid INTO STRICT holder FROM pg_locks WHERE locktype='advisory' AND granted
@@ -938,18 +955,16 @@ it(
         IF NOT pg_terminate_backend(holder, 5000) THEN RAISE EXCEPTION 'Lock still held'; END IF;
         RETURN NULL;
       END $$`;
-          await copy.sql`CREATE TRIGGER lose_lock AFTER INSERT ON revoked_client_keys
+        await copy.sql`CREATE TRIGGER lose_lock AFTER INSERT ON revoked_client_keys
       FOR EACH STATEMENT EXECUTE FUNCTION lose_lock()`;
-          const result = run(dir);
-          expect(result.status, result.output).toBe(1);
-          expect(result.output).toMatch(/(reconcile|verify) — .*lock/i);
-          expect(result.output).toContain('archive is still the truth');
-          await state(copy, 'archive');
-          expect(JSON.parse(transcript(dir)).status).toBe('failed');
-        });
-      },
-      { exclusiveDoor: true }
-    );
-  },
-  timeout
-);
+        const result = run(dir);
+        expect(result.status, result.output).toBe(1);
+        expect(result.output).toMatch(/(reconcile|verify) — .*lock/i);
+        expect(result.output).toContain('archive is still the truth');
+        await state(copy, 'archive');
+        expect(JSON.parse(transcript(dir)).status).toBe('failed');
+      });
+    },
+    timeout
+  );
+});

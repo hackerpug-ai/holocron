@@ -189,6 +189,7 @@ export type DoorTracker = {
 export type WayBackWorldOptions = {
   exclusiveDoor?: boolean;
   evidenceDir?: string;
+  requireRetention?: boolean;
 };
 
 /** Preserves both the original work/boot failure and a subsequent teardown failure. */
@@ -472,16 +473,20 @@ export async function withWorld(
   work: (world: World) => Promise<void>,
   options: WayBackWorldOptions = {}
 ) {
+  const exclusive = resolveExclusiveDoorOption(options.exclusiveDoor);
+  if (exclusive) {
+    assertExclusiveDoorSupport();
+  }
   await withBase(
     async (base, persistTo, tracker) => {
       const changes = await changeArchive(persistTo, base, base.root, undefined, {
-        exclusiveDoor: options.exclusiveDoor,
+        exclusiveDoor: exclusive,
         tracker,
       });
       if (!changes) throw new Error('No collections');
       await work({ ...base, ...changes });
     },
-    { evidenceDir: options.evidenceDir }
+    { evidenceDir: options.evidenceDir, requireRetention: options.requireRetention }
   );
 }
 
@@ -516,7 +521,7 @@ export async function withRollbackWorld(
         { exclusiveDoor: exclusive, tracker }
       );
     },
-    { evidenceDir: options.evidenceDir }
+    { evidenceDir: options.evidenceDir, requireRetention: options.requireRetention }
   );
 }
 
@@ -536,11 +541,13 @@ export async function withRehearsalWorld(
     beforeLoad,
     exclusiveDoor,
     evidenceDir,
+    requireRetention,
   }: {
     windowBeforeLoad?: boolean;
     beforeLoad?: (sql: Sql) => Promise<void>;
     exclusiveDoor?: boolean;
     evidenceDir?: string;
+    requireRetention?: boolean;
   } = {}
 ) {
   const keptToken = `mcp-${randomUUID()}`;
@@ -566,7 +573,75 @@ export async function withRehearsalWorld(
         () => stopDoorTracked(door, tracker)
       );
     },
-    { keptToken, windowBeforeLoad, beforeLoad, evidenceDir }
+    { keptToken, windowBeforeLoad, beforeLoad, evidenceDir, requireRetention }
+  );
+}
+
+/**
+ * Coordinates `withBase` work and teardown: preserves root and archive on door
+ * or retention failure, always surfaces retention errors (even if door teardown
+ * also failed), and preserves root + door.log on failed tests without an
+ * evidence directory.
+ */
+export async function runWayBackBaseLifecycle(params: {
+  readonly fixtureId: string;
+  readonly root: string;
+  readonly evidenceDir?: string;
+  readonly requireRetention?: boolean;
+  readonly tracker: DoorTracker;
+  readonly disposeArchive: () => void;
+  readonly work: () => Promise<void>;
+}): Promise<void> {
+  let workFailed = false;
+  await runWithTrackedTeardown(
+    async () => {
+      try {
+        await params.work();
+      } catch (error) {
+        workFailed = true;
+        throw error;
+      }
+    },
+    async () => {
+      const teardown = finalizeWayBackRoot({
+        fixtureId: params.fixtureId,
+        sourceRoot: params.root,
+        evidenceDir: resolveEvidenceDir(params.evidenceDir),
+        requireRetention:
+          params.requireRetention ?? process.env.HOLO_REQUIRE_FIXTURE_EVIDENCE === '1',
+        testFailed: workFailed,
+        doorLogs: params.tracker.logs,
+        doorClosureReceipt: params.tracker.closureReceipt ?? null,
+        teardownFailed: params.tracker.teardownFailed,
+        teardownError: params.tracker.teardownError,
+        extraSecrets: params.tracker.secrets,
+      });
+
+      const canDisposeArchive =
+        !params.tracker.teardownFailed &&
+        teardown.retentionError === null &&
+        (teardown.rootDeleted || teardown.preservedForFailedTest);
+
+      if (canDisposeArchive) {
+        params.disposeArchive();
+      }
+
+      if (teardown.retentionError !== null) {
+        throw new Error(
+          `way-back evidence retention failed (root preserved at ${params.root}): ${teardown.retentionError}`
+        );
+      }
+      if (
+        !teardown.rootDeleted &&
+        !params.tracker.teardownFailed &&
+        !teardown.preservedForFailedTest &&
+        teardown.preservedReason
+      ) {
+        throw new Error(
+          `way-back evidence retention failed (root preserved at ${params.root}): ${teardown.preservedReason}`
+        );
+      }
+    }
   );
 }
 
@@ -577,11 +652,13 @@ async function withBase(
     windowBeforeLoad,
     beforeLoad,
     evidenceDir,
+    requireRetention,
   }: {
     keptToken?: string;
     windowBeforeLoad?: boolean;
     beforeLoad?: (sql: Sql) => Promise<void>;
     evidenceDir?: string;
+    requireRetention?: boolean;
   } = {}
 ) {
   if (process.env.DOOR_TARGET_URL) throw new Error('Only local archives are allowed');
@@ -594,8 +671,14 @@ async function withBase(
       secrets: keptToken ? [keptToken] : [],
     };
     const archive = await createLocalArchive();
-    await runWithTrackedTeardown(
-      async () => {
+    await runWayBackBaseLifecycle({
+      fixtureId,
+      root,
+      evidenceDir,
+      requireRetention,
+      tracker,
+      disposeArchive: () => archive.dispose(),
+      work: async () => {
         const blobs = new BlobStore(join(root, 'blobs'));
         const old = await seedOldSystem(url, blobs, keptToken);
         tracker.secrets.push(old.withdrawnToken);
@@ -612,26 +695,6 @@ async function withBase(
         };
         await work({ ...old, url, blobs: blobs.root, root, withCopy }, archive.persistTo, tracker);
       },
-      async () => {
-        const teardown = finalizeWayBackRoot({
-          fixtureId,
-          sourceRoot: root,
-          evidenceDir: resolveEvidenceDir(evidenceDir),
-          doorLogs: tracker.logs,
-          doorClosureReceipt: tracker.closureReceipt ?? null,
-          teardownFailed: tracker.teardownFailed,
-          teardownError: tracker.teardownError,
-          extraSecrets: tracker.secrets,
-        });
-        if (!tracker.teardownFailed && teardown.rootDeleted) {
-          archive.dispose();
-        }
-        if (!teardown.rootDeleted && !tracker.teardownFailed && teardown.preservedReason) {
-          throw new Error(
-            `way-back evidence retention failed (root preserved at ${root}): ${teardown.preservedReason}`
-          );
-        }
-      }
-    );
+    });
   });
 }

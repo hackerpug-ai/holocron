@@ -15,8 +15,10 @@ import type { D1Database } from '@cloudflare/workers-types';
 import { expect, it, onTestFinished } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import {
+  assertExclusiveDoorSupport,
   connectClient,
   createLocalArchive,
+  resolveExclusiveDoorOption,
   startDoor,
 } from '../../../../archive/tests/harness/door-harness.ts';
 import { holo } from '../../../../archive/tests/harness/holo-cli.ts';
@@ -29,14 +31,17 @@ import {
   startJournal,
 } from '../../../src/migrate/archive-journal.ts';
 import { EXPORT_STAGE } from '../../../src/migrate/export.ts';
-import { ClusterShutdownError, startCluster } from '../../../src/migrate/local-cluster.ts';
+import { startCluster } from '../../../src/migrate/local-cluster.ts';
 import { rehearse } from '../../../src/migrate/rehearse.ts';
 import { snapshotPaths, writeSnapshotManifest } from '../../../src/migrate/snapshot-layout.ts';
 import { requirePlatformIt } from '../helpers/require-platform-it.ts';
 import {
+  createAbandonDoorState,
   type FixtureLifetimeSummary,
   finalizeAbandonFixture,
+  recordAbandonDoorBootFailure,
   resolveEvidenceDir,
+  runTrackedClusterLifetime,
 } from './fixture-evidence.ts';
 
 requirePlatformIt('AWB-002');
@@ -45,90 +50,47 @@ const timeout = 180_000;
 const trackedLifetimes = new Map<string, FixtureLifetimeSummary[]>();
 
 async function withOld<T>(pg: string, work: (sql: Sql, url: string) => Promise<T>, init = false) {
-  const list = trackedLifetimes.get(pg);
-  const entry: FixtureLifetimeSummary = {
+  return await runTrackedClusterLifetime({
     phase: init ? 'setup-init' : 'with-old',
-    lifetimeId: null,
-    closed: false,
-    stopReceipt: null,
-  };
-  list?.push(entry);
-  const entryIndex = list ? list.length - 1 : -1;
-  const updateEntry = (next: FixtureLifetimeSummary): void => {
-    if (list && entryIndex >= 0) list[entryIndex] = next;
-  };
-
-  const cluster = await startCluster(pg);
-  updateEntry({ ...entry, lifetimeId: cluster.lifetimeId });
-
-  let workError: unknown;
-  let hasWorkError = false;
-  let workResult: T | undefined;
-  try {
-    const url = new URL('holocron', cluster.url).href;
-    if (init) {
-      const admin = createSql(cluster.url);
-      try {
-        await admin`create database holocron`;
-      } finally {
-        await admin.end();
+    lifetimes: trackedLifetimes.get(pg),
+    startCluster: () => startCluster(pg),
+    work: async (cluster) => {
+      const url = new URL('holocron', cluster.url).href;
+      if (init) {
+        const admin = createSql(cluster.url);
+        try {
+          await admin`create database holocron`;
+        } finally {
+          await admin.end();
+        }
+        const result = await applyMigrations({ databaseUrl: url });
+        if (!result.ok) throw new Error(result.errors.join('\n'));
       }
-      const result = await applyMigrations({ databaseUrl: url });
-      if (!result.ok) throw new Error(result.errors.join('\n'));
-    }
-    const sql = createSql(url);
-    try {
-      workResult = await work(sql, url);
-    } finally {
-      await sql.end();
-    }
-  } catch (error) {
-    workError = error;
-    hasWorkError = true;
-  }
-
-  let stopError: unknown;
-  let hasStopError = false;
-  try {
-    const receipt = await cluster.stopChecked();
-    updateEntry({
-      phase: init ? 'setup-init' : 'with-old',
-      lifetimeId: cluster.lifetimeId,
-      closed: receipt.closed,
-      stopReceipt: receipt,
-    });
-  } catch (error) {
-    stopError = error;
-    hasStopError = true;
-    updateEntry({
-      phase: init ? 'setup-init' : 'with-old',
-      lifetimeId: cluster.lifetimeId,
-      closed: false,
-      stopReceipt: error instanceof ClusterShutdownError ? error.receipt : null,
-    });
-  }
-
-  if (hasWorkError && hasStopError) {
-    throw new AggregateError(
-      [workError, stopError],
-      'withOld work and checked cluster shutdown both failed'
-    );
-  }
-  if (hasWorkError) throw workError;
-  if (hasStopError) throw stopError;
-  return workResult as T;
+      const sql = createSql(url);
+      try {
+        return await work(sql, url);
+      } finally {
+        await sql.end();
+      }
+    },
+  });
 }
 
 async function partialCopy() {
   if (process.env.DOOR_TARGET_URL) throw new Error('AWB-002 requires a local door');
+  if (resolveExclusiveDoorOption(undefined)) {
+    assertExclusiveDoorSupport();
+  }
   const archive = await createLocalArchive();
   const { persistTo } = archive;
   // Keep the Postgres socket path short even on macOS.
   const paths = snapshotPaths(mkdtempSync('/tmp/awb-'));
   const fixtureId = randomUUID();
   const lifetimes: FixtureLifetimeSummary[] = [];
+  const doorState = createAbandonDoorState();
   trackedLifetimes.set(paths.pg, lifetimes);
   let proxy: Awaited<ReturnType<typeof getPlatformProxy<{ DB: D1Database }>>> | undefined;
+  // Single coordinated finalizer (60s budget for door stop + proxy dispose + log retention).
   onTestFinished(async ({ task }) => {
     trackedLifetimes.delete(paths.pg);
     await finalizeAbandonFixture({
@@ -140,6 +102,7 @@ async function partialCopy() {
       requireRetention: process.env.HOLO_REQUIRE_FIXTURE_EVIDENCE === '1',
       testFailed: task.result?.state === 'fail',
       lifetimes,
+      door: doorState,
       disposeProxy: async () => {
         await proxy?.dispose();
       },
@@ -147,7 +110,7 @@ async function partialCopy() {
         archive.dispose();
       },
     });
-  });
+  }, 60_000);
   const bytes = Buffer.from('original figure');
   const blob = await new BlobStore(paths.blobs).put(bytes);
   const documentId = randomUUID(),
@@ -245,10 +208,17 @@ async function partialCopy() {
     );
     const key = /^secret: (.+)$/m.exec(issued.stdout)?.[1];
     if (!key) throw new Error('Local client issue failed');
-    const door = await startDoor({ persistTo });
-    onTestFinished(() => door.stop());
+    doorState.secrets.push(key);
+    let door: Awaited<ReturnType<typeof startDoor>>;
+    try {
+      door = await startDoor({ persistTo });
+    } catch (error) {
+      recordAbandonDoorBootFailure(error, doorState);
+      throw error;
+    }
+    doorState.doors.push(door);
     const client = await connectClient(door.url, key);
-    onTestFinished(() => client.close());
+    doorState.clients.push(client);
     return (name: string, input: Record<string, unknown>) =>
       client.callTool({ name, arguments: input });
   };
