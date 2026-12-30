@@ -32,6 +32,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { BundleReader } from './bundle.ts';
+import type { ClusterStopReceipt } from './local-cluster.ts';
+import type { SourceClusterLifecycleListener } from './source.ts';
 import { STAGES } from './stage-list.ts';
 
 /** What every stage is given. */
@@ -42,6 +44,8 @@ export interface StageContext {
   readonly env: string;
   /** The snapshot's bundle, already verified against its manifest. */
   readonly bundle: BundleReader;
+  /** Optional lifecycle observer receiving checked cluster start/stop receipts. */
+  readonly onClusterLifecycle?: SourceClusterLifecycleListener;
 }
 
 /** What `run` reports back: one plain line, and its counts when it has any. */
@@ -79,6 +83,8 @@ export interface StageRunReport {
   readonly alreadyComplete: readonly string[];
   /** The checkpoint file this pass kept up to date. */
   readonly checkpointPath: string;
+  /** Checked cluster stop receipts emitted by stages during this pass, when any ran. */
+  readonly clusterStopReceipts?: readonly ClusterStopReceipt[];
 }
 
 /** One stage's record in the checkpoint. */
@@ -175,10 +181,18 @@ export async function runStages(options: RunStagesOptions): Promise<StageRunRepo
   assertDistinctNames(stages);
   const print = options.print ?? ((line: string) => process.stdout.write(`${line}\n`));
   const file = checkpointPath(options.snapshotDir, options.env);
+  const observedReceipts: ClusterStopReceipt[] = [];
+  const onClusterLifecycle: SourceClusterLifecycleListener = (event) => {
+    if (event.type === 'stopped') {
+      observedReceipts.push(event.receipt);
+    }
+    options.onClusterLifecycle?.(event);
+  };
   const ctx: StageContext = {
     snapshotDir: options.snapshotDir,
     env: options.env,
     bundle: options.bundle,
+    onClusterLifecycle,
   };
 
   const ran: string[] = [];
@@ -220,5 +234,10 @@ export async function runStages(options: RunStagesOptions): Promise<StageRunRepo
     );
   }
 
-  return { ran, alreadyComplete, checkpointPath: file };
+  return {
+    ran,
+    alreadyComplete,
+    checkpointPath: file,
+    ...(observedReceipts.length > 0 ? { clusterStopReceipts: observedReceipts } : {}),
+  };
 }

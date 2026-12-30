@@ -31,6 +31,7 @@ import {
   type ClusterStopReceipt,
   type StartupCleanupResult,
 } from '../../../src/migrate/local-cluster.ts';
+import type { SourceClusterLifecycleListener } from '../../../src/migrate/source.ts';
 
 export interface RedactionEvidence {
   readonly checked: true;
@@ -288,6 +289,247 @@ export async function createAbandonProxyTracked<T extends AbandonProxyHandle>(
 }
 
 /**
+ * Strictly validates that `receipt` is a genuine, successful, checked
+ * `ClusterStopReceipt` matching the expected lifetime id and data directory.
+ * Fails closed on missing, malformed, wrong-lifetime, wrong-dataDir, or
+ * unsuccessful receipts; never infers closure from PID file absence.
+ */
+export function validateCheckedClusterStopReceipt(
+  receipt: unknown,
+  expected: { readonly lifetimeId?: string | null; readonly dataDir?: string } = {}
+):
+  | { readonly valid: true; readonly receipt: ClusterStopReceipt }
+  | { readonly valid: false; readonly reason: string } {
+  if (typeof receipt !== 'object' || receipt === null || Array.isArray(receipt)) {
+    return { valid: false, reason: 'invalid-receipt: not an object' };
+  }
+  const r = receipt as Record<string, unknown>;
+  if (typeof r.lifetimeId !== 'string' || r.lifetimeId.trim() === '') {
+    return { valid: false, reason: 'invalid-receipt: missing lifetimeId' };
+  }
+  if (
+    expected.lifetimeId !== undefined &&
+    expected.lifetimeId !== null &&
+    r.lifetimeId !== expected.lifetimeId
+  ) {
+    return {
+      valid: false,
+      reason: `wrong-lifetime-id: expected ${expected.lifetimeId}, got ${r.lifetimeId}`,
+    };
+  }
+  if (typeof r.dataDir !== 'string' || r.dataDir.trim() === '') {
+    return { valid: false, reason: 'invalid-receipt: missing dataDir' };
+  }
+  if (expected.dataDir !== undefined && resolve(r.dataDir) !== resolve(expected.dataDir)) {
+    return {
+      valid: false,
+      reason: `wrong-data-dir: expected ${resolve(expected.dataDir)}, got ${resolve(r.dataDir)}`,
+    };
+  }
+  if (typeof r.logFile !== 'string' || r.logFile.trim() === '') {
+    return { valid: false, reason: 'invalid-receipt: missing logFile' };
+  }
+  if (r.closed !== true) {
+    return { valid: false, reason: `unsuccessful-stop: closed=${String(r.closed)}` };
+  }
+  if (r.hooksRemoved !== true) {
+    return { valid: false, reason: 'unsuccessful-stop: hooksRemoved is not true' };
+  }
+  if (r.postmasterPidPresentAfterStop !== false) {
+    return {
+      valid: false,
+      reason: 'unsuccessful-stop: postmasterPidPresentAfterStop is not false',
+    };
+  }
+  if (r.statusExitCode !== 3) {
+    return {
+      valid: false,
+      reason: `unsuccessful-stop: statusExitCode=${String(r.statusExitCode)} (expected 3)`,
+    };
+  }
+  if (r.statusError !== null || r.stopError !== null || r.stopSignal !== null) {
+    return {
+      valid: false,
+      reason: 'unsuccessful-stop: receipt carries stop/status error or signal',
+    };
+  }
+  if (
+    typeof r.expectedPid !== 'number' ||
+    !Number.isSafeInteger(r.expectedPid) ||
+    r.expectedPid <= 1
+  ) {
+    return { valid: false, reason: `invalid-receipt: unsafe expectedPid ${String(r.expectedPid)}` };
+  }
+  if (typeof r.checkedAt !== 'string' || Number.isNaN(Date.parse(r.checkedAt))) {
+    return { valid: false, reason: 'invalid-receipt: invalid checkedAt timestamp' };
+  }
+  if (r.reason === 'closed') {
+    if (
+      r.alreadyStopped !== false ||
+      r.stopInvoked !== true ||
+      r.stopStatus !== 0 ||
+      r.observedPidBeforeStop !== r.expectedPid
+    ) {
+      return {
+        valid: false,
+        reason: 'invalid-receipt: inconsistent closed-branch fields (stopInvoked/stopStatus/pid)',
+      };
+    }
+  } else if (r.reason === 'already-stopped') {
+    if (r.alreadyStopped !== true || r.stopInvoked !== false) {
+      return {
+        valid: false,
+        reason: 'invalid-receipt: inconsistent already-stopped fields',
+      };
+    }
+  } else {
+    return { valid: false, reason: `unsuccessful-stop: reason=${String(r.reason)}` };
+  }
+  return { valid: true, receipt: receipt as ClusterStopReceipt };
+}
+
+/**
+ * Tracks snapshot cluster lifetimes emitted through `rehearse -> export -> source`
+ * into a fixture's `lifetimes` array. Validates every stop receipt strictly and
+ * fails closed on missing, invalid, wrong-lifetime, or unsuccessful receipts.
+ */
+export function createSourceClusterLifetimeTracker(params: {
+  readonly phase: string;
+  readonly expectedDataDir: string;
+  readonly lifetimes: FixtureLifetimeSummary[];
+}): {
+  readonly listener: SourceClusterLifecycleListener;
+  readonly finalize: (options?: { readonly requireObserved?: boolean }) => void;
+} {
+  let activeIndex = -1;
+  let observedStarts = 0;
+
+  const ensureEntry = (): number => {
+    if (activeIndex < 0) {
+      observedStarts += 1;
+      params.lifetimes.push({
+        phase: params.phase,
+        lifetimeId: null,
+        closed: false,
+        closureVerification: 'unclosed',
+        stopReceipt: null,
+        startupCleanup: null,
+        startupError: null,
+      });
+      activeIndex = params.lifetimes.length - 1;
+    }
+    return activeIndex;
+  };
+
+  const listener: SourceClusterLifecycleListener = (event) => {
+    if (event.type === 'start-attempt') {
+      observedStarts += 1;
+      params.lifetimes.push({
+        phase: params.phase,
+        lifetimeId: null,
+        closed: false,
+        closureVerification: 'unclosed',
+        stopReceipt: null,
+        startupCleanup: null,
+        startupError: null,
+      });
+      activeIndex = params.lifetimes.length - 1;
+      return;
+    }
+
+    const idx = ensureEntry();
+    const current = params.lifetimes[idx];
+    if (!current) return;
+
+    if (event.type === 'start-failed') {
+      params.lifetimes[idx] = {
+        ...current,
+        closed: false,
+        closureVerification: 'unclosed',
+        startupCleanup: event.startupCleanup ?? null,
+        startupError: event.error instanceof Error ? event.error.message : String(event.error),
+      };
+      activeIndex = -1;
+      return;
+    }
+
+    if (event.type === 'started') {
+      const dirMismatch = resolve(event.dataDir) !== resolve(params.expectedDataDir);
+      params.lifetimes[idx] = {
+        ...current,
+        lifetimeId: event.lifetimeId,
+        ...(dirMismatch
+          ? {
+              startupError: `wrong-data-dir on start: expected ${resolve(params.expectedDataDir)}, got ${resolve(event.dataDir)}`,
+            }
+          : {}),
+      };
+      return;
+    }
+
+    if (event.type === 'stopped') {
+      const expectedLifetime = current.lifetimeId ?? event.lifetimeId;
+      const check = validateCheckedClusterStopReceipt(event.receipt, {
+        lifetimeId: expectedLifetime,
+        dataDir: params.expectedDataDir,
+      });
+      if (check.valid) {
+        params.lifetimes[idx] = {
+          ...current,
+          lifetimeId: expectedLifetime,
+          closed: true,
+          closureVerification: 'checked',
+          stopReceipt: check.receipt,
+          startupCleanup: null,
+          startupError: null,
+        };
+      } else {
+        params.lifetimes[idx] = {
+          ...current,
+          lifetimeId: expectedLifetime,
+          closed: false,
+          closureVerification: 'unclosed',
+          stopReceipt:
+            typeof event.receipt === 'object' && event.receipt !== null ? event.receipt : null,
+          startupError: `invalid cluster stop receipt (${check.reason})`,
+        };
+      }
+      activeIndex = -1;
+      return;
+    }
+
+    if (event.type === 'stop-failed') {
+      params.lifetimes[idx] = {
+        ...current,
+        lifetimeId: current.lifetimeId ?? event.lifetimeId,
+        closed: false,
+        closureVerification: 'unclosed',
+        stopReceipt: event.receipt,
+        startupError: event.error instanceof Error ? event.error.message : String(event.error),
+      };
+      activeIndex = -1;
+    }
+  };
+
+  const finalize = (options: { readonly requireObserved?: boolean } = {}): void => {
+    if (options.requireObserved && observedStarts === 0) {
+      params.lifetimes.push({
+        phase: params.phase,
+        lifetimeId: null,
+        closed: false,
+        closureVerification: 'unclosed',
+        stopReceipt: null,
+        startupCleanup: null,
+        startupError: 'missing cluster stop receipt: export stage emitted no cluster lifecycle',
+      });
+    }
+    activeIndex = -1;
+  };
+
+  return { listener, finalize };
+}
+
+/**
  * Runs one private cluster lifetime while recording an unclosed entry BEFORE
  * `startCluster()` runs, copying any `startupCleanup` result on startup refusal,
  * updating with the checked stop receipt afterward, and preserving both work
@@ -344,16 +586,25 @@ export async function runTrackedClusterLifetime<
 
   let stopError: unknown;
   let hasStopError = false;
+  let observedStopReceipt: ClusterStopReceipt | null = null;
   try {
     const receipt = await cluster.stopChecked();
+    observedStopReceipt = receipt;
+    const check = validateCheckedClusterStopReceipt(receipt, {
+      lifetimeId: cluster.lifetimeId,
+    });
     updateEntry({
       phase: params.phase,
       lifetimeId: cluster.lifetimeId,
-      closed: receipt.closed,
+      closed: check.valid,
+      closureVerification: check.valid ? 'checked' : 'unclosed',
       stopReceipt: receipt,
       startupCleanup: null,
-      startupError: null,
+      startupError: check.valid ? null : `invalid cluster stop receipt (${check.reason})`,
     });
+    if (!check.valid) {
+      throw new Error(`checked cluster stop returned invalid receipt: ${check.reason}`);
+    }
   } catch (error) {
     stopError = error;
     hasStopError = true;
@@ -361,9 +612,10 @@ export async function runTrackedClusterLifetime<
       phase: params.phase,
       lifetimeId: cluster.lifetimeId,
       closed: false,
-      stopReceipt: error instanceof ClusterShutdownError ? error.receipt : null,
+      closureVerification: 'unclosed',
+      stopReceipt: error instanceof ClusterShutdownError ? error.receipt : observedStopReceipt,
       startupCleanup: null,
-      startupError: null,
+      startupError: error instanceof Error ? error.message : String(error),
     });
   }
 
@@ -806,25 +1058,38 @@ export interface AbandonFixtureTeardownResult {
   readonly receipt: RetainedPostgresLogReceipt | null;
 }
 
-function isLifetimeUnprovenOrOpen(item: FixtureLifetimeSummary): boolean {
-  return (
+function isLifetimeUnprovenOrOpen(item: FixtureLifetimeSummary, expectedDataDir: string): boolean {
+  if (
     !item.closed ||
-    item.stopReceipt === null ||
-    !item.stopReceipt.closed ||
     item.closureVerification === 'inferred-unproven' ||
     item.closureVerification === 'unclosed'
-  );
+  ) {
+    return true;
+  }
+  const check = validateCheckedClusterStopReceipt(item.stopReceipt, {
+    lifetimeId: item.lifetimeId,
+    dataDir: expectedDataDir,
+  });
+  return !check.valid;
 }
 
-function describeUnclosedLifetime(item: FixtureLifetimeSummary): string {
-  const reason =
-    item.closureVerification === 'inferred-unproven'
-      ? 'inferred-unproven: no ClusterStopReceipt'
-      : item.stopReceipt === null
-        ? item.closed
-          ? 'unproven: missing stopReceipt'
-          : 'unclosed'
-        : item.stopReceipt.reason;
+function describeUnclosedLifetime(item: FixtureLifetimeSummary, expectedDataDir: string): string {
+  if (item.closureVerification === 'inferred-unproven') {
+    return `${item.phase}:${item.lifetimeId ?? 'unknown'}(inferred-unproven: no ClusterStopReceipt)`;
+  }
+  if (item.stopReceipt === null) {
+    const reason = item.startupError
+      ? item.startupError
+      : item.closed
+        ? 'unproven: missing stopReceipt'
+        : 'unclosed';
+    return `${item.phase}:${item.lifetimeId ?? 'unknown'}(${reason})`;
+  }
+  const check = validateCheckedClusterStopReceipt(item.stopReceipt, {
+    lifetimeId: item.lifetimeId,
+    dataDir: expectedDataDir,
+  });
+  const reason = check.valid ? item.stopReceipt.reason : check.reason;
   return `${item.phase}:${item.lifetimeId ?? 'unknown'}(${reason})`;
 }
 
@@ -895,14 +1160,16 @@ export async function finalizeAbandonFixture(
       (params.door?.doors.length ?? 0) > 0 ||
       (params.door?.pendingBoots ?? 0) > 0 ||
       (params.door?.teardownFailed ?? false);
-    const provisionalUnclosed = params.lifetimes.filter(isLifetimeUnprovenOrOpen);
+    const provisionalUnclosed = params.lifetimes.filter((item) =>
+      isLifetimeUnprovenOrOpen(item, params.pgDir)
+    );
     const provisionalPidPresent = existsSync(join(params.pgDir, 'postmaster.pid'));
     const provisionalReasons = [
       'provisional: closure unproven pending stop completion',
       ...errors,
       ...(provisionalUnclosed.length > 0
         ? [
-            `unclosed private PostgreSQL lifetime(s): ${provisionalUnclosed.map(describeUnclosedLifetime).join(', ')}`,
+            `unclosed private PostgreSQL lifetime(s): ${provisionalUnclosed.map((item) => describeUnclosedLifetime(item, params.pgDir)).join(', ')}`,
           ]
         : []),
       ...(provisionalPidPresent ? [`postmaster.pid still present in ${params.pgDir}`] : []),
@@ -999,11 +1266,11 @@ export async function finalizeAbandonFixture(
     errors.push('teardown hook aborted or timed out during stop; preserving root and archive');
   }
 
-  const unclosed = params.lifetimes.filter(isLifetimeUnprovenOrOpen);
+  const unclosed = params.lifetimes.filter((item) => isLifetimeUnprovenOrOpen(item, params.pgDir));
   const allLifetimesClosed = unclosed.length === 0;
   if (!allLifetimesClosed) {
     errors.push(
-      `unclosed private PostgreSQL lifetime(s): ${unclosed.map(describeUnclosedLifetime).join(', ')}`
+      `unclosed private PostgreSQL lifetime(s): ${unclosed.map((item) => describeUnclosedLifetime(item, params.pgDir)).join(', ')}`
     );
   }
 

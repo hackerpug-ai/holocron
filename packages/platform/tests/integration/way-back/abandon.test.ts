@@ -40,6 +40,7 @@ import {
   createAbandonDoorState,
   createAbandonProxyState,
   createAbandonProxyTracked,
+  createSourceClusterLifetimeTracker,
   type FixtureLifetimeSummary,
   finalizeAbandonFixture,
   resolveEvidenceDir,
@@ -163,51 +164,61 @@ async function partialCopy() {
     proxyState
   );
   const db = proxy.env.DB;
-  const options = { snapshotDir: paths.root, env: 'local', dataset: 'fixture' as const };
+  const rerunTracker = createSourceClusterLifetimeTracker({
+    phase: 'rehearse-rerun',
+    expectedDataDir: paths.pg,
+    lifetimes,
+  });
+  const options = {
+    snapshotDir: paths.root,
+    env: 'local',
+    dataset: 'fixture' as const,
+    onClusterLifecycle: rerunTracker.listener,
+  };
   const documents = () => db.prepare('SELECT id,title,content FROM documents ORDER BY id').all();
-  // Stop an actual rehearsal in its second stage, after one committed document.
-  const rehearseLifetime: FixtureLifetimeSummary = {
+  // Stop an actual rehearsal in its second stage, after one committed document,
+  // capturing the checked ClusterStopReceipt propagated from EXPORT_STAGE -> openSource.
+  const rehearseTracker = createSourceClusterLifetimeTracker({
     phase: 'rehearse-export',
-    lifetimeId: null,
-    closed: false,
-    closureVerification: 'unclosed',
-    pidFileAbsentAfterRun: false,
-    stopReceipt: null,
-  };
-  lifetimes.push(rehearseLifetime);
-  await expect(
-    rehearse({
-      ...options,
-      stages: [
-        EXPORT_STAGE,
-        {
-          name: 'd1-import',
-          order: 20,
-          verify: async () => (await documents()).results.length === 2,
-          async run({ bundle }) {
-            const row = bundle.rows('documents').find((doc) => doc.id === documentId);
-            if (!row) throw new Error('Missing exported document');
-            await db
-              .prepare(
-                'INSERT INTO documents(id,title,content,is_public,share_token,created_at) VALUES(?,?,?,?,?,?)'
-              )
-              .bind(row.id, row.title, row.content, row.is_public, row.share_token, row.created_at)
-              .run();
-            throw new Error('Interrupted after one document');
+    expectedDataDir: paths.pg,
+    lifetimes,
+  });
+  try {
+    await expect(
+      rehearse({
+        ...options,
+        onClusterLifecycle: rehearseTracker.listener,
+        stages: [
+          EXPORT_STAGE,
+          {
+            name: 'd1-import',
+            order: 20,
+            verify: async () => (await documents()).results.length === 2,
+            async run({ bundle }) {
+              const row = bundle.rows('documents').find((doc) => doc.id === documentId);
+              if (!row) throw new Error('Missing exported document');
+              await db
+                .prepare(
+                  'INSERT INTO documents(id,title,content,is_public,share_token,created_at) VALUES(?,?,?,?,?,?)'
+                )
+                .bind(
+                  row.id,
+                  row.title,
+                  row.content,
+                  row.is_public,
+                  row.share_token,
+                  row.created_at
+                )
+                .run();
+              throw new Error('Interrupted after one document');
+            },
           },
-        },
-      ],
-    })
-  ).rejects.toThrow('Interrupted after one document');
-  // rehearse() does not return a ClusterStopReceipt; missing postmaster.pid alone is
-  // inferred-unproven and must never be counted as checked-closed (t97 M3).
-  const rehearsePidAbsent = !existsSync(join(paths.pg, 'postmaster.pid'));
-  lifetimes[lifetimes.indexOf(rehearseLifetime)] = {
-    ...rehearseLifetime,
-    closed: false,
-    closureVerification: rehearsePidAbsent ? 'inferred-unproven' : 'unclosed',
-    pidFileAbsentAfterRun: rehearsePidAbsent,
-  };
+        ],
+      })
+    ).rejects.toThrow('Interrupted after one document');
+  } finally {
+    rehearseTracker.finalize({ requireObserved: true });
+  }
   expect((await documents()).results).toEqual([
     { id: documentId, title: 'Copied', content: 'Original 文' },
   ]);

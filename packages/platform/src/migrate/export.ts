@@ -39,6 +39,7 @@ import {
   openBundle,
   writeBundle,
 } from './bundle.ts';
+import type { ClusterStopReceipt } from './local-cluster.ts';
 import {
   readSnapshotManifest,
   SNAPSHOT_MANIFEST_FILE,
@@ -46,7 +47,14 @@ import {
   snapshotBlobPath,
   snapshotPaths,
 } from './snapshot-layout.ts';
-import { MIGRATE_EXIT, MigrateError, openSource } from './source.ts';
+import {
+  MIGRATE_EXIT,
+  MigrateError,
+  type MigrateSource,
+  type OpenSourceOptions,
+  openSource,
+  type SourceClusterLifecycleListener,
+} from './source.ts';
 import type { Stage, StageContext, StageResult } from './stages.ts';
 import {
   type BlobPlacement,
@@ -154,6 +162,8 @@ export interface ExportReport {
   readonly creationWriterDocuments: number;
   /** The bundle manifest exactly as written. */
   readonly manifest: BundleManifest;
+  /** Checked shutdown receipt when exporting from a snapshot-owned cluster. */
+  readonly clusterStopReceipt?: ClusterStopReceipt | null;
 }
 
 /** What `exportSnapshot` is given. */
@@ -170,6 +180,10 @@ export interface ExportOptions extends RowWindow {
   readonly bundleDir?: string;
   /** Where a caller's per-table lines go; a stage prints nothing of its own. */
   readonly print?: (line: string) => void;
+  /** Optional lifecycle observer receiving checked cluster start/stop receipts. */
+  readonly onClusterLifecycle?: SourceClusterLifecycleListener;
+  /** Optional source opener override for inert unit tests. */
+  readonly openSource?: (spec: string, options?: OpenSourceOptions) => Promise<MigrateSource>;
 }
 
 /** `1234567` → `1,234,567`, the one thousands separator every migrate line uses. */
@@ -307,7 +321,15 @@ export async function exportSnapshot(options: ExportOptions): Promise<ExportRepo
     file_objects: [],
   };
 
-  const source = await openSource(paths.root);
+  const open = options.openSource ?? openSource;
+  const source = await open(
+    paths.root,
+    options.onClusterLifecycle === undefined
+      ? {}
+      : { onClusterLifecycle: options.onClusterLifecycle }
+  );
+  let workError: unknown;
+  let hasWorkError = false;
   try {
     for (const table of MOVING_TABLES) {
       const read = await source.query(statementFor(table, window));
@@ -315,9 +337,33 @@ export async function exportSnapshot(options: ExportOptions): Promise<ExportRepo
         table === 'file_objects' ? read.map((row) => placeBlob(paths.root, bundleDir, row)) : [];
       rows[table] = transformedRows(table, read, placements);
     }
-  } finally {
-    await source.close();
+  } catch (error) {
+    workError = error;
+    hasWorkError = true;
   }
+
+  let clusterStopReceipt: ClusterStopReceipt | null = null;
+  let closeError: unknown;
+  let hasCloseError = false;
+  try {
+    if (source.closeChecked) {
+      clusterStopReceipt = await source.closeChecked();
+    } else {
+      await source.close();
+    }
+  } catch (error) {
+    closeError = error;
+    hasCloseError = true;
+  }
+
+  if (hasWorkError && hasCloseError) {
+    throw new AggregateError(
+      [workError, closeError],
+      'holo migrate export and cluster shutdown both failed'
+    );
+  }
+  if (hasWorkError) throw workError;
+  if (hasCloseError) throw closeError;
 
   // Counted from the rows about to be written, so the printed line cannot lie.
   const written = rows.documents as readonly BundleRow<'documents'>[];
@@ -351,6 +397,7 @@ export async function exportSnapshot(options: ExportOptions): Promise<ExportRepo
     counts,
     creationWriterDocuments,
     manifest,
+    clusterStopReceipt,
   };
 }
 
@@ -405,22 +452,36 @@ export function exportStageResult(report: ExportReport): StageResult {
   return { line, counts: numbers };
 }
 
+/** Builds the export rehearsal stage (optional `openSource` override for inert tests). */
+export function createExportStage(
+  overrides: { readonly openSource?: ExportOptions['openSource'] } = {}
+): Stage {
+  return {
+    name: 'export',
+    order: 10,
+    async run(context: StageContext): Promise<StageResult> {
+      const report = await exportSnapshot({
+        snapshotDir: context.snapshotDir,
+        ...(context.onClusterLifecycle === undefined
+          ? {}
+          : { onClusterLifecycle: context.onClusterLifecycle }),
+        ...(overrides.openSource === undefined ? {} : { openSource: overrides.openSource }),
+      });
+      return exportStageResult(report);
+    },
+    async verify(context: StageContext): Promise<boolean> {
+      return bundleMatchesSnapshot(context.snapshotDir);
+    },
+  };
+}
+
 /**
  * Stage 10 of the rehearsal: the export, verified against the bundle it wrote.
  *
  * `verify` is the whole reason a rerun is cheap (gate step 12): it reopens the
  * bundle and compares it with the snapshot before the runner is allowed to skip.
  */
-export const EXPORT_STAGE: Stage = {
-  name: 'export',
-  order: 10,
-  async run(context: StageContext): Promise<StageResult> {
-    return exportStageResult(await exportSnapshot({ snapshotDir: context.snapshotDir }));
-  },
-  async verify(context: StageContext): Promise<boolean> {
-    return bundleMatchesSnapshot(context.snapshotDir);
-  },
-};
+export const EXPORT_STAGE: Stage = createExportStage();
 
 /** The flags `holo migrate export` understands. */
 const EXPORT_FLAGS: readonly string[] = ['--snapshot', '--since', '--until'];

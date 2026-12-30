@@ -49,16 +49,21 @@ import {
   probeGroupLiveness,
   removeOwnedPidfile,
 } from '../../../archive/tests/harness/door-harness.ts';
+import * as MigrateExport from '../../src/migrate/export.ts';
 import {
   assertCapturedPostmasterIdentity,
   ClusterRefusedError,
   ClusterShutdownError,
+  type ClusterStopReceipt,
   executeCheckedClusterStop,
   formatFailedStopDiagnostic,
   matchesPostmasterIdentity,
   parsePostmasterPid,
   verifyStartedClusterOrCleanup,
 } from '../../src/migrate/local-cluster.ts';
+import { rehearse } from '../../src/migrate/rehearse.ts';
+import { snapshotPaths, writeSnapshotManifest } from '../../src/migrate/snapshot-layout.ts';
+import * as MigrateSourceMod from '../../src/migrate/source.ts';
 import * as FixtureEvidence from '../integration/way-back/fixture-evidence.ts';
 import {
   createAbandonDoorState,
@@ -2216,7 +2221,7 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
       expect(arch2).toBe(false);
     }
 
-    // Verify abandon.test.ts labels rehearse-export as inferred-unproven (never closed: !existsSync(pid)).
+    // Verify abandon.test.ts never infers closure from postmaster.pid absence for rehearse-export.
     const abandonSrc = readFileSync(
       join(REPO_ROOT, 'packages/platform/tests/integration/way-back/abandon.test.ts'),
       'utf8'
@@ -2224,7 +2229,751 @@ describe('D-447 — AC-4 checked PostgreSQL shutdown, startup cleanup, and aband
     expect(abandonSrc).not.toMatch(
       /closed:\s*!existsSync\(join\(paths\.pg,\s*'postmaster\.pid'\)\)/
     );
-    expect(abandonSrc).toContain("'inferred-unproven'");
+  });
+
+  it('t98 H1-success: propagates checked ClusterStopReceipt through rehearse -> export -> source into abandon finalizer', async () => {
+    const evMod: Record<string, unknown> = FixtureEvidence;
+    const exportMod: Record<string, unknown> = MigrateExport;
+    const sourceMod: Record<string, unknown> = MigrateSourceMod;
+    const createSourceClusterLifetimeTracker = evMod.createSourceClusterLifetimeTracker as
+      | ((params: {
+          phase: string;
+          expectedDataDir: string;
+          lifetimes: FixtureLifetimeSummary[];
+        }) => {
+          listener: (event: unknown) => void;
+          finalize: (opts?: { requireObserved?: boolean }) => void;
+        })
+      | undefined;
+    const createExportStage = exportMod.createExportStage as
+      | ((opts: {
+          openSource: (
+            spec: string,
+            options?: { onClusterLifecycle?: (event: unknown) => void }
+          ) => Promise<MigrateSourceMod.MigrateSource>;
+        }) => unknown)
+      | undefined;
+    const withOwnedSnapshotCluster = sourceMod.withOwnedSnapshotCluster as
+      | (<T>(
+          dataDir: string,
+          openWithCluster: (
+            cluster: {
+              url: string;
+              lifetimeId: string;
+              dataDir: string;
+              stopChecked: () => Promise<ClusterStopReceipt>;
+            },
+            stopOwnedCluster: () => Promise<ClusterStopReceipt>
+          ) => Promise<T>,
+          onClusterLifecycle?: (event: unknown) => void,
+          startClusterFn?: (dir: string) => Promise<{
+            url: string;
+            lifetimeId: string;
+            dataDir: string;
+            stopChecked: () => Promise<ClusterStopReceipt>;
+          }>
+        ) => Promise<T>)
+      | undefined;
+
+    expect(typeof createSourceClusterLifetimeTracker).toBe('function');
+    expect(typeof createExportStage).toBe('function');
+    expect(typeof withOwnedSnapshotCluster).toBe('function');
+
+    const root = makeTempDir('t98-h1-success-');
+    const paths = snapshotPaths(root);
+    mkdirSync(paths.pg, { recursive: true });
+    writeFileSync(join(paths.pg, 'postgres.log'), 'rehearse export pg log\n', 'utf8');
+    writeSnapshotManifest(paths.root, {
+      dataset: 'fixture',
+      source: 'loopback',
+      taken_at: '2026-12-30T06:00:00.000Z',
+      watermark: '1',
+      tables: [],
+      stays: [],
+      share_tokens: { live: 0, withdrawn: 0 },
+      largest_bytes: { documents_content: 0, passages_text: 0 },
+      file_objects: { count: 0, bytes: 0 },
+    });
+    const evidenceDir = makeTempDir('t98-h1-success-ev-');
+    const lifetimes: FixtureLifetimeSummary[] = [];
+    const tracker = createSourceClusterLifetimeTracker?.({
+      phase: 'rehearse-export',
+      expectedDataDir: paths.pg,
+      lifetimes,
+    });
+
+    const expectedReceipt: ClusterStopReceipt = {
+      lifetimeId: 'rehearse-life-ok',
+      dataDir: paths.pg,
+      logFile: join(paths.pg, 'postgres.log'),
+      closed: true,
+      alreadyStopped: false,
+      hooksRemoved: true,
+      reason: 'closed',
+      expectedPid: 44101,
+      observedPidBeforeStop: 44101,
+      stopInvoked: true,
+      stopStatus: 0,
+      stopSignal: null,
+      stopError: null,
+      stopStderr: '',
+      postmasterPidPresentAfterStop: false,
+      statusExitCode: 3,
+      statusError: null,
+      checkedAt: '2026-12-30T06:00:01.000Z',
+    };
+
+    const exportStage = createExportStage?.({
+      openSource: async (spec, opts) =>
+        (await withOwnedSnapshotCluster?.(
+          join(spec, 'pg'),
+          async (cluster, stopOwnedCluster) => ({
+            form: 'snapshot' as const,
+            spec,
+            clusterLifetimeId: cluster.lifetimeId,
+            query: async () => [],
+            tableSizes: async () => [],
+            close: async () => {
+              await stopOwnedCluster();
+            },
+            closeChecked: () => stopOwnedCluster(),
+          }),
+          opts?.onClusterLifecycle,
+          async (dir) => ({
+            url: 'postgres://postgres@127.0.0.1:55432/postgres',
+            lifetimeId: expectedReceipt.lifetimeId,
+            dataDir: dir,
+            stopChecked: async () => expectedReceipt,
+          })
+        )) as MigrateSourceMod.MigrateSource,
+    });
+
+    const stageReport = (await rehearse({
+      snapshotDir: paths.root,
+      dataset: 'fixture',
+      env: 'local',
+      print: () => {},
+      onClusterLifecycle: tracker?.listener,
+      stages: [exportStage as never],
+    } as never)) as unknown as { clusterStopReceipts?: ClusterStopReceipt[] };
+    tracker?.finalize({ requireObserved: true });
+
+    expect(stageReport.clusterStopReceipts).toEqual([expectedReceipt]);
+    expect(lifetimes).toHaveLength(1);
+    expect(lifetimes[0]).toMatchObject({
+      phase: 'rehearse-export',
+      lifetimeId: 'rehearse-life-ok',
+      closed: true,
+      closureVerification: 'checked',
+      stopReceipt: expectedReceipt,
+    });
+
+    let archiveDisposed = false;
+    const finalized = await finalizeAbandonFixture({
+      fixtureId: 'fix-t98-h1-success',
+      label: 'abandon',
+      sourceRoot: paths.root,
+      pgDir: paths.pg,
+      evidenceDir,
+      lifetimes,
+      testOutcome: 'passed',
+      disposeProxy: async () => {},
+      disposeArchive: () => {
+        archiveDisposed = true;
+      },
+    });
+    expect(finalized.rootDeleted).toBe(true);
+    expect(archiveDisposed).toBe(true);
+    expect(existsSync(paths.root)).toBe(false);
+    const savedReceipt = JSON.parse(
+      readFileSync(join(evidenceDir, 'fix-t98-h1-success', 'postgres-log-receipt.json'), 'utf8')
+    );
+    expect(savedReceipt.allLifetimesClosed).toBe(true);
+    expect(savedReceipt.closureStatus).toBe('proven');
+    expect(savedReceipt.lifetimes[0].closureVerification).toBe('checked');
+  });
+
+  it('t98 H1-later-error: preserves checked ClusterStopReceipt when a later stage throws, letting partialCopy/AC-4 pass teardown cleanly', async () => {
+    const evMod: Record<string, unknown> = FixtureEvidence;
+    const exportMod: Record<string, unknown> = MigrateExport;
+    const sourceMod: Record<string, unknown> = MigrateSourceMod;
+    const createSourceClusterLifetimeTracker = evMod.createSourceClusterLifetimeTracker as
+      | ((params: {
+          phase: string;
+          expectedDataDir: string;
+          lifetimes: FixtureLifetimeSummary[];
+        }) => {
+          listener: (event: unknown) => void;
+          finalize: (opts?: { requireObserved?: boolean }) => void;
+        })
+      | undefined;
+    const createExportStage = exportMod.createExportStage as
+      | ((opts: {
+          openSource: (
+            spec: string,
+            options?: { onClusterLifecycle?: (event: unknown) => void }
+          ) => Promise<MigrateSourceMod.MigrateSource>;
+        }) => unknown)
+      | undefined;
+    const withOwnedSnapshotCluster = sourceMod.withOwnedSnapshotCluster as
+      | (<T>(
+          dataDir: string,
+          openWithCluster: (
+            cluster: {
+              url: string;
+              lifetimeId: string;
+              dataDir: string;
+              stopChecked: () => Promise<ClusterStopReceipt>;
+            },
+            stopOwnedCluster: () => Promise<ClusterStopReceipt>
+          ) => Promise<T>,
+          onClusterLifecycle?: (event: unknown) => void,
+          startClusterFn?: (dir: string) => Promise<{
+            url: string;
+            lifetimeId: string;
+            dataDir: string;
+            stopChecked: () => Promise<ClusterStopReceipt>;
+          }>
+        ) => Promise<T>)
+      | undefined;
+
+    expect(typeof createSourceClusterLifetimeTracker).toBe('function');
+    expect(typeof createExportStage).toBe('function');
+    expect(typeof withOwnedSnapshotCluster).toBe('function');
+
+    const root = makeTempDir('t98-h1-latererr-');
+    const paths = snapshotPaths(root);
+    mkdirSync(paths.pg, { recursive: true });
+    writeFileSync(join(paths.pg, 'postgres.log'), 'rehearse later-error pg log\n', 'utf8');
+    writeSnapshotManifest(paths.root, {
+      dataset: 'fixture',
+      source: 'loopback',
+      taken_at: '2026-12-30T06:00:00.000Z',
+      watermark: '1',
+      tables: [],
+      stays: [],
+      share_tokens: { live: 0, withdrawn: 0 },
+      largest_bytes: { documents_content: 0, passages_text: 0 },
+      file_objects: { count: 0, bytes: 0 },
+    });
+    const evidenceDir = makeTempDir('t98-h1-latererr-ev-');
+    const lifetimes: FixtureLifetimeSummary[] = [];
+    const tracker = createSourceClusterLifetimeTracker?.({
+      phase: 'rehearse-export',
+      expectedDataDir: paths.pg,
+      lifetimes,
+    });
+
+    const expectedReceipt: ClusterStopReceipt = {
+      lifetimeId: 'rehearse-life-later-err',
+      dataDir: paths.pg,
+      logFile: join(paths.pg, 'postgres.log'),
+      closed: true,
+      alreadyStopped: false,
+      hooksRemoved: true,
+      reason: 'closed',
+      expectedPid: 44102,
+      observedPidBeforeStop: 44102,
+      stopInvoked: true,
+      stopStatus: 0,
+      stopSignal: null,
+      stopError: null,
+      stopStderr: '',
+      postmasterPidPresentAfterStop: false,
+      statusExitCode: 3,
+      statusError: null,
+      checkedAt: '2026-12-30T06:00:02.000Z',
+    };
+
+    const exportStage = createExportStage?.({
+      openSource: async (spec, opts) =>
+        (await withOwnedSnapshotCluster?.(
+          join(spec, 'pg'),
+          async (cluster, stopOwnedCluster) => ({
+            form: 'snapshot' as const,
+            spec,
+            clusterLifetimeId: cluster.lifetimeId,
+            query: async () => [],
+            tableSizes: async () => [],
+            close: async () => {
+              await stopOwnedCluster();
+            },
+            closeChecked: () => stopOwnedCluster(),
+          }),
+          opts?.onClusterLifecycle,
+          async (dir) => ({
+            url: 'postgres://postgres@127.0.0.1:55432/postgres',
+            lifetimeId: expectedReceipt.lifetimeId,
+            dataDir: dir,
+            stopChecked: async () => expectedReceipt,
+          })
+        )) as MigrateSourceMod.MigrateSource,
+    });
+
+    try {
+      await expect(
+        rehearse({
+          snapshotDir: paths.root,
+          dataset: 'fixture',
+          env: 'local',
+          print: () => {},
+          onClusterLifecycle: tracker?.listener,
+          stages: [
+            exportStage as never,
+            {
+              name: 'd1-import',
+              order: 20,
+              verify: async () => false,
+              async run() {
+                throw new Error('Interrupted after one document');
+              },
+            },
+          ],
+        } as never)
+      ).rejects.toThrow('Interrupted after one document');
+    } finally {
+      tracker?.finalize({ requireObserved: true });
+    }
+
+    expect(lifetimes).toHaveLength(1);
+    expect(lifetimes[0]).toMatchObject({
+      phase: 'rehearse-export',
+      lifetimeId: 'rehearse-life-later-err',
+      closed: true,
+      closureVerification: 'checked',
+      stopReceipt: expectedReceipt,
+    });
+
+    let archiveDisposed = false;
+    const res = await finalizeAbandonFixture({
+      fixtureId: 'fix-t98-h1-latererr',
+      label: 'abandon',
+      sourceRoot: paths.root,
+      pgDir: paths.pg,
+      evidenceDir,
+      lifetimes,
+      testOutcome: 'passed',
+      disposeProxy: async () => {},
+      disposeArchive: () => {
+        archiveDisposed = true;
+      },
+    });
+    expect(res.rootDeleted).toBe(true);
+    expect(archiveDisposed).toBe(true);
+    expect(existsSync(paths.root)).toBe(false);
+    const saved = JSON.parse(
+      readFileSync(join(evidenceDir, 'fix-t98-h1-latererr', 'postgres-log-receipt.json'), 'utf8')
+    );
+    expect(saved.allLifetimesClosed).toBe(true);
+    expect(saved.closureStatus).toBe('proven');
+  });
+
+  it('t98 H1-stop-failure: propagates stop failure, preserves original error alongside cleanup error via AggregateError, and blocks deletion', async () => {
+    const evMod: Record<string, unknown> = FixtureEvidence;
+    const sourceMod: Record<string, unknown> = MigrateSourceMod;
+    const createSourceClusterLifetimeTracker = evMod.createSourceClusterLifetimeTracker as
+      | ((params: {
+          phase: string;
+          expectedDataDir: string;
+          lifetimes: FixtureLifetimeSummary[];
+        }) => {
+          listener: (event: unknown) => void;
+          finalize: (opts?: { requireObserved?: boolean }) => void;
+        })
+      | undefined;
+    const withOwnedSnapshotCluster = sourceMod.withOwnedSnapshotCluster as
+      | (<T>(
+          dataDir: string,
+          openWithCluster: (
+            cluster: {
+              url: string;
+              lifetimeId: string;
+              dataDir: string;
+              stopChecked: () => Promise<ClusterStopReceipt>;
+            },
+            stopOwnedCluster: () => Promise<ClusterStopReceipt>
+          ) => Promise<T>,
+          onClusterLifecycle?: (event: unknown) => void,
+          startClusterFn?: (dir: string) => Promise<{
+            url: string;
+            lifetimeId: string;
+            dataDir: string;
+            stopChecked: () => Promise<ClusterStopReceipt>;
+          }>
+        ) => Promise<T>)
+      | undefined;
+
+    expect(typeof createSourceClusterLifetimeTracker).toBe('function');
+    expect(typeof withOwnedSnapshotCluster).toBe('function');
+
+    const root = makeTempDir('t98-h1-stopfail-');
+    const paths = snapshotPaths(root);
+    mkdirSync(paths.pg, { recursive: true });
+    writeFileSync(join(paths.pg, 'postgres.log'), 'stop failure pg log\n', 'utf8');
+    writeSnapshotManifest(paths.root, {
+      dataset: 'fixture',
+      source: 'loopback',
+      taken_at: '2026-12-30T06:00:00.000Z',
+      watermark: '1',
+      tables: [],
+      stays: [],
+      share_tokens: { live: 0, withdrawn: 0 },
+      largest_bytes: { documents_content: 0, passages_text: 0 },
+      file_objects: { count: 0, bytes: 0 },
+    });
+
+    const failedReceipt: ClusterStopReceipt = {
+      lifetimeId: 'rehearse-life-stopfail',
+      dataDir: paths.pg,
+      logFile: join(paths.pg, 'postgres.log'),
+      closed: false,
+      alreadyStopped: false,
+      hooksRemoved: false,
+      reason: 'pg-ctl-stop-failed',
+      expectedPid: 44103,
+      observedPidBeforeStop: 44103,
+      stopInvoked: true,
+      stopStatus: 1,
+      stopSignal: null,
+      stopError: 'pg_ctl stop exited 1',
+      stopStderr: 'server hung',
+      postmasterPidPresentAfterStop: true,
+      statusExitCode: null,
+      statusError: null,
+      checkedAt: '2026-12-30T06:00:03.000Z',
+    };
+    const stopErr = new ClusterShutdownError(failedReceipt);
+
+    // Sub-case A: export query throws AND cluster stopChecked ALSO throws -> AggregateError preserves BOTH!
+    {
+      const queryErr = new Error('export query failed');
+      const lifetimes: FixtureLifetimeSummary[] = [];
+      const tracker = createSourceClusterLifetimeTracker?.({
+        phase: 'rehearse-export',
+        expectedDataDir: paths.pg,
+        lifetimes,
+      });
+
+      let caught: unknown;
+      try {
+        await MigrateExport.exportSnapshot({
+          snapshotDir: paths.root,
+          onClusterLifecycle: tracker?.listener,
+          openSource: async (spec, opts) =>
+            (await withOwnedSnapshotCluster?.(
+              join(spec, 'pg'),
+              async (cluster, stopOwnedCluster) => ({
+                form: 'snapshot' as const,
+                spec,
+                clusterLifetimeId: cluster.lifetimeId,
+                query: async () => {
+                  throw queryErr;
+                },
+                tableSizes: async () => [],
+                close: async () => {
+                  await stopOwnedCluster();
+                },
+                closeChecked: () => stopOwnedCluster(),
+              }),
+              opts?.onClusterLifecycle,
+              async (dir) => ({
+                url: 'postgres://postgres@127.0.0.1:55432/postgres',
+                lifetimeId: failedReceipt.lifetimeId,
+                dataDir: dir,
+                stopChecked: async () => {
+                  throw stopErr;
+                },
+              })
+            )) as MigrateSourceMod.MigrateSource,
+        } as never);
+      } catch (err) {
+        caught = err;
+      } finally {
+        tracker?.finalize({ requireObserved: true });
+      }
+
+      expect(caught).toBeInstanceOf(AggregateError);
+      expect((caught as AggregateError).errors).toEqual([queryErr, stopErr]);
+      expect(lifetimes[0]).toMatchObject({
+        closed: false,
+        closureVerification: 'unclosed',
+        stopReceipt: failedReceipt,
+      });
+
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-t98-h1-stopfail',
+          label: 'abandon',
+          sourceRoot: paths.root,
+          pgDir: paths.pg,
+          lifetimes,
+          testOutcome: 'passed',
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        })
+      ).rejects.toThrow(/pg-ctl-stop-failed|unclosed/i);
+      expect(existsSync(paths.root)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+    }
+
+    // Sub-case B: openWithCluster fails AND cleanup stopOwnedCluster also throws -> AggregateError preserves BOTH!
+    {
+      const openErr = new Error('read-only check failed');
+      let caught: unknown;
+      try {
+        await withOwnedSnapshotCluster?.(
+          paths.pg,
+          async () => {
+            throw openErr;
+          },
+          undefined,
+          async (dir) => ({
+            url: 'postgres://postgres@127.0.0.1:55432/postgres',
+            lifetimeId: failedReceipt.lifetimeId,
+            dataDir: dir,
+            stopChecked: async () => {
+              throw stopErr;
+            },
+          })
+        );
+      } catch (err) {
+        caught = err;
+      }
+      expect(caught).toBeInstanceOf(AggregateError);
+      expect((caught as AggregateError).errors).toEqual([openErr, stopErr]);
+    }
+  });
+
+  it('t98 H1-missing-receipt: missing ClusterStopReceipt fails closed even when postmaster.pid is absent', async () => {
+    const evMod: Record<string, unknown> = FixtureEvidence;
+    const createSourceClusterLifetimeTracker = evMod.createSourceClusterLifetimeTracker as
+      | ((params: {
+          phase: string;
+          expectedDataDir: string;
+          lifetimes: FixtureLifetimeSummary[];
+        }) => {
+          listener: (event: unknown) => void;
+          finalize: (opts?: { requireObserved?: boolean }) => void;
+        })
+      | undefined;
+    expect(typeof createSourceClusterLifetimeTracker).toBe('function');
+
+    {
+      const root = makeTempDir('t98-h1-missing-zero-');
+      const pgDir = join(root, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log\n', 'utf8');
+      const lifetimes: FixtureLifetimeSummary[] = [];
+      const tracker = createSourceClusterLifetimeTracker?.({
+        phase: 'rehearse-export',
+        expectedDataDir: pgDir,
+        lifetimes,
+      });
+      tracker?.finalize({ requireObserved: true });
+      expect(lifetimes).toHaveLength(1);
+      expect(lifetimes[0]?.closed).toBe(false);
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-t98-missing-zero',
+          label: 'abandon',
+          sourceRoot: root,
+          pgDir,
+          lifetimes,
+          testOutcome: 'passed',
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        })
+      ).rejects.toThrow(/unclosed|missing/i);
+      expect(existsSync(root)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+    }
+
+    {
+      const root = makeTempDir('t98-h1-missing-stop-');
+      const pgDir = join(root, 'pg');
+      mkdirSync(pgDir, { recursive: true });
+      writeFileSync(join(pgDir, 'postgres.log'), 'pg log\n', 'utf8');
+      const lifetimes: FixtureLifetimeSummary[] = [];
+      const tracker = createSourceClusterLifetimeTracker?.({
+        phase: 'rehearse-export',
+        expectedDataDir: pgDir,
+        lifetimes,
+      });
+      tracker?.listener({ type: 'start-attempt', dataDir: pgDir });
+      tracker?.listener({ type: 'started', lifetimeId: 'life-no-stop', dataDir: pgDir });
+      tracker?.finalize({ requireObserved: true });
+      let archiveDisposed = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-t98-missing-stop',
+          label: 'abandon',
+          sourceRoot: root,
+          pgDir,
+          lifetimes,
+          testOutcome: 'passed',
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archiveDisposed = true;
+          },
+        })
+      ).rejects.toThrow(/unclosed/i);
+      expect(existsSync(root)).toBe(true);
+      expect(archiveDisposed).toBe(false);
+    }
+  });
+
+  it('t98 H1-invalid-receipt: rejects wrong lifetime, wrong dataDir, malformed, or unsuccessful receipts and verifies abandon.test.ts wiring', async () => {
+    const root = makeTempDir('t98-h1-invalid-');
+    const pgDir = join(root, 'pg');
+    mkdirSync(pgDir, { recursive: true });
+    writeFileSync(join(pgDir, 'postgres.log'), 'pg log\n', 'utf8');
+
+    const validBase: ClusterStopReceipt = {
+      lifetimeId: 'life-expected',
+      dataDir: pgDir,
+      logFile: join(pgDir, 'postgres.log'),
+      closed: true,
+      alreadyStopped: false,
+      hooksRemoved: true,
+      reason: 'closed',
+      expectedPid: 44200,
+      observedPidBeforeStop: 44200,
+      stopInvoked: true,
+      stopStatus: 0,
+      stopSignal: null,
+      stopError: null,
+      stopStderr: '',
+      postmasterPidPresentAfterStop: false,
+      statusExitCode: 3,
+      statusError: null,
+      checkedAt: '2026-12-30T06:00:05.000Z',
+    };
+
+    // Direct behavioral check on finalizeAbandonFixture: a receipt with wrong lifetimeId MUST fail closed!
+    {
+      let archDirect = false;
+      await expect(
+        finalizeAbandonFixture({
+          fixtureId: 'fix-t98-direct-wronglife',
+          label: 'abandon',
+          sourceRoot: root,
+          pgDir,
+          lifetimes: [
+            {
+              phase: 'rehearse-export',
+              lifetimeId: 'life-expected',
+              closed: true,
+              stopReceipt: { ...validBase, lifetimeId: 'life-other' },
+            },
+          ],
+          testOutcome: 'passed',
+          disposeProxy: async () => {},
+          disposeArchive: () => {
+            archDirect = true;
+          },
+        })
+      ).rejects.toThrow(/wrong-lifetime-id|invalid|unclosed/i);
+      expect(existsSync(root)).toBe(true);
+      expect(archDirect).toBe(false);
+    }
+
+    const evMod: Record<string, unknown> = FixtureEvidence;
+    const validateCheckedClusterStopReceipt = evMod.validateCheckedClusterStopReceipt as
+      | ((
+          receipt: unknown,
+          expected?: { lifetimeId?: string | null; dataDir?: string }
+        ) => { valid: true; receipt: ClusterStopReceipt } | { valid: false; reason: string })
+      | undefined;
+    const createSourceClusterLifetimeTracker = evMod.createSourceClusterLifetimeTracker as
+      | ((params: {
+          phase: string;
+          expectedDataDir: string;
+          lifetimes: FixtureLifetimeSummary[];
+        }) => {
+          listener: (event: unknown) => void;
+          finalize: (opts?: { requireObserved?: boolean }) => void;
+        })
+      | undefined;
+    expect(typeof validateCheckedClusterStopReceipt).toBe('function');
+    expect(typeof createSourceClusterLifetimeTracker).toBe('function');
+
+    expect(
+      validateCheckedClusterStopReceipt?.(validBase, {
+        lifetimeId: 'life-expected',
+        dataDir: pgDir,
+      }).valid
+    ).toBe(true);
+
+    const invalidCases: Array<[string, unknown]> = [
+      ['null', null],
+      ['wrong lifetimeId', { ...validBase, lifetimeId: 'life-other' }],
+      ['wrong dataDir', { ...validBase, dataDir: '/tmp/other-pg' }],
+      ['unsuccessful closed=false', { ...validBase, closed: false }],
+      ['non-zero stopStatus', { ...validBase, stopStatus: 1 }],
+      ['non-3 statusExitCode', { ...validBase, statusExitCode: 0 }],
+      ['hooks not removed', { ...validBase, hooksRemoved: false }],
+      ['pidfile remained', { ...validBase, postmasterPidPresentAfterStop: true }],
+      ['unsafe pid <= 1', { ...validBase, expectedPid: 1, observedPidBeforeStop: 1 }],
+      ['inconsistent reason/stopInvoked', { ...validBase, reason: 'closed', stopInvoked: false }],
+      ['invalid checkedAt', { ...validBase, checkedAt: 'not-a-date' }],
+    ];
+
+    for (const [label, candidate] of invalidCases) {
+      const check = validateCheckedClusterStopReceipt?.(candidate, {
+        lifetimeId: 'life-expected',
+        dataDir: pgDir,
+      });
+      expect(check?.valid, `expected invalid receipt for: ${label}`).toBe(false);
+    }
+
+    const lifetimes: FixtureLifetimeSummary[] = [];
+    const tracker = createSourceClusterLifetimeTracker?.({
+      phase: 'rehearse-export',
+      expectedDataDir: pgDir,
+      lifetimes,
+    });
+    tracker?.listener({ type: 'start-attempt', dataDir: pgDir });
+    tracker?.listener({ type: 'started', lifetimeId: 'life-expected', dataDir: pgDir });
+    tracker?.listener({
+      type: 'stopped',
+      lifetimeId: 'life-expected',
+      dataDir: pgDir,
+      receipt: { ...validBase, lifetimeId: 'life-other' },
+    });
+    tracker?.finalize({ requireObserved: true });
+    expect(lifetimes[0]?.closed).toBe(false);
+
+    let archiveDisposed = false;
+    await expect(
+      finalizeAbandonFixture({
+        fixtureId: 'fix-t98-invalid-life',
+        label: 'abandon',
+        sourceRoot: root,
+        pgDir,
+        lifetimes,
+        testOutcome: 'passed',
+        disposeProxy: async () => {},
+        disposeArchive: () => {
+          archiveDisposed = true;
+        },
+      })
+    ).rejects.toThrow(/wrong-lifetime-id|invalid|unclosed/i);
+    expect(existsSync(root)).toBe(true);
+    expect(archiveDisposed).toBe(false);
+
+    const abandonSrc = readFileSync(
+      join(REPO_ROOT, 'packages/platform/tests/integration/way-back/abandon.test.ts'),
+      'utf8'
+    );
+    expect(abandonSrc).toContain('createSourceClusterLifetimeTracker');
+    expect(abandonSrc).toContain('onClusterLifecycle');
+    expect(abandonSrc).not.toContain("'inferred-unproven'");
   });
 
   it('STATIC-INV-1: preserves F1/AC-4 deadlines, assertions, titles, and PostgreSQL default durability', () => {

@@ -25,7 +25,7 @@ import {
   type SnapshotManifest,
   snapshotPaths,
 } from './snapshot-layout.ts';
-import { MIGRATE_EXIT, MigrateError } from './source.ts';
+import { MIGRATE_EXIT, MigrateError, type SourceClusterLifecycleListener } from './source.ts';
 import { runStages, type Stage, type StagePrinter, type StageRunReport } from './stages.ts';
 import { abandonmentPath, restartAdvice } from './way-back/abandon.ts';
 
@@ -87,6 +87,8 @@ export interface RehearseOptions {
   readonly print?: StagePrinter;
   /** The stages to run; the registration array by default. */
   readonly stages?: readonly Stage[];
+  /** Optional lifecycle observer receiving checked cluster start/stop receipts. */
+  readonly onClusterLifecycle?: SourceClusterLifecycleListener;
 }
 
 /**
@@ -114,6 +116,9 @@ export async function rehearse(options: RehearseOptions): Promise<StageRunReport
     bundle: deferredBundle(paths.bundle),
     ...(options.print === undefined ? {} : { print: options.print }),
     ...(options.stages === undefined ? {} : { stages: options.stages }),
+    ...(options.onClusterLifecycle === undefined
+      ? {}
+      : { onClusterLifecycle: options.onClusterLifecycle }),
   });
 }
 

@@ -22,7 +22,14 @@
  */
 import { join } from 'node:path';
 import postgres from 'postgres';
-import { type LocalCluster, startCluster } from './local-cluster.ts';
+import {
+  ClusterRefusedError,
+  ClusterShutdownError,
+  type ClusterStopReceipt,
+  type LocalCluster,
+  type StartupCleanupResult,
+  startCluster,
+} from './local-cluster.ts';
 import { firstLine, runProcess } from './proc.ts';
 
 /** The default source: the old system, read over the operator's own SSH alias. */
@@ -106,17 +113,53 @@ export type SourceRow = Record<string, unknown>;
 /** How a source is reached. */
 export type SourceForm = 'ssh' | 'postgres' | 'snapshot';
 
+/** Lifecycle events emitted when `openSource()` manages a local snapshot cluster. */
+export type SourceClusterLifecycleEvent =
+  | { readonly type: 'start-attempt'; readonly dataDir: string }
+  | { readonly type: 'started'; readonly lifetimeId: string; readonly dataDir: string }
+  | {
+      readonly type: 'start-failed';
+      readonly dataDir: string;
+      readonly error: unknown;
+      readonly startupCleanup?: StartupCleanupResult | null;
+    }
+  | {
+      readonly type: 'stopped';
+      readonly lifetimeId: string;
+      readonly dataDir: string;
+      readonly receipt: ClusterStopReceipt;
+    }
+  | {
+      readonly type: 'stop-failed';
+      readonly lifetimeId: string;
+      readonly dataDir: string;
+      readonly error: unknown;
+      readonly receipt: ClusterStopReceipt | null;
+    };
+
+export type SourceClusterLifecycleListener = (event: SourceClusterLifecycleEvent) => void;
+
+export interface OpenSourceOptions {
+  readonly database?: string;
+  readonly timeoutMs?: number;
+  readonly onClusterLifecycle?: SourceClusterLifecycleListener;
+}
+
 /** The reader every MOVE step shares. */
 export type MigrateSource = {
   form: SourceForm;
   /** The spec the caller opened, so a log line can repeat it verbatim. */
   spec: string;
+  /** Cluster lifetime id when this source started a local snapshot cluster. */
+  readonly clusterLifetimeId?: string;
   /** Run ONE statement inside `BEGIN TRANSACTION READ ONLY`. */
   query<T extends SourceRow = SourceRow>(statement: string): Promise<T[]>;
   /** Every public table: bytes, and a row count marked exact or estimated. */
   tableSizes(): Promise<TableSize[]>;
   /** Release the connection and, for a snapshot, stop its cluster. */
   close(): Promise<void>;
+  /** Release the connection and, for a snapshot, return its checked `ClusterStopReceipt`. */
+  closeChecked?(): Promise<ClusterStopReceipt | null>;
 };
 
 /** Every failure carries the exit code the `holo migrate` group maps. */
@@ -248,6 +291,7 @@ function openSshSource(alias: string, spec: string, timeoutMs: number): MigrateS
     query: (statement) => runRows(statement),
     tableSizes: () => tableSizesThrough(runRows),
     close: async () => {},
+    closeChecked: async () => null,
   };
 }
 
@@ -256,7 +300,8 @@ async function openPostgresSource(
   url: string,
   spec: string,
   form: SourceForm,
-  owned: LocalCluster | null
+  clusterLifetimeId?: string,
+  stopOwnedCluster?: () => Promise<ClusterStopReceipt>
 ): Promise<MigrateSource> {
   // `connection` is a startup parameter, so EVERY pooled connection is born
   // read-only rather than relying on a statement that only the first one ran.
@@ -288,15 +333,24 @@ async function openPostgresSource(
     }
   };
 
+  const closeChecked = async (): Promise<ClusterStopReceipt | null> => {
+    await sql.end({ timeout: 5 }).catch(() => undefined);
+    if (stopOwnedCluster !== undefined) {
+      return await stopOwnedCluster();
+    }
+    return null;
+  };
+
   const source: MigrateSource = {
     form,
     spec,
+    ...(clusterLifetimeId === undefined ? {} : { clusterLifetimeId }),
     query: (statement) => run(statement),
     tableSizes: () => tableSizesThrough(run),
     close: async () => {
-      await sql.end({ timeout: 5 }).catch(() => undefined);
-      if (owned !== null) await owned.stop();
+      await closeChecked();
     },
+    closeChecked,
   };
 
   // Fail closed before anything reads through a session Postgres would let write.
@@ -305,11 +359,19 @@ async function openPostgresSource(
   );
   const value = String(readOnly[0]?.default_transaction_read_only ?? '');
   if (value !== 'on') {
-    await source.close();
-    throw new MigrateError(
+    const readOnlyError = new MigrateError(
       `refusing to read ${spec}: the session is not read-only (default_transaction_read_only is '${value || '(empty)'}')`,
       MIGRATE_EXIT.notDone
     );
+    try {
+      await source.close();
+    } catch (closeError) {
+      throw new AggregateError(
+        [readOnlyError, closeError],
+        `${readOnlyError.message}; snapshot cluster cleanup also failed`
+      );
+    }
+    throw readOnlyError;
   }
 
   return source;
@@ -353,20 +415,102 @@ async function tableSizesThrough(
   return sizes.sort((a, b) => b.bytes - a.bytes);
 }
 
+/**
+ * Starts a snapshot cluster, emits checked lifecycle events, and guarantees
+ * that any error during `openWithCluster` attempts checked cluster shutdown
+ * while preserving both the original error and any cleanup error (`AggregateError`).
+ */
+export async function withOwnedSnapshotCluster<T>(
+  dataDir: string,
+  openWithCluster: (
+    cluster: Pick<LocalCluster, 'url' | 'lifetimeId' | 'dataDir' | 'stopChecked'>,
+    stopOwnedCluster: () => Promise<ClusterStopReceipt>
+  ) => Promise<T>,
+  onClusterLifecycle?: SourceClusterLifecycleListener,
+  startClusterFn: (
+    dir: string
+  ) => Promise<Pick<LocalCluster, 'url' | 'lifetimeId' | 'dataDir' | 'stopChecked'>> = startCluster
+): Promise<T> {
+  onClusterLifecycle?.({ type: 'start-attempt', dataDir });
+  let cluster: Pick<LocalCluster, 'url' | 'lifetimeId' | 'dataDir' | 'stopChecked'>;
+  try {
+    cluster = await startClusterFn(dataDir);
+  } catch (error) {
+    onClusterLifecycle?.({
+      type: 'start-failed',
+      dataDir,
+      error,
+      startupCleanup: error instanceof ClusterRefusedError ? (error.startupCleanup ?? null) : null,
+    });
+    throw error;
+  }
+
+  onClusterLifecycle?.({
+    type: 'started',
+    lifetimeId: cluster.lifetimeId,
+    dataDir: cluster.dataDir,
+  });
+
+  let stopAttempted = false;
+  let stoppedReceipt: ClusterStopReceipt | null = null;
+  const stopOwnedCluster = async (): Promise<ClusterStopReceipt> => {
+    if (stoppedReceipt !== null) return stoppedReceipt;
+    stopAttempted = true;
+    try {
+      const receipt = await cluster.stopChecked();
+      stoppedReceipt = receipt;
+      onClusterLifecycle?.({
+        type: 'stopped',
+        lifetimeId: cluster.lifetimeId,
+        dataDir: cluster.dataDir,
+        receipt,
+      });
+      return receipt;
+    } catch (stopError) {
+      const receipt = stopError instanceof ClusterShutdownError ? stopError.receipt : null;
+      onClusterLifecycle?.({
+        type: 'stop-failed',
+        lifetimeId: cluster.lifetimeId,
+        dataDir: cluster.dataDir,
+        error: stopError,
+        receipt,
+      });
+      throw stopError;
+    }
+  };
+
+  try {
+    return await openWithCluster(cluster, stopOwnedCluster);
+  } catch (openError) {
+    if (!stopAttempted) {
+      try {
+        await stopOwnedCluster();
+      } catch (stopError) {
+        throw new AggregateError(
+          [openError, stopError],
+          'snapshot source open and cluster cleanup both failed'
+        );
+      }
+    }
+    throw openError;
+  }
+}
+
 /** A snapshot directory: `<dir>/pg` starts, and the restored database is read. */
 async function openSnapshotSource(
   dir: string,
   spec: string,
-  database: string
+  database: string,
+  onClusterLifecycle?: SourceClusterLifecycleListener
 ): Promise<MigrateSource> {
-  const cluster = await startCluster(join(dir, 'pg'));
-  const url = `${cluster.url.slice(0, cluster.url.lastIndexOf('/'))}/${database}`;
-  try {
-    return await openPostgresSource(url, spec, 'snapshot', cluster);
-  } catch (error) {
-    await cluster.stop();
-    throw error;
-  }
+  return await withOwnedSnapshotCluster(
+    join(dir, 'pg'),
+    async (cluster, stopOwnedCluster) => {
+      const url = `${cluster.url.slice(0, cluster.url.lastIndexOf('/'))}/${database}`;
+      return await openPostgresSource(url, spec, 'snapshot', cluster.lifetimeId, stopOwnedCluster);
+    },
+    onClusterLifecycle
+  );
 }
 
 /**
@@ -378,7 +522,7 @@ async function openSnapshotSource(
  */
 export async function openSource(
   spec: string = OLD_SYSTEM_SOURCE,
-  options: { database?: string; timeoutMs?: number } = {}
+  options: OpenSourceOptions = {}
 ): Promise<MigrateSource> {
   if (spec.startsWith('ssh://')) {
     const alias = spec.slice('ssh://'.length);
@@ -389,7 +533,12 @@ export async function openSource(
     return source;
   }
   if (spec.startsWith('postgres://') || spec.startsWith('postgresql://')) {
-    return openPostgresSource(spec, spec, 'postgres', null);
+    return openPostgresSource(spec, spec, 'postgres');
   }
-  return openSnapshotSource(spec, spec, options.database ?? SNAPSHOT_DATABASE);
+  return openSnapshotSource(
+    spec,
+    spec,
+    options.database ?? SNAPSHOT_DATABASE,
+    options.onClusterLifecycle
+  );
 }
