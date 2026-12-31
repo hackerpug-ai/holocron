@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3167,
+  "revision": 3181,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -155643,6 +155643,132 @@
         "oc-archive-way-back"
       ],
       "x-sprint": "oc-archive-way-back"
+    },
+    {
+      "at": "2026-12-31T03:13:30.165682+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution run-settings",
+      "revision": 3168,
+      "changed": [],
+      "x-op": "run-settings"
+    },
+    {
+      "at": "2026-12-31T03:14:00.312949+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3169,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-31T03:14:28.224389+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3170,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-31T03:14:50.880492+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3171,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-31T03:15:26.515850+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3172,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-31T03:17:09.740924+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3173,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-31T03:17:42.282027+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3174,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-31T03:32:29.035937+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3175,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-31T03:32:35.497716+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3176,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-31T03:32:42.473144+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3177,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-31T03:33:28.234071+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution reserve",
+      "revision": 3178,
+      "changed": [],
+      "x-op": "reserve"
+    },
+    {
+      "at": "2026-12-31T03:34:05.998271+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution start",
+      "revision": 3179,
+      "changed": [],
+      "x-op": "start"
+    },
+    {
+      "at": "2026-12-31T03:39:56.172956+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution result",
+      "revision": 3180,
+      "changed": [],
+      "x-op": "result"
+    },
+    {
+      "at": "2026-12-31T03:40:00.575655+00:00",
+      "by": "kb-run-outcome",
+      "kind": "status",
+      "reason": "Execution release-run",
+      "revision": 3181,
+      "changed": [],
+      "x-op": "release-run"
     }
   ],
   "x-migrated-standing": {
@@ -684981,6 +685107,774 @@
         "scope": [
           "oc-archive-way-back"
         ],
+        "concurrency": {
+          "limit": 8,
+          "source": "runner.max_concurrency"
+        },
+        "config_limit": 8,
+        "planning": true
+      },
+      "plan-d1721-cockpit-t59": {
+        "owner": "t59",
+        "jobs": {
+          "plan-c4406d7c": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-c4406d7c",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t59",
+              "role": "planner",
+              "run_id": "plan-d1721-cockpit-t59",
+              "task_id": null,
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/admin/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-c4406d7c/manifest.json",
+                "sha256": "6e880b1c3c31f21c034bf7c6300a3e0943ef36ccb5e87f07efc887410205f980"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-6",
+              "effort": "high",
+              "agent": "mastra-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "mastra-planner"
+              },
+              "knowledge_graph": "/Users/admin/Projects/brain/.rosetta/docs/mastra/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/admin/Projects/brain/.rosetta/docs/mastra/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "2c74b84c9193749d392b289cab3abd5fa88287371e70a2a10997189dc777f79f"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-31T03:14:00.312829Z",
+            "pane": "t9j",
+            "identity": {
+              "agent": "mastra-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-c4406d7c",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t59",
+              "role": "planner",
+              "run_id": "plan-d1721-cockpit-t59",
+              "task_id": null,
+              "dispatch_dir": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-c4406d7c",
+              "hc_context": {
+                "core": {
+                  "id": "7eaf00b1c50eb91c7f05c9f7f302c631",
+                  "name": "manageds-virtual-machine"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-c4406d7c/manifest.json",
+              "manifest_sha256": "6e880b1c3c31f21c034bf7c6300a3e0943ef36ccb5e87f07efc887410205f980",
+              "pane": "t9j",
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-c4406d7c/manifest.json",
+              "sha256": "6e880b1c3c31f21c034bf7c6300a3e0943ef36ccb5e87f07efc887410205f980"
+            },
+            "launch_observation": {
+              "address": "t9j",
+              "argv": [
+                "/Users/admin/.local/share/claude/versions/2.1.352",
+                "--model",
+                "claude-opus-5-6",
+                "--system-prompt-file",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-c4406d7c/system.txt",
+                "--append-system-prompt-file",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-c4406d7c/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "50524e78-b420-482e-a2d5-185980223baf",
+                "--settings",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-c4406d7c/d7e298deaf734ccf89762fa852efd8b5-claude-settings.json",
+                "--effort",
+                "high",
+                "Carry out the frozen outcome dispatch plan-c4406d7c."
+              ],
+              "cols": 200,
+              "created_ms": 1798686847934,
+              "cwd": "/Users/admin/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/admin/.local/share/claude/versions/2.1.352",
+                  "--model",
+                  "claude-opus-5-6",
+                  "--system-prompt-file",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-c4406d7c/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-c4406d7c/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "50524e78-b420-482e-a2d5-185980223baf",
+                  "--settings",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-c4406d7c/d7e298deaf734ccf89762fa852efd8b5-claude-settings.json",
+                  "--effort",
+                  "high",
+                  "Carry out the frozen outcome dispatch plan-c4406d7c."
+                ],
+                "cwd": "/Users/admin/Projects/holocron",
+                "name": "2.1.352",
+                "pid": 10605
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-c4406d7c",
+                "kb_outcome_run_id": "plan-d1721-cockpit-t59",
+                "where": "holocron / kb-run \u00b7 holocron"
+              },
+              "name": "mastra-plan-tasks",
+              "notify": false,
+              "parent": "t59",
+              "pid": 10605,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Running cd /Users/admin/Projects/holocron; cat .spec/prds\u2026",
+                "state": "working"
+              },
+              "status_ms": 1798686851015,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-c4406d7c",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-6",
+              "model": "claude-opus-5-6",
+              "requested_model": "claude-opus-5-6",
+              "effort": "high",
+              "native_session_id": "50524e78-b420-482e-a2d5-185980223baf",
+              "resolution": {
+                "launch_request_sha256": "2da8d83abf538e593faa8d6ca47fad42abf112f060d56d7feba721a409b160e1",
+                "hc_worker_sha256": "80f8bab8197f6ce247b373b92d51c24a16cb2412413f3fcb431abee5475d3de1",
+                "session_start_sha256": "c179fb847e581eece9f66ec27adfba723bc308b698bcda72c22271eddf8fb105",
+                "native_receipt_sha256": "20e420c094dab98f6ed6c445bf11c730c66b9b76db110c874a1783e863e6a026"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/deliveries/plan-c4406d7c/sha256-5034eebb7365ce15f926251b7eb531925411e9b909ab303e0ca69134b9a0eb55/delivery.json",
+              "sha256": "b5a50e07e7119491e507cceba7c20c69dd41617c38ebcde565a5c4ec3fcd8403"
+            },
+            "end": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/lifecycle/plan-c4406d7c/end.json",
+              "sha256": "f15e22ac2eae88850354d6238aa9ba8670c6cda29a9d33b28b213996e2c34d57"
+            }
+          },
+          "plan-a8ff90cb": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-a8ff90cb",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t59",
+              "role": "planner",
+              "run_id": "plan-d1721-cockpit-t59",
+              "task_id": null,
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/admin/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-a8ff90cb/manifest.json",
+                "sha256": "e3bc2387b3a78e713e43ae2620ebe0ac663ad9025102678f39bff13dde5bb53c"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-6",
+              "effort": "high",
+              "agent": "cloudflare-workers-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "cloudflare-workers-planner"
+              },
+              "knowledge_graph": "/Users/admin/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/admin/Projects/brain/.rosetta/docs/cloudflare-workers/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "2c74b84c9193749d392b289cab3abd5fa88287371e70a2a10997189dc777f79f"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-31T03:14:50.880320Z",
+            "pane": "t9k",
+            "identity": {
+              "agent": "cloudflare-workers-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-a8ff90cb",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t59",
+              "role": "planner",
+              "run_id": "plan-d1721-cockpit-t59",
+              "task_id": null,
+              "dispatch_dir": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-a8ff90cb",
+              "hc_context": {
+                "core": {
+                  "id": "7eaf00b1c50eb91c7f05c9f7f302c631",
+                  "name": "manageds-virtual-machine"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-a8ff90cb/manifest.json",
+              "manifest_sha256": "e3bc2387b3a78e713e43ae2620ebe0ac663ad9025102678f39bff13dde5bb53c",
+              "pane": "t9k",
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-a8ff90cb/manifest.json",
+              "sha256": "e3bc2387b3a78e713e43ae2620ebe0ac663ad9025102678f39bff13dde5bb53c"
+            },
+            "launch_observation": {
+              "address": "t9k",
+              "argv": [
+                "/Users/admin/.local/share/claude/versions/2.1.352",
+                "--model",
+                "claude-opus-5-6",
+                "--system-prompt-file",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-a8ff90cb/system.txt",
+                "--append-system-prompt-file",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-a8ff90cb/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "d1c6e60a-926b-4c2e-b4e3-bdcfe0499466",
+                "--settings",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-a8ff90cb/da383651a28342d7ad66b69a914c5d09-claude-settings.json",
+                "--effort",
+                "high",
+                "Carry out the frozen outcome dispatch plan-a8ff90cb."
+              ],
+              "cols": 200,
+              "created_ms": 1798686898811,
+              "cwd": "/Users/admin/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/admin/.local/share/claude/versions/2.1.352",
+                  "--model",
+                  "claude-opus-5-6",
+                  "--system-prompt-file",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-a8ff90cb/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-a8ff90cb/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "d1c6e60a-926b-4c2e-b4e3-bdcfe0499466",
+                  "--settings",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-a8ff90cb/da383651a28342d7ad66b69a914c5d09-claude-settings.json",
+                  "--effort",
+                  "high",
+                  "Carry out the frozen outcome dispatch plan-a8ff90cb."
+                ],
+                "cwd": "/Users/admin/Projects/holocron",
+                "name": "2.1.352",
+                "pid": 12284
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-a8ff90cb",
+                "kb_outcome_run_id": "plan-d1721-cockpit-t59",
+                "where": "holocron / kb-run \u00b7 holocron"
+              },
+              "name": "cloudflare-plan-tasks",
+              "notify": false,
+              "parent": "t59",
+              "pid": 12284,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Running cat ~/Projects/brain/schemas/kb-outcome-state-v1.\u2026",
+                "state": "working"
+              },
+              "status_ms": 1798686910323,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-a8ff90cb",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-6",
+              "model": "claude-opus-5-6",
+              "requested_model": "claude-opus-5-6",
+              "effort": "high",
+              "native_session_id": "d1c6e60a-926b-4c2e-b4e3-bdcfe0499466",
+              "resolution": {
+                "launch_request_sha256": "c528106e727c769030d387207e19e79b0631a4354262b6a3d8fb47158f276eb3",
+                "hc_worker_sha256": "e8121ed0a962b6a9d1ca2dd28dacc7175174f84009427e3235d73777df711167",
+                "session_start_sha256": "ba304d613a25c160cb9d3bc134d2194779b8b010215787b1f96c6127d6056412",
+                "native_receipt_sha256": "92a29e6f08ee2f9836d8906a78c0520ccfe61bfe79694f050f64e2cd3883e330"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/deliveries/plan-a8ff90cb/sha256-12d7edd85eb142e9fe9bc49841762398df7400b3eef250780fc18f1cca46a3c7/delivery.json",
+              "sha256": "57209b2d892f6850260862b0d09e7c8eff467d59c752929af7aefaedddc2e65b"
+            },
+            "end": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/lifecycle/plan-a8ff90cb/end.json",
+              "sha256": "6e31be7e0c5aa8dba20948265e1d604e2d8c68c4538d8e11dbe56dc3763e2980"
+            }
+          },
+          "plan-47b0344b": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-47b0344b",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t59",
+              "role": "planner",
+              "run_id": "plan-d1721-cockpit-t59",
+              "task_id": null,
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/admin/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-47b0344b/manifest.json",
+                "sha256": "e8f2c24d3a6d94057f2ceca7d1f6333d06b1072fb5764463aba3b1d58ece5aa0"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-6",
+              "effort": "high",
+              "agent": "mcp-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "mcp-planner"
+              },
+              "knowledge_graph": null,
+              "knowledge_graphs": [],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "2c74b84c9193749d392b289cab3abd5fa88287371e70a2a10997189dc777f79f"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-31T03:17:09.740563Z",
+            "pane": "t9m",
+            "identity": {
+              "agent": "mcp-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-47b0344b",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t59",
+              "role": "planner",
+              "run_id": "plan-d1721-cockpit-t59",
+              "task_id": null,
+              "dispatch_dir": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-47b0344b",
+              "hc_context": {
+                "core": {
+                  "id": "7eaf00b1c50eb91c7f05c9f7f302c631",
+                  "name": "manageds-virtual-machine"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-47b0344b/manifest.json",
+              "manifest_sha256": "e8f2c24d3a6d94057f2ceca7d1f6333d06b1072fb5764463aba3b1d58ece5aa0",
+              "pane": "t9m",
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-47b0344b/manifest.json",
+              "sha256": "e8f2c24d3a6d94057f2ceca7d1f6333d06b1072fb5764463aba3b1d58ece5aa0"
+            },
+            "launch_observation": {
+              "address": "t9m",
+              "argv": [
+                "/Users/admin/.local/share/claude/versions/2.1.352",
+                "--model",
+                "claude-opus-5-6",
+                "--system-prompt-file",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-47b0344b/system.txt",
+                "--append-system-prompt-file",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-47b0344b/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "b8b1dd22-3de3-4450-9cad-1646297fa267",
+                "--settings",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-47b0344b/cf26619b05e54e6dab0a18f759f89b0e-claude-settings.json",
+                "--effort",
+                "high",
+                "Carry out the frozen outcome dispatch plan-47b0344b."
+              ],
+              "cols": 200,
+              "created_ms": 1798687035198,
+              "cwd": "/Users/admin/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/admin/.local/share/claude/versions/2.1.352",
+                  "--model",
+                  "claude-opus-5-6",
+                  "--system-prompt-file",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-47b0344b/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-47b0344b/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "b8b1dd22-3de3-4450-9cad-1646297fa267",
+                  "--settings",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-47b0344b/cf26619b05e54e6dab0a18f759f89b0e-claude-settings.json",
+                  "--effort",
+                  "high",
+                  "Carry out the frozen outcome dispatch plan-47b0344b."
+                ],
+                "cwd": "/Users/admin/Projects/holocron",
+                "name": "2.1.352",
+                "pid": 17401
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-47b0344b",
+                "kb_outcome_run_id": "plan-d1721-cockpit-t59",
+                "where": "holocron / kb-run \u00b7 holocron"
+              },
+              "name": "mcp-plan-tasks",
+              "notify": false,
+              "parent": "t59",
+              "pid": 17401,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Running cd ~/Projects/brain; wc -c schemas/kb-outcome-sta\u2026",
+                "state": "working"
+              },
+              "status_ms": 1798687037487,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-47b0344b",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-6",
+              "model": "claude-opus-5-6",
+              "requested_model": "claude-opus-5-6",
+              "effort": "high",
+              "native_session_id": "b8b1dd22-3de3-4450-9cad-1646297fa267",
+              "resolution": {
+                "launch_request_sha256": "83768d62b81a7835e3366a808ba6202bdb0b1e2b262a6e5e5410c585a6dddf4f",
+                "hc_worker_sha256": "e397a159575dd5fcf8286172944d5997b65d59f426eaf4e5ef94df3fbce4bd5b",
+                "session_start_sha256": "5e2ac24dd97dc1afb96d96ed45ca2dc484e0d4e3bb7f19d4b5e8edbc856e6519",
+                "native_receipt_sha256": "262afe4742fb3acf7c1022f1ccdb24c98aa274eb5660de0a02990704b37d8546"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/deliveries/plan-47b0344b/sha256-55064c73f151ae4f356d7c2b27612cde589363704098995886c2ab1bd851268c/delivery.json",
+              "sha256": "4ac9f0bd1d4005e249e4d4bfd2f779ec47c5d0430e3d94b74833947803cf905b"
+            },
+            "end": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/lifecycle/plan-47b0344b/end.json",
+              "sha256": "40847c7c9a1ec790f9ec979a01426d62aede3aff5f53ffa4c350991ed562ad68"
+            }
+          },
+          "plan-b8d823ad": {
+            "phase": "ended",
+            "dispatch": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-b8d823ad",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t59",
+              "role": "planner",
+              "run_id": "plan-d1721-cockpit-t59",
+              "task_id": null,
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              },
+              "worktree": "/Users/admin/Projects/holocron",
+              "attempt_notes": [],
+              "purpose": "planning",
+              "manifest": {
+                "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-b8d823ad/manifest.json",
+                "sha256": "42e3d7de06475af11862dca412f0a382d2fdc718e2e638f7339388a88aa9ccb9"
+              }
+            },
+            "route": {
+              "ok": true,
+              "harness": "claude",
+              "provider": "anthropic",
+              "model": "claude-opus-5-6",
+              "effort": "high",
+              "agent": "nextjs-planner",
+              "source": "kb-config",
+              "role_guessed": false,
+              "index": 0,
+              "kind": "claude",
+              "agent_args": [],
+              "system_prompt": {
+                "agent": "nextjs-planner"
+              },
+              "knowledge_graph": "/Users/admin/Projects/brain/.rosetta/docs/nextjs/fact-graph.json",
+              "knowledge_graphs": [
+                "/Users/admin/Projects/brain/.rosetta/docs/nextjs/fact-graph.json"
+              ],
+              "family": "anthropic",
+              "role": "planner",
+              "route_source": "project",
+              "base_index": 0,
+              "task_effort": 0,
+              "config_sha256": "2c74b84c9193749d392b289cab3abd5fa88287371e70a2a10997189dc777f79f"
+            },
+            "exclusive_resources": [],
+            "reserved_at": "2026-12-31T03:33:28.233935Z",
+            "pane": "t9n",
+            "identity": {
+              "agent": "nextjs-planner",
+              "attempt": 1,
+              "dispatch_id": "plan-b8d823ad",
+              "kind": "proposal",
+              "outcome_id": "project",
+              "parent": "t59",
+              "role": "planner",
+              "run_id": "plan-d1721-cockpit-t59",
+              "task_id": null,
+              "dispatch_dir": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-b8d823ad",
+              "hc_context": {
+                "core": {
+                  "id": "7eaf00b1c50eb91c7f05c9f7f302c631",
+                  "name": "manageds-virtual-machine"
+                },
+                "session": null,
+                "socket": null
+              },
+              "manifest": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-b8d823ad/manifest.json",
+              "manifest_sha256": "42e3d7de06475af11862dca412f0a382d2fdc718e2e638f7339388a88aa9ccb9",
+              "pane": "t9n",
+              "route": {
+                "effort": "high",
+                "harness": "claude",
+                "model": "claude-opus-5-6",
+                "provider": "anthropic"
+              }
+            },
+            "manifest": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-b8d823ad/manifest.json",
+              "sha256": "42e3d7de06475af11862dca412f0a382d2fdc718e2e638f7339388a88aa9ccb9"
+            },
+            "launch_observation": {
+              "address": "t9n",
+              "argv": [
+                "/Users/admin/.local/share/claude/versions/2.1.352",
+                "--model",
+                "claude-opus-5-6",
+                "--system-prompt-file",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-b8d823ad/system.txt",
+                "--append-system-prompt-file",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-b8d823ad/task.txt",
+                "--permission-mode",
+                "dontAsk",
+                "--session-id",
+                "e77ae178-7765-461e-ba92-fd306e195253",
+                "--settings",
+                "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-b8d823ad/d68ca4826def4886bc822ae7ea7e06b2-claude-settings.json",
+                "--effort",
+                "high",
+                "Carry out the frozen outcome dispatch plan-b8d823ad."
+              ],
+              "cols": 200,
+              "created_ms": 1798688027573,
+              "cwd": "/Users/admin/Projects/holocron",
+              "die_with_parent": false,
+              "exit_code": null,
+              "finished_ms": null,
+              "foreground": {
+                "argv": [
+                  "/Users/admin/.local/share/claude/versions/2.1.352",
+                  "--model",
+                  "claude-opus-5-6",
+                  "--system-prompt-file",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-b8d823ad/system.txt",
+                  "--append-system-prompt-file",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-b8d823ad/task.txt",
+                  "--permission-mode",
+                  "dontAsk",
+                  "--session-id",
+                  "e77ae178-7765-461e-ba92-fd306e195253",
+                  "--settings",
+                  "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/dispatch/plan-b8d823ad/d68ca4826def4886bc822ae7ea7e06b2-claude-settings.json",
+                  "--effort",
+                  "high",
+                  "Carry out the frozen outcome dispatch plan-b8d823ad."
+                ],
+                "cwd": "/Users/admin/Projects/holocron",
+                "name": "2.1.352",
+                "pid": 43239
+              },
+              "identity": "ghostty",
+              "keep": false,
+              "labels": {
+                "kb_outcome_dispatch_id": "plan-b8d823ad",
+                "kb_outcome_run_id": "plan-d1721-cockpit-t59",
+                "where": "holocron / kb-run \u00b7 holocron"
+              },
+              "name": "nextjs-plan-tasks",
+              "notify": false,
+              "parent": "t59",
+              "pid": 43239,
+              "reason": null,
+              "reported": true,
+              "rm": false,
+              "rows": 120,
+              "screen": "exact",
+              "signal": null,
+              "state": "live",
+              "status": {
+                "app": "claude-code",
+                "msg": "Running cd /Users/admin/Projects/holocron; find . -path .\u2026",
+                "state": "working"
+              },
+              "status_ms": 1798688029520,
+              "template": null,
+              "title": "Frozen outcome dispatch plan-b8d823ad",
+              "turn": 0
+            },
+            "effective_route": {
+              "provider": "anthropic",
+              "configured_model": "claude-opus-5-6",
+              "model": "claude-opus-5-6",
+              "requested_model": "claude-opus-5-6",
+              "effort": "high",
+              "native_session_id": "e77ae178-7765-461e-ba92-fd306e195253",
+              "resolution": {
+                "launch_request_sha256": "65d7dc3b84d44af78126154bef183c05d75258793d068b447d6df19e005956f8",
+                "hc_worker_sha256": "8e6fcf472ece4346cb21abe155e5442824d8d5a40a17dfe6cb7164d995645429",
+                "session_start_sha256": "64dc32372db87a18587fc3b2f5e82a8b9ce2255607f3ca2b48960d040e99e332",
+                "native_receipt_sha256": "8df62b9109549102b4b3ffcc55bd0970ed35a9f5f216163244922eee5bbf58c7"
+              }
+            },
+            "checkout_changes": [],
+            "delivery": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/deliveries/plan-b8d823ad/sha256-026bd18ed1367043ff6e87d745ff30f756942eb15d7ae31fa492c6c2820d985f/delivery.json",
+              "sha256": "3c3675212a7c56cda5d57540d8b9a948e6a72d28c93a1e9c8e12b1178047131a"
+            },
+            "end": {
+              "path": "/Users/admin/Projects/holocron/.kb-run-outcome/plan-d1721-cockpit-t59/lifecycle/plan-b8d823ad/end.json",
+              "sha256": "104e16f3a8788f2aab3ee9d7aa043b297871603d6871587372d4e0affed509d5"
+            }
+          }
+        },
+        "availability": null,
+        "created_at": "2026-12-31T03:13:30.143321Z",
+        "scope": [],
         "concurrency": {
           "limit": 8,
           "source": "runner.max_concurrency"
