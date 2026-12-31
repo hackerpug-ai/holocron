@@ -2,7 +2,7 @@
   "schema": "kb-outcome-state/v1",
   "project": "holocron",
   "home_branch": "main",
-  "revision": 3167,
+  "revision": 3168,
   "outcomes": [
     {
       "id": "oc-key-opens-door",
@@ -55274,7 +55274,7 @@
           "sprint": "sprint-08-a-share-link-never-stops-opening-through-the-switch"
         }
       ],
-      "status": "parked",
+      "status": "planned",
       "tasks": {},
       "prd_commit": "03b532a47426c37fd114798dcfda5da4a57a6707",
       "x-implementation-protocol": "kb-implementation/v1"
@@ -55367,7 +55367,7 @@
           "sprint": "sprint-09-the-terminal-agent-repoints-once-and-works-with-home-machines-off"
         }
       ],
-      "status": "parked",
+      "status": "planned",
       "tasks": {},
       "prd_commit": "03b532a47426c37fd114798dcfda5da4a57a6707",
       "x-implementation-protocol": "kb-implementation/v1"
@@ -55510,7 +55510,7 @@
           "sprint": "sprint-10-the-cockpit-works-with-every-home-machine-off-on-desktop-and-on-a-phone"
         }
       ],
-      "status": "parked",
+      "status": "planned",
       "tasks": {},
       "prd_commit": "03b532a47426c37fd114798dcfda5da4a57a6707",
       "x-implementation-protocol": "kb-implementation/v1"
@@ -55607,7 +55607,7 @@
           "sprint": "sprint-18-the-old-system-is-switched-off-on-purpose"
         }
       ],
-      "status": "parked",
+      "status": "planned",
       "tasks": {},
       "prd_commit": "03b532a47426c37fd114798dcfda5da4a57a6707",
       "x-implementation-protocol": "kb-implementation/v1"
@@ -155643,6 +155643,14 @@
         "oc-archive-way-back"
       ],
       "x-sprint": "oc-archive-way-back"
+    },
+    {
+      "revision": 3168,
+      "kind": "note",
+      "by": "kb-outcome-plan",
+      "changed": [],
+      "reason": "D1746 unpark oc-switch-never-breaks-links, oc-agent-repoints, oc-cockpit-home-off, oc-old-system-off in dependency order. Owner verbatim \u201cHolocron: Yes, resume all four cloud-switch outcomes in dependency order. Preserve existing verification and rollback requirements. Obtain my explicit approval before switching off existing services.\u201d STOP before any existing service shutdown. Require explicit owner approval on the day for the named services, recorded before action. No prior approval carries forward. Preserve research. No cockpit scope change.",
+      "at": "2026-12-31T04:02:31+00:00"
     }
   ],
   "x-migrated-standing": {
