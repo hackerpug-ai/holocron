@@ -3,7 +3,15 @@
  * git clone / reuse + git ls-files. Root tripwire is load-bearing.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, extname, join, resolve } from 'node:path';
 import { AssimilateError } from './errors.ts';
@@ -135,8 +143,9 @@ function runGit(args: string[], cwd?: string): { status: number; stdout: string;
   };
 }
 
+// Resolve symlinks: git reports the real toplevel, and macOS temp dirs sit behind /var -> /private/var.
 function realpath(p: string): string {
-  return resolve(p);
+  return realpathSync(resolve(p));
 }
 
 function isDir(p: string): boolean {
